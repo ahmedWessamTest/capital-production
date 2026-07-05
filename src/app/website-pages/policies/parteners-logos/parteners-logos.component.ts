@@ -150,9 +150,20 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
   }
 
   onImageError(partnerId: number): void {
-    this.isImageLoaded[partnerId] = false;
+    const partner = this.partners().find((p) => p.id === partnerId);
+    if (partner && partner.image !== '/assets/logo/logo.webp') {
+      this.partners.update((currentPartners) =>
+        currentPartners.map((p) =>
+          p.id === partnerId
+            ? { ...p, image: '/assets/logo/logo.webp' }
+            : p
+        )
+      );
+    } else {
+      this.isImageLoaded[partnerId] = true;
+      this.cdr.markForCheck();
+    }
     console.warn(`Failed to load image for partner ${partnerId}`);
-    this.cdr.markForCheck();
   }
 
   shouldShowLoading(partnerId: number): boolean {

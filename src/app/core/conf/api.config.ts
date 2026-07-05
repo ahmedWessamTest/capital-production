@@ -2,13 +2,13 @@ export const API_CONFIG = {
     BASE_URL: 'https://api.cairohere.com/api/',
     BASE_URL_IMAGE: 'https://api.cairohere.com/',
     firebaseConfig : {
-  apiKey: "AIzaSyDF96TX2OIZWUVdTSSLfHPu0i3kcQd1Ihg",
-  authDomain: "capital-insurance-8134f.firebaseapp.com",
-  projectId: "capital-insurance-8134f",
-  storageBucket: "capital-insurance-8134f.firebasestorage.app",
-  messagingSenderId: "777493807523",
-  appId: "1:777493807523:web:c94ea5be218a0fc5d2da16",
-  measurementId: "G-HPXEWYSW8Z"
+  apiKey: "AIzaSyCzmNl34Fx7QXBOT85GJZleTpuwCun4LQ4",
+  authDomain: "capital-insurance-42814.firebaseapp.com",
+  projectId: "capital-insurance-42814",
+  storageBucket: "capital-insurance-42814.firebasestorage.app",
+  messagingSenderId: "721062410754",
+  appId: "1:721062410754:web:778e77991eb9c2bfc1c51b",
+  measurementId: "G-NB4F6GRZ01"
 },
     HOME: {
       GET: 'home',

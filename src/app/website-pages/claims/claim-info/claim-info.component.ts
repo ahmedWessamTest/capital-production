@@ -9,11 +9,12 @@ import {
 import { TranslateModule } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { HomeFormComponent } from '../../home/home-form/home-form.component';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-claim-info',
   standalone: true,
-  imports: [TranslateModule, HomeFormComponent],
+  imports: [TranslateModule, HomeFormComponent,RouterLink],
   templateUrl: './claim-info.component.html',
   styleUrl: './claim-info.component.css',
 })
@@ -41,10 +42,6 @@ export class ClaimInfoComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.langSub?.unsubscribe();
-  }
-
-  goBack() {
-    history.back();
   }
 
   private loadClaimInfo(): void {

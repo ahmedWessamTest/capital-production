@@ -1022,8 +1022,6 @@ updateUserData(): void {
             payload.gender = formValue.gender;
             // payload.medical_insurance_id = formValue.medical_insurance_id;
             payload.medical_insurance_number = formValue.insurancePolicyNumber;
-            submissionObservable =
-              this.medicalInsuranceService.createMedicalClaim(payload);
             break;
           case 'car':
             const otherBrandOption = '15';
@@ -1051,8 +1049,6 @@ updateUserData(): void {
             payload.car_year = formValue.car_year;
             payload.car_price = formValue.car_price;
             // payload.motor_insurance_id = formValue.motor_insurance_id;
-            submissionObservable =
-              this.motorInsuranceService.createMotorClaim(payload);
             break;
           case 'property':
             payload.building_type_id = formValue.building_type_id;
@@ -1069,8 +1065,6 @@ updateUserData(): void {
             payload.building_price = formValue.building_price;
             // payload.building_insurance_id = formValue.building_insurance_id;
             payload.building_insurance_number = formValue.insurancePolicyNumber;
-            submissionObservable =
-              this.buildingInsuranceService.createBuildingClaim(payload);
             break;
           case 'jop':
             payload.description = formValue.notes;
@@ -1092,10 +1086,6 @@ updateUserData(): void {
             if (this.selectedSecondIdFile) {
               payload.jop_second_id = this.selectedSecondIdFile;
             }
-
-            submissionObservable = this.jopPolicyService.createJobClaim(
-              this.createJobClaimFormData(payload)
-            );
             break;
           default:
             console.error(
@@ -1109,14 +1099,39 @@ updateUserData(): void {
             this.isLoadingSubmit = false;
             return;
         }
+
+        payload = this.removeNulls(payload);
+
+        switch (activeType) {
+          case 'medical':
+            submissionObservable =
+              this.medicalInsuranceService.createMedicalClaim(payload);
+            break;
+          case 'car':
+            submissionObservable =
+              this.motorInsuranceService.createMotorClaim(payload);
+            break;
+          case 'property':
+            submissionObservable =
+              this.buildingInsuranceService.createBuildingClaim(payload);
+            break;
+          case 'jop':
+            submissionObservable = this.jopPolicyService.createJobClaim(
+              this.createJobClaimFormData(payload)
+            );
+            break;
+        }
       } else {
         payload.description = formValue.message;
         const selectedPolicy = this.userPolicies
-          ? (activeType === 'medical'
-              ? this.userPolicies.medical
-              : activeType === 'car'
-              ? this.userPolicies.motor
-              : this.userPolicies.building
+          ? (
+              (activeType === 'medical'
+                ? this.userPolicies.medical
+                : activeType === 'car'
+                ? this.userPolicies.motor
+                : activeType === 'jop'
+                ? this.userPolicies.jop
+                : this.userPolicies.building) || []
             ).find((policy) => {
               // Fix the field name mapping for finding the policy
               const fieldName =
@@ -1124,6 +1139,8 @@ updateUserData(): void {
                   ? 'motor_insurance_number'
                   : activeType === 'property'
                   ? 'building_insurance_number'
+                  : activeType === 'jop'
+                  ? 'jop_insurance_number'
                   : 'medical_insurance_number';
               return policy[fieldName] === formValue.selectedPolicy;
             })
@@ -1138,6 +1155,8 @@ updateUserData(): void {
               ? 'motor'
               : activeType === 'property'
               ? 'building'
+              : activeType === 'jop'
+              ? 'jop'
               : 'medical';
 
           // Common fields for all types
@@ -1145,8 +1164,14 @@ updateUserData(): void {
             selectedPolicy[`${mappedType}_insurance_id`];
           payload[`${mappedType}_insurance_number`] =
             selectedPolicy[`${mappedType}_insurance_number`];
-          payload[`admin_${mappedType}_insurance_number`] =
-            selectedPolicy[`admin_${mappedType}_insurance_number`];
+          
+          if (mappedType === 'jop') {
+            payload[`admin_jop_insurance_number`] =
+              selectedPolicy[`admin_jop_insurance_number`] || selectedPolicy[`admin_medical_insurance_number`];
+          } else {
+            payload[`admin_${mappedType}_insurance_number`] =
+              selectedPolicy[`admin_${mappedType}_insurance_number`];
+          }
 
           // Add payment method if exists
           if (selectedPolicy['payment_method']) {
@@ -1184,6 +1209,9 @@ updateUserData(): void {
             payload['gender'] = selectedPolicy['gender'];
             payload['medical_insurance_id'] =
               selectedPolicy['medical_insurance_id'];
+          } else if (activeType === 'jop') {
+            console.log('Adding jop specific fields:', selectedPolicy);
+            payload['jop_title'] = selectedPolicy['jop_title'];
           }
         } else {
           console.warn('Selected policy not found in user policies');
@@ -1200,6 +1228,9 @@ updateUserData(): void {
           case 'property':
             genericSubmitEndpoint = `${this.baseUrl}app-claims/claim-building-store`;
             break;
+          case 'jop':
+            genericSubmitEndpoint = `${this.baseUrl}app-claims/claim-jop-store`;
+            break;
           default:
             console.error(
               'Unknown active insurance type for non-manual submission.'
@@ -1212,6 +1243,7 @@ updateUserData(): void {
             this.isLoadingSubmit = false;
             return;
         }
+        payload = this.removeNulls(payload);
         submissionObservable = this.http.post(genericSubmitEndpoint, payload);
       }
 
@@ -1433,6 +1465,16 @@ updateUserData(): void {
     }
 
     return formData;
+  }
+
+  private removeNulls(obj: any): any {
+    if (!obj || typeof obj !== 'object') return obj;
+    Object.keys(obj).forEach((key) => {
+      if (obj[key] === null) {
+        delete obj[key];
+      }
+    });
+    return obj;
   }
 
   ngOnDestroy(): void {
