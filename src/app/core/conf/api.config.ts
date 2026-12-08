@@ -1,6 +1,6 @@
 export const API_CONFIG = {
-  BASE_URL: 'http://api.cairohere.mshmohm.com/api/',
-  BASE_URL_IMAGE: 'http://api.cairohere.mshmohm.com/',
+  BASE_URL: 'https://api.cairohere.mshmohm.com/api/',
+  BASE_URL_IMAGE: 'https://api.cairohere.mshmohm.com/',
   firebaseConfig: {
     apiKey: "AIzaSyBx_5Mkbp76vr567skuSFOeMyODI8r6Cng",
     authDomain: "capital-insurance-47e59.firebaseapp.com",
