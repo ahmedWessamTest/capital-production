@@ -20,201 +20,201 @@ export default {
   {
     "renderMode": 0,
     "preload": [
-      "chunk-3VGFODPL.js"
+      "chunk-ZZH5O3I3.js"
     ],
     "route": "/*/login"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-3CLYGNMP.js"
+      "chunk-RTQY3JDL.js"
     ],
     "route": "/*/set-password"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-RC5MJYKI.js"
+      "chunk-K7YKRTLC.js"
     ],
     "route": "/*/register"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-3L6SJ7GF.js"
+      "chunk-ZOVECXVJ.js"
     ],
     "route": "/*/reset-password"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-JDMDPA3Q.js"
+      "chunk-GJWN7ZH3.js"
     ],
     "route": "/*/claims-info"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-U3FHFXTR.js"
+      "chunk-W6C3EAQR.js"
     ],
     "route": "/*/forgot-password"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-EQRTFZSP.js",
-      "chunk-CQAVU7XG.js"
+      "chunk-LY6I7O2B.js",
+      "chunk-JE6ZE7N6.js"
     ],
     "route": "/*/profile"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-26DC3NB3.js",
-      "chunk-CQAVU7XG.js"
+      "chunk-2GYY53S4.js",
+      "chunk-JE6ZE7N6.js"
     ],
     "route": "/*/profile/edit-password"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-PAU7PQ2F.js",
-      "chunk-JMGNQNQ3.js",
-      "chunk-LOW7ZSZV.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-XAI2RTU3.js",
+      "chunk-5HJ7NFQT.js",
+      "chunk-WR4D4WA2.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/medical-insurance"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-UYX6TMR7.js",
-      "chunk-LOW7ZSZV.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-TJUTNJ4L.js",
+      "chunk-WR4D4WA2.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/motor-insurance"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-NHTUIVH2.js"
+      "chunk-XMSZLQBX.js"
     ],
     "route": "/*/claims"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-Q52ZHNPD.js"
+      "chunk-ICMOSENT.js"
     ],
     "route": "/*/claims/*/*/comments"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-HRQARQLN.js",
-      "chunk-JMGNQNQ3.js",
-      "chunk-LOW7ZSZV.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-ZR5LXBLZ.js",
+      "chunk-5HJ7NFQT.js",
+      "chunk-WR4D4WA2.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/building-insurance"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-7J4ZLODX.js",
-      "chunk-JMGNQNQ3.js",
-      "chunk-LOW7ZSZV.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-YQM3UCOI.js",
+      "chunk-5HJ7NFQT.js",
+      "chunk-WR4D4WA2.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/job-insurance"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-OBIQFP7N.js"
+      "chunk-YWXGEGQ3.js"
     ],
     "route": "/*/contact"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-ZGZ52QDI.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-CCFJY4LA.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/privacy-policy"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-VUQXZGXU.js"
+      "chunk-M6S7LQZI.js"
     ],
     "route": "/*/about"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-JD5JGLX4.js"
+      "chunk-2AB5U7QL.js"
     ],
     "route": "/*/policies"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-PTXJ5R3S.js"
+      "chunk-44VC3VN5.js"
     ],
     "route": "/*/policies/*/*"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-QTATG2BA.js",
-      "chunk-LUWCPXYV.js"
+      "chunk-EKZIE2ZN.js",
+      "chunk-VU2AUNDO.js"
     ],
     "route": "/*/policies/*/*/corporate-details"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-232LVQCE.js",
-      "chunk-LUWCPXYV.js"
+      "chunk-DMX4UJ3O.js",
+      "chunk-VU2AUNDO.js"
     ],
     "route": "/*/policies/*/*/corporate-details/add"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-JWN3EW27.js"
+      "chunk-S5GTLHBL.js"
     ],
     "route": "/*/policies/*/*/comments"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-7J4MOVSZ.js",
-      "chunk-3T6LWBUP.js"
+      "chunk-ALRCWZ7Q.js",
+      "chunk-JGUJDSHJ.js"
     ],
     "route": "/*/blog/*"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-5UVV64SH.js",
-      "chunk-P7SE6GOJ.js"
+      "chunk-5O3MABLP.js",
+      "chunk-L6O3CU4Z.js"
     ],
     "route": "/*/english-blogs"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-Q5O2E6HX.js"
+      "chunk-LW4JF3OO.js"
     ],
     "route": "/*/notifications"
   },
   {
     "renderMode": 0,
     "preload": [
-      "chunk-XAM5ZDJF.js",
-      "chunk-P7SE6GOJ.js"
+      "chunk-VQFUMJIT.js",
+      "chunk-L6O3CU4Z.js"
     ],
     "route": "/*/arabic-blogs"
   },
@@ -226,8 +226,8 @@ export default {
 ],
   entryPointToBrowserMapping: undefined,
   assets: {
-    'index.csr.html': {size: 15530, hash: '414df7de3d77cbbb4ccd7f2725b566d5f9a7a575b180aa3274f20ac948d51752', text: () => import('./assets-chunks/index_csr_html.mjs').then(m => m.default)},
-    'index.server.html': {size: 4047, hash: 'c5ad35115f6e7b62c2efa927420d6213abb8f1bb94ca850f8562ccf63c69be4d', text: () => import('./assets-chunks/index_server_html.mjs').then(m => m.default)},
+    'index.csr.html': {size: 15530, hash: '6514e944cf56d9ca49b5516d94bee6d46ed4928f8dc20c629416cc0c402b8826', text: () => import('./assets-chunks/index_csr_html.mjs').then(m => m.default)},
+    'index.server.html': {size: 4047, hash: '51fd6afb50c1de5e726493b0237e09bc0a187bdd384ce1e5abba56bf27bf5042', text: () => import('./assets-chunks/index_server_html.mjs').then(m => m.default)},
     'styles-OMXTSINZ.css': {size: 116779, hash: 'YjO4894g3b8', text: () => import('./assets-chunks/styles-OMXTSINZ_css.mjs').then(m => m.default)}
   },
 };
