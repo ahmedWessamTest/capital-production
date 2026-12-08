@@ -97,6 +97,6 @@
 }
 
   ::ng-deep .owl-item:not(.active) {
-    opacity: 0.0; /* Fades non-active slides slightly */
+    opacity: 1;
     transition: opacity 0.5s ease, transform 0.8s ease; /* Smooth transition */
 }

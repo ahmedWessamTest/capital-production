@@ -33,7 +33,7 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
     // autoplayTimeout: 3000,
     // autoplaySpeed: 1000,
     center: true,
-    autoWidth: true,
+    autoWidth: false,
     smartSpeed: 600,
     margin: 18,
     rtl: false,
@@ -103,7 +103,7 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
     if (this.carouselOptions.rtl !== isRtl) {
       this.carouselOptions = { ...this.carouselOptions, rtl: isRtl };
       if (this.owlCarousel) {
-        this.owlCarousel.to('0');
+        this.owlCarousel.to('partner-slide-0');
       }
     }
   }
