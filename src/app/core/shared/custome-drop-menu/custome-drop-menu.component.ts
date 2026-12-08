@@ -7,7 +7,7 @@ export interface DropdownOption {
   title: string;
   code: string;
   agreed: boolean;
-  disabled?:boolean
+  disabled?: boolean
 }
 
 @Component({
@@ -88,7 +88,7 @@ export interface DropdownOption {
           <div>
             <img src="./assets/icons/plus.png" alt="Add Icon">
           </div>
-          <div class="flex cursor-pointer justify-around choose-from-your-policies text-base sm:text-lg md:text-xl flex-1 min-w-0 truncate">
+          <div class="flex cursor-pointer justify-around choose-from-your-policies text-base sm:text-lg md:text-xl flex-1 min-w-0 truncate py-2.5">
             {{ 'dropdown.add_manual_policy' | translate }}
           </div>
         </div>
@@ -113,13 +113,13 @@ export class CustomeDropMenuComponent implements OnChanges {
     agreed: false // No agreement needed for this action
   };
 
-  constructor(private translate: TranslateService) {} // Inject TranslateService
+  constructor(private translate: TranslateService) { } // Inject TranslateService
 
   ngOnChanges(changes: SimpleChanges): void {
     // Reset selected option when options change (e.g., when switching insurance types)
     if (changes['options']) {
       this.selectedOption = undefined;
-    }    
+    }
     // Auto-open dropdown when loading starts
     if (changes['isLoading'] && this.isLoading) {
       this.isOpen = true;

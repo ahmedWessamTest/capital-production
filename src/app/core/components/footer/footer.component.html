@@ -361,7 +361,8 @@
       class="text-sm sm:text-lg md:text-xl lg:text-2xl text-center"
     >
       {{ lang === "ar" ? "حقوق النشر محفوظة " : "All Copy Right " }}
-      {{ footerData.copyright.year }} By
+      {{ footerData.copyright.year }}
+      {{ lang === "ar" ? "بواسطة" : "By" }}
     </div>
     <ng-container *ngIf="!isLoading">
       <a href="https://digitalbondmena.com/" target="_blank">
