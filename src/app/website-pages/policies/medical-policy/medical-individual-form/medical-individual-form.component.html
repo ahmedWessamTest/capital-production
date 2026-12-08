@@ -651,6 +651,7 @@
                           </ul>
                         </div>
                         <button
+                          type="button"
                           class="cursor-pointer select-policy-btn w-full sm:w-auto mt-auto"
                           (click)="onPlanSelected(plan)"
                         >
@@ -670,6 +671,7 @@
       </div>
       <div class="flex justify-start">
         <button
+          type="button"
           class="need-call-btn w-[250px]"
           (click)="needCall()"
           [disabled]="isNeedCallLoading"
@@ -923,6 +925,7 @@
         </div>
         <div class="flex gap-4 items-center justify-between">
           <button
+            type="button"
             class="general-btn bg-[#37a6de] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
             (click)="pay()"
             [disabled]="isLoading"
@@ -935,6 +938,7 @@
             }}
           </button>
           <button
+            type="button"
             class="need-call-btn"
             (click)="needCall()"
             [disabled]="isNeedCallLoading"
@@ -967,6 +971,7 @@
       </button>
       <button
         *ngIf="step >= 1 && step < 3"
+        type="button"
         class="need-call-btn"
         (click)="needCall()"
         [disabled]="isNeedCallLoading"

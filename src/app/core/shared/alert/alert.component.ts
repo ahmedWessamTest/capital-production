@@ -117,7 +117,13 @@ export class AlertComponent implements OnInit, OnDestroy {
 
   translatedMessages$ = this.alertConfig$.pipe(
     map((config) => {
-      if (!config || !config.messages) return [];
+      if (!config) return [];
+      if (!config.messages) {
+        if (typeof config.translationKeys?.message === 'string' && config.translationKeys.message) {
+          return [this._translateService.instant(config.translationKeys.message)];
+        }
+        return [];
+      }
       return config.messages.map((msg, index) =>
         config.translationKeys?.message?.[index]
           ? this._translateService.instant(config.translationKeys.message[index])

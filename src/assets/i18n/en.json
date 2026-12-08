@@ -1,6 +1,6 @@
 {
   "home": "Home",
-  "parteners": "Parteners",
+  "parteners": "Partners",
   "Professional.title": "Professional",
   "insurance_categories": "Insurance Categories",
   "Clients": "Clients",
@@ -28,14 +28,14 @@
   "language": "Language",
   "Loading": "loading",
   "Login_failed": "Login failed",
-  "something_went_wrong":"Something went wrong",
-  "register_filed":"Registration failed",
-  "email_already":"This email already sign up",
-  "phone_already":"This phone already sign up",
-  "account_deleted" : "Your Account Has been Deleted",
+  "something_went_wrong": "Something went wrong",
+  "register_filed": "Registration failed",
+  "email_already": "This email already sign up",
+  "phone_already": "This phone already sign up",
+  "account_deleted": "Your Account Has been Deleted",
   "Login_successful": "logged successfully",
-  "SET_PASSWORD":"Set Your  Password successfully",
-  "Passwords_not_match":"Passwords do not match",
+  "SET_PASSWORD": "Set Your  Password successfully",
+  "Passwords_not_match": "Passwords do not match",
   "Registration_successful": "Registration successful",
   "Registration_password_sent_email": "Your password will be sent to your email",
   "No_articles": "No articles",
@@ -48,43 +48,43 @@
   "form_success_message": "Your message has been sent and we will contact you as soon as possible to help you.",
   "form_thanks": "Thanks for your message.",
   "back_to_home": "Back to Home",
-  "should_make_pass" : "Please create a password to continue.",
-  "notifications":"Notifications",
-"common":{
-  "of":"of",
-  "sort_by":"Sort by",
-  "entries":"Entries",
-  "showing":"Showing",
-"delete":"Delete",
-"cancel":"cancel",
-"success":"Success",
-  "ok": "OK",
-  "search":"Search",
-  "show_more":"Show More",
-  "next":"Next",
-  "prev":"Previous"
-},
+  "should_make_pass": "Please create a password to continue.",
+  "notifications": "Notifications",
+  "common": {
+    "of": "of",
+    "sort_by": "Sort by",
+    "entries": "Entries",
+    "showing": "Showing",
+    "delete": "Delete",
+    "cancel": "cancel",
+    "success": "Success",
+    "ok": "OK",
+    "search": "Search",
+    "show_more": "Show More",
+    "next": "Next",
+    "prev": "Previous"
+  },
   "pages": {
     "add_emp_form": {
-    "title": "Add New Employee",
-    "name": "Full Name",
-    "Enter_employee_name": "Enter employee name",
-    "phone": "Phone",
-    "phone_placeholder": "01xxxxxxxxx",
-    "email": "Email",
-    "email_placeholder": "example@email.com",
-    "submit": "Submit",
-    "submitting": "Submitting...",
-    "alert": {
-      "emp_added_success": "Employee has been added successfully"
+      "title": "Add New Employee",
+      "name": "Full Name",
+      "Enter_employee_name": "Enter employee name",
+      "phone": "Phone",
+      "phone_placeholder": "01xxxxxxxxx",
+      "email": "Email",
+      "email_placeholder": "example@email.com",
+      "submit": "Submit",
+      "submitting": "Submitting...",
+      "alert": {
+        "emp_added_success": "Employee has been added successfully"
+      },
+      "errors": {
+        "name": "Name is required (min 3 characters).",
+        "phone": "Please enter a valid phone number (11 digits, starts with 01).",
+        "email": "Please enter a valid email.",
+        "exists": "Your phone or email already exist"
+      }
     },
-    "errors": {
-      "name": "Name is required (min 3 characters).",
-      "phone": "Please enter a valid phone number (11 digits, starts with 01).",
-      "email": "Please enter a valid email.",
-      "exists": "Your phone or email already exist"
-    }
-  },
     "tool": {
       "PHONE_VALID_ERROR": "Please enter a valid 11-digit phone number."
     },
@@ -147,8 +147,16 @@
             "url": "#",
             "icon": "/assets/footer/insta.svg"
           },
-          { "name": "Twitter", "url": "#", "icon": "/assets/footer/x.svg" },
-          { "name": "LinkedIn", "url": "#", "icon": "/assets/footer/lin.svg" }
+          {
+            "name": "Twitter",
+            "url": "#",
+            "icon": "/assets/footer/x.svg"
+          },
+          {
+            "name": "LinkedIn",
+            "url": "#",
+            "icon": "/assets/footer/lin.svg"
+          }
         ],
         "copyright": {
           "year": 2025,
@@ -192,19 +200,19 @@
         "card_background_alt": "Card Background Image",
         "claims_image": "Claims Image"
       },
-      "comment":{
-        "no_available":"No comments available for this claim.",
-        "view_attached_file":"View Attached File",
-        "attache_file":"Attach files",
-        "comment_and_update":"Comments And Updates",
-        "add_a_comment":"Add a Comment",
-        "no_comment_available_to_replay":"No comments available to reply to.",
-        "commenting_is_disabled":"Commenting is disabled as the claim is not pending.",
-        "errors":{
-          "invalid_claim_or_id":"Invalid claim ID or type",
-          "failed_to_load":"Failed to load comments",
-          "user_not_auth":"User not authenticated",
-          "failed_to_submit":"Failed to submit comment"
+      "comment": {
+        "no_available": "No comments available for this claim.",
+        "view_attached_file": "View Attached File",
+        "attache_file": "Attach files",
+        "comment_and_update": "Comments And Updates",
+        "add_a_comment": "Add a Comment",
+        "no_comment_available_to_replay": "No comments available to reply to.",
+        "commenting_is_disabled": "Commenting is disabled as the claim is not pending.",
+        "errors": {
+          "invalid_claim_or_id": "Invalid claim ID or type",
+          "failed_to_load": "Failed to load comments",
+          "user_not_auth": "User not authenticated",
+          "failed_to_submit": "Failed to submit comment"
         }
       }
     },
@@ -213,7 +221,6 @@
       "form_success_message": "Your message has been sent and we will contact you as soon as possible to help you.",
       "form_thanks": "Thanks for your message.",
       "back_to_home": "Back to Home",
-
       "EMAIL": "Email",
       "PHONE": "Phone",
       "OUR_LOCATION": "Our Location",
@@ -234,9 +241,9 @@
       "MESSAGE_MINLENGTH_ERROR": "Message must be at least 10 characters long"
     },
     "show_all_details": {
-      "title":"Manage Employees",
-      "subtitle":"Manage your policy units with modern controls",
-      "no_data":"NO current members",
+      "title": "Manage Employees",
+      "subtitle": "Manage your policy units with modern controls",
+      "no_data": "NO current members",
       "na": "N/A",
       "jop_title": "Job Title",
       "jop_price": "Sum Insured Amount",
@@ -253,10 +260,10 @@
         "expired": "Expired",
         "expired_canceled": "Expired/Canceled"
       },
-      "delete_alert":{
-        "delete_item":"Delete member",
-        "are_you_sure":"Remove this member?",
-        "yes_delete":"Yes, delete"
+      "delete_alert": {
+        "delete_item": "Delete member",
+        "are_you_sure": "Remove this member?",
+        "yes_delete": "Yes, delete"
       },
       "types": {
         "medical": "Medical Insurance",
@@ -264,23 +271,22 @@
         "building": "Building Insurance",
         "jop": "Job Insurance"
       },
-      "cols":{
-"username":"Username",
-"control":"Control"
+      "cols": {
+        "username": "Username",
+        "control": "Control"
       },
       "labels": {
         "company": "Company",
-        "company_building_total_money":"company buildings total money",
-                                "company_building_number":"Number of buildings",
-
-        "total_year_money":"Yearly Inured Amount",
-        "total_month_money":"Monthly Insured Amount",
-        "company_employee_total_money":"Sum Insured Amount",
-              "company_name":"Company Name",
-"company_employee_number":"Number Of Employees",
-"company_employee_avg":"Average Age Of Employees",
-"company_address":"Company Address",
-"request_type":"Request Type",
+        "company_building_total_money": "company buildings total money",
+        "company_building_number": "Number of buildings",
+        "total_year_money": "Yearly Inured Amount",
+        "total_month_money": "Monthly Insured Amount",
+        "company_employee_total_money": "Sum Insured Amount",
+        "company_name": "Company Name",
+        "company_employee_number": "Number Of Employees",
+        "company_employee_avg": "Average Age Of Employees",
+        "company_address": "Company Address",
+        "request_type": "Request Type",
         "monthly": "Yearly",
         "expiry_date": "Expiry Date",
         "status": "Status",
@@ -318,9 +324,8 @@
         "go_to_comments": "Go To Comments",
         "in_year": "In Year",
         "in_month": "In Month",
-                "add_employee":"Add Employee",
-                "view_employee":"View Employees"
-
+        "add_employee": "Add Employee",
+        "view_employee": "View Employees"
       },
       "images": {
         "medical_alt": "Medical Insurance Image",
@@ -376,12 +381,12 @@
       "saving": "Saving...",
       "deactivate-account": "Deactivate Account",
       "deactivating": "Deactivating...",
-      "delete-account":"Delete Account",
-      "deleting":"Deleting...",
+      "delete-account": "Delete Account",
+      "deleting": "Deleting...",
       "submit-button-aria-label": "Save profile changes",
       "deactivate-account-aria-label": "Deactivate your account",
       "confirm-deactivate": "Are you sure you want to deactivate your account? This action cannot be undone.",
-      "confirm-delete":"Are you sure want delete your account",
+      "confirm-delete": "Are you sure want delete your account",
       "success": {
         "update": "Profile updated successfully!",
         "deactivate": "Account deactivated successfully."
@@ -393,22 +398,21 @@
         "update-failed": "Failed to update profile. Please try again.",
         "deactivate-failed": "Failed to deactivate account. Please try again."
       },
-      "delete_alert":{
-        "delete_this_account":"Delete This Account?",
-        "delete_btn":"Delete"
+      "delete_alert": {
+        "delete_this_account": "Delete This Account?",
+        "delete_btn": "Delete"
       },
-      "deactivate_alert":{
-        "deactivate_this_account":"Deactivate This Account?",
-        "deactivate_btn":"Deactivate"
+      "deactivate_alert": {
+        "deactivate_this_account": "Deactivate This Account?",
+        "deactivate_btn": "Deactivate"
       }
-      
     },
     "auth": {
       "success-message": "now you can reset your password ",
       "login": {
         "description": "Sign in to your account",
         "login-form": {
-          "signin-with-google":"Sign in with Google",
+          "signin-with-google": "Sign in with Google",
           "haveAccount": "Don't have an account?",
           "password": "Password",
           "password-placeholder": "Enter your password",
@@ -505,11 +509,11 @@
         }
       },
       "set_password": {
-        "headline":"Set your new password.",
-        "hub_head":"You signed in with Google. Add a password for extra security.",
+        "headline": "Set your new password.",
+        "hub_head": "You signed in with Google. Add a password for extra security.",
         "set_password_form": {
-          "new-password-placeholder":"Enter Your New Password",
-          "confirm_new_password-placeholder":"Confirm Your New Password"
+          "new-password-placeholder": "Enter Your New Password",
+          "confirm_new_password-placeholder": "Confirm Your New Password"
         }
       }
     },
@@ -557,11 +561,11 @@
       },
       "form": {
         "other_model_placeholder": "Enter other model",
-        "no_results":"No Results",
+        "no_results": "No Results",
         "other_year_placeholder": "Enter other year",
         "other_brand_placeholder": "Enter other brand",
         "other_year_required": "Other year is required",
-        "no_arabic":"cannot write arabic words",
+        "no_arabic": "cannot write arabic words",
         "other_brand_required": "Other brand is required",
         "other_model_required": "Other model is required",
         "other_year_max": "Car year cannot be later than 2026",
@@ -612,7 +616,6 @@
         },
         "car_brand": {
           "prompt_0": "Can I know",
-
           "prompt_1": "What Kind Of Car You Have",
           "prompt_2": "Becouse It Will Make A big Different In Your Insurance",
           "placeholder": "Select car brand",
@@ -629,7 +632,6 @@
             "car_model_required": "Car model is required"
           }
         },
-
         "select_plan": {
           "prompt_1": "Choose the best plan for you.",
           "prompt_2": "Select your insurance plan",
@@ -736,8 +738,8 @@
           "pay_button": "Pay Now"
         },
         "next_button": "Next",
-        "company":{
-          "building_number" : {
+        "company": {
+          "building_number": {
             "prompt_0": "Can I Know",
             "prompt_1": "The Number Of Units",
             "placeholder": "Enter the number of units",
@@ -746,12 +748,12 @@
               "building_number_min": "Number of units must be at least 1 character"
             }
           },
-          "unit_price" : {
+          "unit_price": {
             "prompt_0": "Can I Know",
             "prompt_1": "Unit Prices",
             "placeholder": "Enter the unit prices",
             "errors": {
-            "unit_prices_required": "Unit prices is required"
+              "unit_prices_required": "Unit prices is required"
             }
           }
         }
@@ -885,7 +887,7 @@
           "prompt_1": "your position or occupation title",
           "prompt_2": "because this will help determine the appropriate type of coverage",
           "placeholder": "Enter your position or job title",
-          "custom_placeholder":"Enter your position or job title",
+          "custom_placeholder": "Enter your position or job title",
           "errors": {
             "position_required": "Position or job title is required",
             "custom_job_title_required": "Custom job title is required"
@@ -917,59 +919,59 @@
             "id_document_required": "ID document is required"
           }
         },
-        "lead_type":{
+        "lead_type": {
           "can_i_know": "Can I Know",
-          "individual_or_corporate":"Individual Or corporate",
-          "because_it_will_make_a_big_different_in_your_steps":"Because It Will Make A big Different In Your steps",
-          "individual":"Individual",
-  "corporate":"Corporate",
-  "next_button":"Next"
+          "individual_or_corporate": "Individual Or corporate",
+          "because_it_will_make_a_big_different_in_your_steps": "Because It Will Make A big Different In Your steps",
+          "individual": "Individual",
+          "corporate": "Corporate",
+          "next_button": "Next"
         },
-        "company":{
+        "company": {
           "name": {
-            "prompt_0":"Can I Know",
+            "prompt_0": "Can I Know",
             "prompt_1": "Your Company name",
             "placeholder": "Company Name",
-            "errors":{
+            "errors": {
               "name_required": "Company name is required"
             }
           },
           "address": {
-            "prompt_0":"Can I Know",
+            "prompt_0": "Can I Know",
             "prompt_1": "Your Company Location",
             "placeholder": "Company Location",
-            "errors":{
+            "errors": {
               "address_required": "Company location is required"
             }
           },
           "number_emp": {
-            "prompt_0":"Can I Know",
+            "prompt_0": "Can I Know",
             "prompt_1": "Number of Employees",
             "placeholder": "Company employees number",
-            "errors":{
+            "errors": {
               "number_emp_required": "Number of employees is required",
               "number_emp_min": "Number of employees must be at least 1"
             }
           },
           "avg_age": {
-            "prompt_0":"Can I Know",
+            "prompt_0": "Can I Know",
             "prompt_1": "Average Age of Employees",
             "placeholder": "Average Age",
-            "errors":{
+            "errors": {
               "avg_age_required": "Average of employees is required",
               "avg_age_min": "Average of employees must be at least 18"
             }
           },
           "total_money": {
-            "prompt_0":"Can I Know",
+            "prompt_0": "Can I Know",
             "prompt_1": "Sum Insured Amount",
             "prompt_2": "This amount will determine the value of your insurance coverage",
             "placeholder": "Sum insured amount",
             "range_info": "Allowed range: 50,000 to 1,000,000 EGP",
-            "errors":{
+            "errors": {
               "total_money_required": "Sum insured is required",
               "total_money_min": "Minimum sum insured amount is 50,000 EGP",
-            "total_money_max": "Maximum sum insured amount is 1,000,000 EGP"
+              "total_money_max": "Maximum sum insured amount is 1,000,000 EGP"
             }
           }
         }
@@ -1018,7 +1020,7 @@
         "jop": "Job Insurance"
       },
       "request_type": {
-        "corporate" : "Corporate",
+        "corporate": "Corporate",
         "individual": "Individual"
       },
       "labels": {
@@ -1028,9 +1030,9 @@
         "status": "Status",
         "gender": "Gender",
         "expiry_date": "Expiry Date",
-        "request_type":"Request Type",
-        "company_employee_number":"Number Of Employees",
-        "company_building_number":"number of buildings"
+        "request_type": "Request Type",
+        "company_employee_number": "Number Of Employees",
+        "company_building_number": "number of buildings"
       },
       "buttons": {
         "show_all_details": "Show All Details"
@@ -1066,10 +1068,10 @@
         "car_type_id": "Select Car Type",
         "car_brand_id": "Select Car Brand",
         "car_model_id": "Select Car Model",
-        "custom_car_model_id":"Custom Car Model",
+        "custom_car_model_id": "Custom Car Model",
         "car_year": "Select Car Year",
         "car_price": "Car Price",
-        "custom_car_brand_id":"Custom Car Brand",
+        "custom_car_brand_id": "Custom Car Brand",
         "motor_insurance_id": "Select Motor Insurance",
         "medical_insurance_id": "Select Medical Insurance",
         "building_type_id": "Select Building Type",
@@ -1089,12 +1091,12 @@
       },
       "errors": {
         "fullName_required": "Full name is required",
-        "fullName_minlength":"Full name is too short (min {{length}} characters)",
-        "jop_title_required":"Job title is required",
-        "jop_main_id_required":"ID document is required",
-        "jop_price_required":"Sum insured amount is required",
+        "fullName_minlength": "Full name is too short (min {{length}} characters)",
+        "jop_title_required": "Job title is required",
+        "jop_main_id_required": "ID document is required",
+        "jop_price_required": "Sum insured amount is required",
         "job_price_min": "Minimum sum insured amount is 50,000 EGP",
-        "price_max":"Maximum sum insured amount is {{max}} EGP",
+        "price_max": "Maximum sum insured amount is {{max}} EGP",
         "email_required": "Email is required",
         "email_invalid": "Please enter a valid email address",
         "phoneNumber_required": "Phone number is required",
@@ -1107,12 +1109,12 @@
         "gender_required": "Gender is required",
         "insurancePolicyNumber_required": "Insurance policy number is required",
         "notes_required": "Description is required",
-        "custom_car_brand_id_required":"Custom car brand is required",
+        "custom_car_brand_id_required": "Custom car brand is required",
         "notes_minlength": "Description is too short (min {{length}} characters)",
         "car_type_id_required": "Car type is required",
         "car_brand_id_required": "Car brand is required",
         "car_model_id_required": "Car model is required",
-        "custom_car_model_id_required":"Car Model is required",
+        "custom_car_model_id_required": "Car Model is required",
         "car_year_required": "Car year is required",
         "car_year_invalid": "Please enter a valid 4-digit car year",
         "car_price_required": "Car price is required",
@@ -1159,9 +1161,9 @@
     "add_manual_policy": "add new policy manuality"
   },
   "ROUTES": {
-    "PRIVACY_POLICY":{
-"TITLE":"Capital Insurance Brokerage-Privacy Policy",
-"DESCRIPTION":"Privacy Policy- protecting your personal data with website and confidentiality at our insurance website"
+    "PRIVACY_POLICY": {
+      "TITLE": "Capital Insurance Brokerage-Privacy Policy",
+      "DESCRIPTION": "Privacy Policy- protecting your personal data with website and confidentiality at our insurance website"
     },
     "HOME": {
       "TITLE": "Capital Insurance Brokerage",
@@ -1225,4 +1227,3 @@
     }
   }
 }
-

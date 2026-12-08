@@ -772,6 +772,7 @@
                           </ul>
                         </div>
                         <button
+                          type="button"
                           class="cursor-pointer select-policy-btn w-full sm:w-auto mt-auto"
                           (click)="onPlanSelected(plan)"
                         >
@@ -792,7 +793,7 @@
             </ng-template>
           </div>
           <div class="flex max-w-[300px] justify-end self-end">
-            <button class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
+            <button type="button" class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
               {{ isNeedCallLoading ? ('pages.motor_policy.form.personal_information.loading' | translate) : ('pages.motor_policy.form.car_price.need_call_button' | translate) }}
             </button>
           </div>
@@ -878,10 +879,10 @@
               </div>
             </div>
             <div class="flex gap-4 items-center">
-              <button class="general-btn bg-[#37a6de] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors" (click)="proceedWithPayment()" [disabled]="isLoading">
+              <button type="button" class="general-btn bg-[#37a6de] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors" (click)="proceedWithPayment()" [disabled]="isLoading">
                 {{ isLoading ? ('pages.motor_policy.form.personal_information.loading' | translate) : ('pages.motor_policy.form.payment.pay_button' | translate) }}
               </button>
-              <button class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
+              <button type="button" class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
                 {{ isNeedCallLoading ? ('pages.motor_policy.form.personal_information.loading' | translate) : ('pages.motor_policy.form.car_price.need_call_button' | translate) }}
               </button>
             </div>
@@ -892,7 +893,7 @@
           <button *ngIf="step < 6" type="submit" class="general-btn bg-[#00AEEF] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors" [disabled]="isLoading">
             {{ isLoading ? ('pages.motor_policy.form.personal_information.loading' | translate) : ('pages.motor_policy.form.next_button' | translate) }}
           </button>
-          <button *ngIf="step >=1 && step < 6" class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
+          <button *ngIf="step >=1 && step < 6" type="button" class="need-call-btn" (click)="needCall()" [disabled]="isNeedCallLoading">
             {{ isNeedCallLoading ? ('pages.motor_policy.form.personal_information.loading' | translate) : ('pages.motor_policy.form.car_price.need_call_button' | translate) }}
           </button>
         </div>
