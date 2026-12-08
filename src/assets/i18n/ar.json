@@ -36,6 +36,7 @@
   "SET_PASSWORD": "تم تعيين كلمة المرور بنجاح",
   "Passwords_not_match": "كلمات المرور غير متطابقة",
   "Registration_successful": "التسجيل ناجح",
+  "Registration_password_sent_email": "سيتم إرسال كلمة المرور إلى بريدك الإلكتروني",
   "No_articles": "لا توجد مقالات",
   "Reset_password_successful": "إعادة تعيين كلمة المرور ناجحة",
   "OTP_sent_successful": "تم إرسال رمز التحقق بنجاح",

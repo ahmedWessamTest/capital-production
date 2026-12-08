@@ -341,13 +341,17 @@ private startResendTimer(): void {
     if (!this.isBrowser) return;
 
     if (this.isVisible) {
-      this.handleOutsideAction();
+      this.alertConfig$.pipe(take(1)).subscribe((config) => {
+        if (config?.disableBackdropClose) return;
+        this.handleOutsideAction();
+      });
       event.preventDefault();
     }
   }
 
   onBackdropClick(event: MouseEvent): void {
     this.alertConfig$.pipe(take(1)).subscribe((config) => {
+      if (config?.disableBackdropClose) return;
       if (config?.alertType === AlertType.NOTIFICATION) {
         this._alertService.hide();
       } else if (event.target === event.currentTarget) {

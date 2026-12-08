@@ -124,9 +124,14 @@ export class RegisterComponent implements OnInit {
         this.isLoading.set(false);
         if (response.message === 'User Successfully Registered') {
 
-          this._alertService.showNotification({
+          this._alertService.showGeneral({
             imagePath: './common/settings.webp',
-            translationKeys: { title: 'Registration_successful' },
+            translationKeys: {
+              title: 'Registration_successful',
+              buttonLabel: 'common.ok',
+            },
+            messages: [this._translate.instant('Registration_password_sent_email')],
+            disableBackdropClose: true,
           });
           this.registerForm.reset();
           let lang = '';
@@ -159,11 +164,6 @@ export class RegisterComponent implements OnInit {
         // }
         this.triggerShakeAnimation();
       },
-      complete: () => {
-        setTimeout(() => {
-          this._alertService.hide();
-        }, 2000);
-      }
     });
   }
 

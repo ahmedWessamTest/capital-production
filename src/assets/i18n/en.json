@@ -37,6 +37,7 @@
   "SET_PASSWORD":"Set Your  Password successfully",
   "Passwords_not_match":"Passwords do not match",
   "Registration_successful": "Registration successful",
+  "Registration_password_sent_email": "Your password will be sent to your email",
   "No_articles": "No articles",
   "Reset_password_successful": "Reset password successful",
   "OTP_sent_successful": "OTP sent successfully",

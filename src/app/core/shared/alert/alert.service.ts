@@ -19,6 +19,7 @@ export interface AlertConfig {
   alertType: AlertType;
   email?: string;
   dangerBtn?:boolean;
+  disableBackdropClose?: boolean;
   translationKeys?: {
     title?: string;
     message?: string;
