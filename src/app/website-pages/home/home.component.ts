@@ -1,7 +1,5 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Component, OnInit, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HeroSectionComponent } from './hero-section/hero-section.component';
 import { PartenersSectionComponent } from './parteners-section/parteners-section.component';
 import { CategoriesComponent } from './categories/categories.component';
@@ -16,9 +14,7 @@ import { Counter, Slider, HomeDataResponse, Testimonial, UpdatedGenericDataServi
 
 @Component({
   selector: 'app-home',
-
   imports: [
-    FormsModule,
     HeroSectionComponent,
     PartenersSectionComponent,
     CategoriesComponent,
@@ -27,97 +23,48 @@ import { Counter, Slider, HomeDataResponse, Testimonial, UpdatedGenericDataServi
     ClientsComponent,
     HomeFormComponent,
     BlogsPageComponent,
-    CommonModule,
     AboutComponent
   ],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+
 })
-export class HomeComponent implements OnInit, OnDestroy {
-  selectedDate: Date | null = null;
-  partners: { en_name: string; ar_name: string; image: string; alt: string }[] = [];
-  clients: { name: string; image: string; alt: string }[] = [];
-  sliders: Slider[] = [];
+export class HomeComponent implements OnInit {
+  private readonly genericDataService = inject(UpdatedGenericDataService);
+  private readonly imageUrl = API_CONFIG.BASE_URL_IMAGE;
 
-  counters: Counter[] = [];
-  testimonials: Testimonial[] = [];
+  private readonly homeData = toSignal<HomeDataResponse | null>(this.genericDataService.homeData$, { initialValue: null });
+  private readonly slidersStream = toSignal<Slider[] | null>(this.genericDataService.sliders$, { initialValue: null });
+  private readonly testimonialsStream = toSignal<Testimonial[] | null>(this.genericDataService.testimonials$, { initialValue: null });
 
-  private subscription: Subscription = new Subscription();
-  private image_url = API_CONFIG.BASE_URL_IMAGE;
+  readonly partners = computed<{ en_name: string; ar_name: string; image: string; alt: string }[]>(() => {
+    const data = this.homeData();
+    if (!data?.partners) return [];
+    return data.partners.map(partner => ({
+      ar_name: partner.ar_partner_name,
+      en_name: partner.en_partner_name,
+      image: this.imageUrl + partner.partner_image,
+      alt: `${partner.en_partner_name} Logo`
+    }));
+  });
 
-  // Track loading state for better UX
-  isDataLoaded = false;
+  readonly clients = computed<{ name: string; image: string; alt: string }[]>(() => {
+    const data = this.homeData();
+    if (!data?.clients) return [];
+    return data.clients.map(client => ({
+      name: client.en_client_name,
+      image: this.imageUrl + client.client_image,
+      alt: `${client.en_client_name} Company Logo`
+    }));
+  });
 
-  constructor(
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef
-  ) { }
+  readonly sliders = computed<Slider[]>(() => this.slidersStream() ?? this.homeData()?.slider ?? []);
+  readonly counters = computed<Counter[]>(() => this.homeData()?.counters ?? []);
+  readonly testimonials = computed<Testimonial[]>(() => this.testimonialsStream() ?? this.homeData()?.testimonials ?? []);
+  readonly isDataLoaded = computed<boolean>(() => this.homeData() !== null);
 
   ngOnInit(): void {
     // Initiate data fetching immediately
     this.genericDataService.fetchAllData();
-
-    this.subscription = this.genericDataService.homeData$.subscribe((data: HomeDataResponse | null) => {
-      if (data) {
-        this.partners = data.partners.map(partner => ({
-          ar_name: partner.ar_partner_name,
-          en_name: partner.en_partner_name,
-          image: this.image_url + partner.partner_image,
-          alt: `${partner.en_partner_name} Logo`
-        }));
-
-        this.clients = data.clients.map(client => ({
-          name: client.en_client_name,
-          image: this.image_url + client.client_image,
-          alt: `${client.en_client_name} Company Logo`
-        }));
-        this.testimonials = data.testimonials
-
-        this.counters = data.counters;
-        this.sliders = data.slider;
-        this.isDataLoaded = true;
-        this.cdr.markForCheck();
-      }
-    });
-
-    this.subscription.add(
-      this.genericDataService.sliders$.subscribe(sliders => {
-        if (sliders) {
-          this.sliders = sliders;
-          this.cdr.markForCheck();
-        }
-      })
-    );
-
-    this.subscription.add(
-      this.genericDataService.testimonials$.subscribe(testimonials => {
-        if (testimonials) {
-          this.testimonials = testimonials;
-          this.cdr.markForCheck();
-        }
-      })
-    );
-  }
-
-  ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-  }
-
-  // TrackBy functions for better performance
-  trackByPartnerId(index: number, partner: any): string {
-    return partner.name;
-  }
-
-  trackByClientId(index: number, client: any): string {
-    return client.name;
-  }
-
-  trackBySliderId(index: number, slider: Slider): number {
-    return slider.id;
-  }
-
-  trackByTestimonialId(index: number, testimonial: Testimonial): number {
-    return testimonial.id;
   }
 }

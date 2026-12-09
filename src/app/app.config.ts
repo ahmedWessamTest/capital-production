@@ -10,12 +10,12 @@ import {
 import {
   provideClientHydration,
   withEventReplay,
+  withHttpTransferCacheOptions,
 } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
   provideHttpClient,
   withFetch,
-  withInterceptors,
 } from '@angular/common/http';
 import {
   provideTranslateLoader,
@@ -30,7 +30,6 @@ import { provideAuth, getAuth } from '@angular/fire/auth';
 
 import { routes } from './app.routes';
 import { API_CONFIG } from '@core/conf/api.config';
-import { noCacheInterceptor } from '@core/interceptor/no-cache.interceptor';
 import { BrowserTranslateLoader } from '@core/i18n/translate-browser.loader';
 
 export const appConfig: ApplicationConfig = {
@@ -41,9 +40,18 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' })
     ),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(
+      withEventReplay(),
+      withHttpTransferCacheOptions({
+        includeNonCacheableRequests: true,
+        filter: (req) =>
+          !req.url.includes('/app-profile/') &&
+          !req.url.includes('/getNotificationLog') &&
+          !req.url.includes('/auth/'),
+      })
+    ),
     provideAnimations(),
-    provideHttpClient(withFetch(), withInterceptors([noCacheInterceptor])),
+    provideHttpClient(withFetch()),
     provideFirebaseApp(() => initializeApp(API_CONFIG.firebaseConfig)),
     provideAuth(() => getAuth()),
     TranslateHttpLoader,

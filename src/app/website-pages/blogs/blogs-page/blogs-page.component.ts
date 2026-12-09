@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, OnDestroy, ViewChild, inject } fr
 import { CommonModule, DatePipe } from '@angular/common';
 import { CarouselComponent, CarouselModule, OwlOptions, SlidesOutputData } from 'ngx-owl-carousel-o';
 import { Subscription, BehaviorSubject, Observable } from 'rxjs';
+import { distinctUntilChanged } from 'rxjs/operators';
 import { LanguageService } from '../../../core/services/language.service';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { ArabicBlogsService, ArabicBlog, ArabicBlogsResponse } from '@core/services/blogs/arabic-blogs.service';
@@ -11,7 +12,6 @@ import { API_CONFIG } from '@core/conf/api.config';
 import { TranslatePipe } from '@ngx-translate/core';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { Router, RouterLink } from '@angular/router';
-import { Request } from 'express';
 
 interface BlogItem {
   id: string;
@@ -75,6 +75,7 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
 
   private languageSubscription!: Subscription;
   private blogSubscription!: Subscription;
+  private blogItemsSubscription!: Subscription;
   private cdr = inject(ChangeDetectorRef);
 
   @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
@@ -87,23 +88,22 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.isLanguageChanging = true;
-      this.currentLanguage = lang;
-      this.updateCarouselDirection(lang);
-      this.fetchBlogs();
-      this.cdr.markForCheck();
-    });
-
-    this.blogItems$.subscribe(items => {
-
+    this.blogItemsSubscription = this.blogItems$.subscribe(items => {
       this.blogItems = items;
       this.isLoading = false;
       this.isLanguageChanging = false;
       this.cdr.markForCheck();
     });
 
-    this.fetchBlogs();
+    this.languageSubscription = this.languageService.currentLanguage$
+      .pipe(distinctUntilChanged())
+      .subscribe(lang => {
+        this.isLanguageChanging = true;
+        this.currentLanguage = lang;
+        this.updateCarouselDirection(lang);
+        this.fetchBlogs();
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy(): void {
@@ -112,6 +112,9 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
     }
     if (this.blogSubscription) {
       this.blogSubscription.unsubscribe();
+    }
+    if (this.blogItemsSubscription) {
+      this.blogItemsSubscription.unsubscribe();
     }
   }
 

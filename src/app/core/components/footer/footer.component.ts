@@ -74,7 +74,7 @@ export class FooterComponent implements OnInit, OnDestroy {
     // Subscribe to contact data
     this.subscription.add(
       this.genericDataService.contactData$.subscribe(data => {
-        if (data?.contact && isPlatformBrowser(this.platformId)) {
+        if (data?.contact) {
           this.footerData.contact = {
             email: data.contact.email,
             en_address: data.contact.en_address,
@@ -93,6 +93,7 @@ export class FooterComponent implements OnInit, OnDestroy {
           ];
 
           this.isLoading = false; // API data loaded, hide skeleton
+          this.cdr.markForCheck();
         }
       })
     );
@@ -100,9 +101,10 @@ export class FooterComponent implements OnInit, OnDestroy {
     // Subscribe to about download data for app store link
     this.subscription.add(
       this.genericDataService.aboutDownload$.subscribe(data => {
-        if (data && isPlatformBrowser(this.platformId)) {
+        if (data) {
           this.aboutDownload = data;
           this.isLoading = false; // API data loaded, hide skeleton
+          this.cdr.markForCheck();
         }
       })
     );

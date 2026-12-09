@@ -1,38 +1,54 @@
-import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, ChangeDetectionStrategy, inject, PLATFORM_ID, input, viewChild, signal, computed, effect, untracked } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
-import { Subscription } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 import { HeadingComponent } from "@core/shared/heading/heading.component";
 import { TranslatePipe } from '@ngx-translate/core';
 import { Testimonial, UpdatedGenericDataService } from '@core/services/updated-general.service';
+
 interface LocalTestimonial {
-  id: string;
+  id: string | number;
   en_name: string;
   ar_name: string;
   en_job: string;
   ar_job: string;
   en_text: string;
   ar_text: string;
-  imageSrc: string;
-  imageAlt: string;
+  imageSrc?: string;
+  imageAlt?: string;
 }
 
 @Component({
   selector: 'app-testimonials-section',
-
-  imports: [CommonModule, CarouselModule, HeadingComponent, TranslatePipe],
+  imports: [CarouselModule, HeadingComponent, TranslatePipe],
   templateUrl: './testimonials-section.component.html',
   styleUrls: ['./testimonials-section.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
 
 })
-export class TestimonialsSectionComponent implements OnInit, OnDestroy, OnChanges {
-  @ViewChild('owlTestimonials') owlTestimonials!: CarouselComponent;
-  @Input() testimonialsData: Testimonial[] = [];
-  testimonials: LocalTestimonial[] = [];
-  currentLanguage: string = 'en';
-  customOptions: OwlOptions = {
+export class TestimonialsSectionComponent {
+  private readonly languageService = inject(LanguageService);
+  private readonly genericDataService = inject(UpdatedGenericDataService);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  readonly owlTestimonials = viewChild<CarouselComponent>('owlTestimonials');
+  readonly testimonialsData = input<Testimonial[]>([]);
+
+  private readonly storeTestimonials = toSignal(this.genericDataService.testimonials$, {
+    initialValue: [] as Testimonial[]
+  });
+
+  readonly testimonials = computed<LocalTestimonial[]>(() => {
+    const inputData = this.testimonialsData();
+    const data = inputData.length > 0 ? inputData : (this.storeTestimonials() ?? []);
+    return data as unknown as LocalTestimonial[];
+  });
+
+  readonly currentLanguage = toSignal(this.languageService.currentLanguage$, {
+    initialValue: this.languageService.getCurrentLanguage() || 'en'
+  });
+
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -50,101 +66,78 @@ export class TestimonialsSectionComponent implements OnInit, OnDestroy, OnChange
       768: {
         items: 2
       }
-
     },
     rtl: false
   };
 
-  activeTestimonialIndex = 0;
-  private languageSubscription!: Subscription;
-  private testimonialsSubscription!: Subscription;
-  private cdr = inject(ChangeDetectorRef);
+  readonly customOptions = computed<OwlOptions>(() => ({
+    ...this.baseOptions,
+    rtl: this.currentLanguage() === 'ar'
+  }));
 
-  constructor(
-    private languageService: LanguageService,
-    private genericDataService: UpdatedGenericDataService
-  ) { }
+  readonly activeTestimonialIndex = signal<number>(0);
 
-  ngOnInit(): void {
-    console.log(this.testimonials);
-
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.currentLanguage = lang;
-      this.updateCarouselDirection(lang);
-      this.cdr.markForCheck();
+  constructor() {
+    let prevRtl: boolean | undefined;
+    effect(() => {
+      const rtl = this.currentLanguage() === 'ar';
+      const carousel = this.owlTestimonials();
+      const list = this.testimonials();
+      if (prevRtl === undefined) {
+        prevRtl = rtl;
+        return;
+      }
+      if (prevRtl !== rtl) {
+        prevRtl = rtl;
+        untracked(() => {
+          if (carousel && list.length > 0) {
+            const idx = this.activeTestimonialIndex();
+            const safeIdx = idx >= 0 && idx < list.length ? idx : 0;
+            const currentSlideId = `${list[safeIdx].id}+${safeIdx}`;
+            carousel.to(currentSlideId);
+          }
+        });
+      }
     });
-
-    if (!this.testimonialsData.length) {
-      this.testimonialsSubscription = this.genericDataService.testimonials$.subscribe(data => {
-        if (data) {
-          this.testimonialsData = data;
-          this.cdr.markForCheck();
-        }
-      });
-    }
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    console.log(changes);
-    this.testimonials = changes?.["testimonialsData"].currentValue
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.testimonialsSubscription) {
-      this.testimonialsSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = { ...this.customOptions, rtl: isRtl };
-      if (this.owlTestimonials) {
-        const currentSlideId = this.testimonials[this.activeTestimonialIndex]?.id || this.testimonials[0].id;
-        this.owlTestimonials.to(currentSlideId);
+  getData(data: SlidesOutputData): void {
+    if (data?.startPosition !== undefined && data.startPosition !== this.activeTestimonialIndex()) {
+      this.activeTestimonialIndex.set(data.startPosition);
+      const active = this.testimonials()[data.startPosition];
+      if (active) {
+        this.announceSlideChange(String(active.id));
       }
     }
   }
 
-  getData(data: SlidesOutputData) {
-    if (data && data.startPosition !== undefined) {
-      this.activeTestimonialIndex = data.startPosition;
-      this.announceSlideChange(this.testimonials[this.activeTestimonialIndex].id);
-    }
-  }
-
-  moveToSlide(carousel: CarouselComponent, id: string) {
+  moveToSlide(carousel: CarouselComponent, id: string): void {
     carousel.to(id);
     this.announceSlideChange(id);
   }
-
-  platformId = inject(PLATFORM_ID);
 
   private announceSlideChange(slideId: string): void {
     if (isPlatformBrowser(this.platformId)) {
       const liveRegion = document.getElementById('testimonial-live-region');
       if (liveRegion) {
-        const slideIndex = this.testimonials.findIndex(t => t.id === slideId);
+        const list = this.testimonials();
+        const slideIndex = list.findIndex(t => String(t.id) === slideId);
         if (slideIndex !== -1) {
-          liveRegion.textContent = `Now viewing testimonial ${slideIndex + 1} of ${this.testimonials.length} by ${this.currentLanguage === 'en' ? this.testimonials[slideIndex].en_name : this.testimonials[slideIndex].ar_name}.`;
+          liveRegion.textContent = `Now viewing testimonial ${slideIndex + 1} of ${list.length} by ${this.currentLanguage() === 'en' ? list[slideIndex].en_name : list[slideIndex].ar_name}.`;
         }
       }
     }
   }
 
-  // Getters for language-specific rendering
   getName(testimonial: LocalTestimonial): string {
-    return this.currentLanguage === 'en' ? testimonial.en_name : testimonial.ar_name;
+    return this.currentLanguage() === 'en' ? testimonial.en_name : testimonial.ar_name;
   }
 
   getPosition(testimonial: LocalTestimonial): string {
-    return this.currentLanguage === 'en' ? testimonial.en_job : testimonial.ar_job;
+    return this.currentLanguage() === 'en' ? testimonial.en_job : testimonial.ar_job;
   }
 
   getText(testimonial: LocalTestimonial): string {
-    return this.currentLanguage === 'en' ? testimonial.en_text : testimonial.ar_text;
+    return this.currentLanguage() === 'en' ? testimonial.en_text : testimonial.ar_text;
   }
 }

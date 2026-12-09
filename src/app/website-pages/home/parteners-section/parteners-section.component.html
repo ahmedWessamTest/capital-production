@@ -27,12 +27,12 @@
             }
           </div>
           } @else {
-          <owl-carousel-o [options]="carouselOptions" #owlCarousel>
-            <ng-container *ngFor="let partner of partnerCategories; let i = index">
+          <owl-carousel-o [options]="carouselOptions()" #owlCarousel>
+            @for (partner of partnerCategories(); track $index; let i = $index) {
               <ng-template carouselSlide [id]="'partner-slide-' + i">
                 <div class="parteners-slider mx-auto max-w-[120px] flex flex-col items-center partener-img" role="group"
                   (click)="goToSlide('partner-slide-' + i)"
-                  [attr.aria-label]="'Partner ' + (i + 1) + ' of ' + partnerCategories.length">
+                  [attr.aria-label]="'Partner ' + (i + 1) + ' of ' + partnerCategories().length">
                   <img [src]="partner.image" [alt]="partner.alt" [attr.loading]="i === 0 ? 'eager' : 'lazy'"
                     [attr.fetchpriority]="i === 0 ? 'high' : 'auto'"
                     class="max-w-[185px] max-h-[50px] w-auto h-auto object-contain transition-opacity duration-300" />
@@ -42,15 +42,15 @@
                   </div>
                 </div>
               </ng-template>
-            </ng-container>
+            }
           </owl-carousel-o>
           }
         </div>
-        @if(!isRtl){
+        @if(!isRtl()){
         <button type="button" aria-label="Next partner"
           class="flex items-center justify-center cursor-pointer ml-0 sm:ml-4 flex-shrink-0 w-6 h-6 text-[#174A77] transition-all duration-300 hover:text-primary-500"
-          (click)="prev()">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" [attr.dir]="isRtl ? 'rtl' : 'ltr'" viewBox="0 0 24 24"
+          (click)="next()">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" [attr.dir]="isRtl() ? 'rtl' : 'ltr'" viewBox="0 0 24 24"
             fill="currentColor">
             <path
               d="M7.41287 3.39952C7.95649 2.86683 8.83784 2.86683 9.38161 3.39952L16.1855 10.0727C17.2719 11.1383 17.2714 12.8649 16.1845 13.9298L9.37659 20.6005C8.83283 21.1332 7.95148 21.1332 7.40772 20.6005C6.86409 20.0678 6.86409 19.2041 7.40772 18.6715L13.2347 12.962C13.7784 12.4294 13.7784 11.5658 13.2347 11.033L7.41287 5.32856C6.86911 4.79588 6.86911 3.93221 7.41287 3.39952Z" />
@@ -60,7 +60,7 @@
         <button type="button" aria-label="Next partner"
           class="flex items-center justify-center cursor-pointer mr-0 sm:mr-4 flex-shrink-0 w-6 h-6 text-[#174A77] transition-all duration-300 hover:text-primary-500"
           (click)="next()">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" [attr.dir]="isRtl ? 'rtl' : 'ltr'" viewBox="0 0 24 24"
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" [attr.dir]="isRtl() ? 'rtl' : 'ltr'" viewBox="0 0 24 24"
             fill="currentColor" style="transform: scaleX(-1);">
             <path
               d="M7.41287 3.39952C7.95649 2.86683 8.83784 2.86683 9.38161 3.39952L16.1855 10.0727C17.2719 11.1383 17.2714 12.8649 16.1845 13.9298L9.37659 20.6005C8.83283 21.1332 7.95148 21.1332 7.40772 20.6005C6.86409 20.0678 6.86409 19.2041 7.40772 18.6715L13.2347 12.962C13.7784 12.4294 13.7784 11.5658 13.2347 11.033L7.41287 5.32856C6.86911 4.79588 6.86911 3.93221 7.41287 3.39952Z" />

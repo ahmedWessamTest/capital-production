@@ -816,8 +816,8 @@
 
 
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal, OnChanges, SimpleChanges, Input } from '@angular/core';
-import { Observable, BehaviorSubject, map, of, tap, shareReplay } from 'rxjs';
+import { inject, Injectable, signal, WritableSignal, OnChanges, SimpleChanges, Input } from '@angular/core';
+import { Observable, BehaviorSubject, map, of, tap, shareReplay, finalize } from 'rxjs';
 import { API_CONFIG } from '@core/conf/api.config';
 import { EnglishBlog } from './blogs/english-blogs.service';
 
@@ -1228,6 +1228,10 @@ export class UpdatedGenericDataService implements OnChanges {
   counters$ = this.countersSubject.asObservable();
   partners$ = this.partnersSubject.asObservable();
 
+  private inFlightRequests = new Map<string, Observable<unknown>>();
+  private claimInfoCacheMap = new Map<number, { data: ClaimInfo; timestamp: number }>();
+  private singleCategoryCache = new Map<number, { data: HomeDataResponse; timestamp: number }>();
+
   @Input() policyType: 'medical' | 'motor' | 'property' | null = null;
 
   get homeData() {
@@ -1274,6 +1278,41 @@ export class UpdatedGenericDataService implements OnChanges {
     return this.partnersCache;
   }
 
+  private fetchWithCache<T>(
+    key: CacheKey,
+    cacheSignal: WritableSignal<T | null>,
+    subject: BehaviorSubject<T | null>,
+    requestFactory: () => Observable<T>,
+    onCacheHit?: (cached: T) => void
+  ): Observable<T> {
+    const cachedData = cacheSignal();
+    if (this.isCacheValid(key) && cachedData !== null) {
+      subject.next(cachedData);
+      onCacheHit?.(cachedData);
+      return of(cachedData);
+    }
+
+    const existing = this.inFlightRequests.get(key) as Observable<T> | undefined;
+    if (existing) {
+      return existing;
+    }
+
+    const observable = requestFactory().pipe(
+      tap((data) => {
+        cacheSignal.set(data);
+        this.updateCacheTimestamp(key);
+        subject.next(data);
+      }),
+      finalize(() => {
+        this.inFlightRequests.delete(key);
+      }),
+      shareReplay(1)
+    );
+
+    this.inFlightRequests.set(key, observable);
+    return observable;
+  }
+
   private isBrowser(): boolean {
     return typeof window !== 'undefined';
   }
@@ -1285,282 +1324,141 @@ export class UpdatedGenericDataService implements OnChanges {
   }
 
   fetchAllData(): void {
-    if (!this.isBrowser()) return;
-
-    // this.getSliders().subscribe();
-    // this.getCategories().subscribe();
-    // this.getFeatures().subscribe();
-    // this.getCounters().subscribe();
-    // this.getPartners().subscribe();
+    this.getHomeData().subscribe({
+      error: (err) => console.error('Error fetching home data:', err),
+    });
   }
 
   getHomeData(): Observable<HomeDataResponse> {
-    if (!this.isBrowser()) {
-      return new Observable<HomeDataResponse>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('homeData') && this.homeDataCache()) {
-      const cachedData = this.homeDataCache()!;
-      this.homeDataSubject.next(cachedData);
-      this.partnersSubject.next(cachedData.partners);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<HomeDataResponse>(`${this.baseUrl}app-home/getHomeData`).pipe(
-      tap(data => {
-        this.homeDataCache.set(data);
-        this.updateCacheTimestamp('homeData');
-        this.homeDataSubject.next(data);
-      }),
-      shareReplay(1)
+    return this.fetchWithCache(
+      'homeData',
+      this.homeDataCache,
+      this.homeDataSubject,
+      () => this._http.get<HomeDataResponse>(`${this.baseUrl}app-home/getHomeData`),
+      (cachedData) => {
+        this.partnersSubject.next(cachedData.partners);
+      }
     );
-
-    return observable;
   }
 
   getAboutData(): Observable<AboutDataResponse> {
-    if (!this.isBrowser()) {
-      return new Observable<AboutDataResponse>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('aboutData') && this.aboutDataCache()) {
-      const cachedData = this.aboutDataCache()!;
-      this.aboutDataSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<AboutDataResponse>(`${this.baseUrl}app-home/getAboutData`).pipe(
-      tap(data => {
-        this.aboutDataCache.set(data);
-        this.updateCacheTimestamp('aboutData');
-        this.aboutDataSubject.next(data);
-      }),
-      shareReplay(1)
+    return this.fetchWithCache(
+      'aboutData',
+      this.aboutDataCache,
+      this.aboutDataSubject,
+      () => this._http.get<AboutDataResponse>(`${this.baseUrl}app-home/getAboutData`)
     );
-
-    return observable;
   }
 
   getContactData(): Observable<ContactDataResponse> {
-    if (!this.isBrowser()) {
-      return new Observable<ContactDataResponse>(observer => {
-        observer.complete();
-      });
+    return this.fetchWithCache(
+      'contactData',
+      this.contactDataCache,
+      this.contactDataSubject,
+      () => this._http.get<ContactDataResponse>(`${this.baseUrl}app-home/getContactData`)
+    );
+  }
+
+  getClaimInfo(id: number): Observable<ClaimInfo> {
+    const cached = this.claimInfoCacheMap.get(id);
+    if (cached && Date.now() - cached.timestamp < this.CACHE_EXPIRATION) {
+      this.claimInfoCache.set(cached.data);
+      this.claimInfoSubject.next(cached.data);
+      return of(cached.data);
     }
 
-    if (this.isCacheValid('contactData') && this.contactDataCache()) {
-      const cachedData = this.contactDataCache()!;
-      this.contactDataSubject.next(cachedData);
-      return of(cachedData);
+    const flightKey = `claimInfo-${id}`;
+    const existing = this.inFlightRequests.get(flightKey) as Observable<ClaimInfo> | undefined;
+    if (existing) {
+      return existing;
     }
 
-    const observable = this._http.get<ContactDataResponse>(`${this.baseUrl}app-home/getContactData`).pipe(
-      tap(data => {
-        this.contactDataCache.set(data);
-        this.updateCacheTimestamp('contactData');
-        this.contactDataSubject.next(data);
+    const observable = this._http.get<ClaimInfoResponse>(`${this.baseUrl}claim-info/${id}`).pipe(
+      map((response) => response.data),
+      tap((data) => {
+        this.claimInfoCacheMap.set(id, { data, timestamp: Date.now() });
+        this.claimInfoCache.set(data);
+        this.updateCacheTimestamp('claimInfo');
+        this.claimInfoSubject.next(data);
+      }),
+      finalize(() => {
+        this.inFlightRequests.delete(flightKey);
       }),
       shareReplay(1)
     );
 
-    return observable;
-  }
-
-  getClaimInfo(id: number): Observable<ClaimInfo> {
-    if (!this.isBrowser()) {
-      return new Observable<ClaimInfo>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('claimInfo') && this.claimInfoCache()) {
-      const cachedData = this.claimInfoCache()!;
-      this.claimInfoSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<ClaimInfoResponse>(`${this.baseUrl}claim-info/${id}`)
-      .pipe(
-        map(response => response.data),
-        tap(data => {
-          this.claimInfoCache.set(data);
-          this.updateCacheTimestamp('claimInfo');
-          this.claimInfoSubject.next(data);
-        }),
-        shareReplay(1)
-      );
-
+    this.inFlightRequests.set(flightKey, observable);
     return observable;
   }
 
   getClaimInfoOnce(id: number): Observable<ClaimInfo> {
-    return this._http.get<ClaimInfoResponse>(`${this.baseUrl}claim-info/${id}`)
-      .pipe(map(response => response.data));
+    return this.getClaimInfo(id);
   }
 
   getAboutDownload(): Observable<AboutDownload> {
-    if (!this.isBrowser()) {
-      return new Observable<AboutDownload>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('aboutDownload') && this.aboutDownloadCache()) {
-      const cachedData = this.aboutDownloadCache()!;
-      this.aboutDownloadSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<AboutDownloadResponse>(`${this.baseUrl}about-download`)
-      .pipe(
-        map(response => response.data),
-        tap(data => {
-          this.aboutDownloadCache.set(data);
-          this.updateCacheTimestamp('aboutDownload');
-          this.aboutDownloadSubject.next(data);
-        }),
-        shareReplay(1)
-      );
-
-    return observable;
+    return this.fetchWithCache(
+      'aboutDownload',
+      this.aboutDownloadCache,
+      this.aboutDownloadSubject,
+      () =>
+        this._http
+          .get<AboutDownloadResponse>(`${this.baseUrl}about-download`)
+          .pipe(map((response) => response.data))
+    );
   }
 
   getSliders(): Observable<Slider[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Slider[]>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('sliders') && this.slidersCache()) {
-      const cachedData = this.slidersCache()!;
-      this.slidersSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    return this.getHomeData().pipe(
-      map(response => response.slider),
-      tap(data => {
-        this.slidersCache.set(data);
-        this.updateCacheTimestamp('sliders');
-        this.slidersSubject.next(data);
-      }),
-      shareReplay(1)
+    return this.fetchWithCache(
+      'sliders',
+      this.slidersCache,
+      this.slidersSubject,
+      () => this.getHomeData().pipe(map((response) => response.slider))
     );
   }
 
   getCounters(): Observable<Counter[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Counter[]>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('counters') && this.countersCache()) {
-      const cachedData = this.countersCache()!;
-      this.countersSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    return this.getHomeData().pipe(
-      map(response => response.counters),
-      tap(data => {
-        this.countersCache.set(data);
-        this.updateCacheTimestamp('counters');
-        this.countersSubject.next(data);
-      }),
-      shareReplay(1)
+    return this.fetchWithCache(
+      'counters',
+      this.countersCache,
+      this.countersSubject,
+      () => this.getHomeData().pipe(map((response) => response.counters))
     );
   }
 
   getTestimonials(): Observable<Testimonial[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Testimonial[]>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('testimonials') && this.testimonialsCache()) {
-      const cachedData = this.testimonialsCache()!;
-      this.testimonialsSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<TestimonialsResponse>(`${this.baseUrl}testimonials`)
-      .pipe(
-        map(response => response.data),
-        tap(data => {
-          this.testimonialsCache.set(data);
-          this.updateCacheTimestamp('testimonials');
-          this.testimonialsSubject.next(data);
-        }),
-        shareReplay(1)
-      );
-
-    return observable;
+    return this.fetchWithCache(
+      'testimonials',
+      this.testimonialsCache,
+      this.testimonialsSubject,
+      () =>
+        this._http
+          .get<TestimonialsResponse>(`${this.baseUrl}testimonials`)
+          .pipe(map((response) => response.data))
+    );
   }
 
   getCategories(): Observable<Category[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Category[]>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('categories') && this.categoriesCache()) {
-      const cachedData = this.categoriesCache()!;
-      this.categoriesSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    return this.getHomeData().pipe(
-      map(response => response.categories),
-      tap(data => {
-        this.categoriesCache.set(data);
-        this.updateCacheTimestamp('categories');
-        this.categoriesSubject.next(data);
-      }),
-      shareReplay(1)
+    return this.fetchWithCache(
+      'categories',
+      this.categoriesCache,
+      this.categoriesSubject,
+      () => this.getHomeData().pipe(map((response) => response.categories))
     );
   }
 
   getFeatures(): Observable<Feature[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Feature[]>(observer => {
-        observer.complete();
-      });
-    }
-
-    if (this.isCacheValid('features') && this.featuresCache()) {
-      const cachedData = this.featuresCache()!;
-      this.featuresSubject.next(cachedData);
-      return of(cachedData);
-    }
-
-    const observable = this._http.get<FeaturesResponse>(`${this.baseUrl}app-home/getFeatures`)
-      .pipe(
-        map(response => response.features),
-        tap(data => {
-          this.featuresCache.set(data);
-          this.updateCacheTimestamp('features');
-          this.featuresSubject.next(data);
-        }),
-        shareReplay(1)
-      );
-
-    return observable;
+    return this.fetchWithCache(
+      'features',
+      this.featuresCache,
+      this.featuresSubject,
+      () =>
+        this._http
+          .get<FeaturesResponse>(`${this.baseUrl}app-home/getFeatures`)
+          .pipe(map((response) => response.features))
+    );
   }
-  getPartners(): Observable<Partner[]> {
-    if (!this.isBrowser()) {
-      return new Observable<Partner[]>(observer => {
-        observer.complete();
-      });
-    }
 
+  getPartners(): Observable<Partner[]> {
     if (this.isCacheValid('partners') && this.partnersCache()) {
       const cachedData = this.partnersCache()!;
       const filteredData = this.filterPartners(cachedData);
@@ -1568,18 +1466,28 @@ export class UpdatedGenericDataService implements OnChanges {
       return of(filteredData);
     }
 
-    // If cache is empty, force fetch home data to populate partners
-    return this._http.get<HomeDataResponse>(`${this.baseUrl}app-home/getHomeData`).pipe(
-      map(response => response.partners),
-      tap(data => {
+    const existing = this.inFlightRequests.get('partners') as Observable<Partner[]> | undefined;
+    if (existing) {
+      return existing;
+    }
+
+    const observable = this.getHomeData().pipe(
+      map((response) => response.partners),
+      tap((data) => {
         this.partnersCache.set(data);
         this.updateCacheTimestamp('partners');
         const filteredData = this.filterPartners(data);
         this.partnersSubject.next(filteredData);
       }),
-      map(data => this.filterPartners(data)),
+      map((data) => this.filterPartners(data)),
+      finalize(() => {
+        this.inFlightRequests.delete('partners');
+      }),
       shareReplay(1)
     );
+
+    this.inFlightRequests.set('partners', observable);
+    return observable;
   }
 
   private filterPartners(partners: Partner[]): Partner[] {
@@ -1637,6 +1545,10 @@ export class UpdatedGenericDataService implements OnChanges {
         break;
     }
     this.updateCacheTimestamp(cacheKey, 0);
+    this.inFlightRequests.delete(cacheKey);
+    if (cacheKey === 'claimInfo') {
+      this.claimInfoCacheMap.clear();
+    }
   }
 
   setCacheExpiration(key: CacheKey, expirationMs: number): void {
@@ -1668,6 +1580,9 @@ export class UpdatedGenericDataService implements OnChanges {
     this.featuresSubject.next(null);
     this.partnersSubject.next(null);
 
+    this.inFlightRequests.clear();
+    this.claimInfoCacheMap.clear();
+    this.singleCategoryCache.clear();
     this.cacheTimestamps.set({
       homeData: 0,
       aboutData: 0,
@@ -1695,22 +1610,47 @@ export class UpdatedGenericDataService implements OnChanges {
       [key]: time,
     }));
   }
-  getSingleCategory(categoryId:number):Observable<any> {
+  getSingleCategory(categoryId: number): Observable<any> {
+    const cached = this.singleCategoryCache.get(categoryId);
+    if (cached && Date.now() - cached.timestamp < this.CACHE_EXPIRATION) {
+      return of(cached.data);
+    }
+
+    const flightKey = `singleCategory-${categoryId}`;
+    const existing = this.inFlightRequests.get(flightKey) as Observable<any> | undefined;
+    if (existing) {
+      return existing;
+    }
+
     let categoryName = '';
-    switch(categoryId) {
+    switch (categoryId) {
       case 1:
-        categoryName = 'medical'
+        categoryName = 'medical';
         break;
       case 2:
-        categoryName = 'motor'
+        categoryName = 'motor';
         break;
       case 3:
-        categoryName = 'building'
+        categoryName = 'building';
         break;
       case 5:
-      categoryName = 'jop'
+        categoryName = 'jop';
+        break;
     }
-    const params = {type:categoryName}
-    return this._http.get<HomeDataResponse>(`${this.baseUrl}app-category/getsingleCategory/${categoryId}`,{params});
+    const params = { type: categoryName };
+    const observable = this._http
+      .get<HomeDataResponse>(`${this.baseUrl}app-category/getsingleCategory/${categoryId}`, { params })
+      .pipe(
+        tap((data) => {
+          this.singleCategoryCache.set(categoryId, { data, timestamp: Date.now() });
+        }),
+        finalize(() => {
+          this.inFlightRequests.delete(flightKey);
+        }),
+        shareReplay(1)
+      );
+
+    this.inFlightRequests.set(flightKey, observable);
+    return observable;
   }
 }

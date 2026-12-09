@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Observable, Subject, of } from 'rxjs';
+import { distinctUntilChanged, shareReplay, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { LanguageService } from '@core/services/language.service';
@@ -166,23 +166,25 @@ export class PrivacyPolicyComponent implements OnInit, OnDestroy {
     private languageService: LanguageService,
     private cd: ChangeDetectorRef
   ) {
-    this.privacyPolicy$ = this.http.get<PrivacyPolicyResponse>(`${API_CONFIG.BASE_URL}privacy-policy`);
-
+    this.privacyPolicy$ = of(null);
   }
 
   ngOnInit(): void {
-    this.languageService.currentLanguage$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((language) => {
-        console.log(language);
+    this.privacyPolicy$ = this.languageService.currentLanguage$.pipe(
+      distinctUntilChanged(),
+      tap((language) => {
         this.isArabic = language === 'ar';
         this.content = this.isArabic ? this.ar_content : this.en_content;
         this.cd.markForCheck();
-        this.privacyPolicy$ = this.http.get<PrivacyPolicyResponse>(
+      }),
+      switchMap((language) =>
+        this.http.get<PrivacyPolicyResponse>(
           `${API_CONFIG.BASE_URL}privacy-policy?lang=${language}`
         )
-      });
-
+      ),
+      shareReplay(1),
+      takeUntil(this.destroy$)
+    );
   }
 
   ngOnDestroy(): void {

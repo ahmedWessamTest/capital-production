@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, of, tap, shareReplay } from 'rxjs';
+import { Observable, of, tap, shareReplay, finalize } from 'rxjs';
 import { API_CONFIG } from '@core/conf/api.config';
 
 export interface ArabicBlog {
@@ -58,48 +58,50 @@ export class ArabicBlogsService {
   private blogsCache = signal<Map<number, ArabicBlogsResponse>>(new Map());
   private singleBlogCache = signal<Map<string, SingleArabicBlogResponse>>(new Map());
   private cacheTimestamps = signal<Map<string, number>>(new Map());
-
-  private isBrowser(): boolean {
-    return typeof window !== 'undefined';
-  }
+  private inFlightBlogs = new Map<number, Observable<ArabicBlogsResponse>>();
+  private inFlightSingleBlog = new Map<string, Observable<SingleArabicBlogResponse>>();
 
   getArabicBlogs(page: number = 1): Observable<ArabicBlogsResponse> {
-    if (!this.isBrowser()) {
-      return new Observable<ArabicBlogsResponse>(observer => observer.complete());
-    }
-
     const cacheKey = `blogs-page-${page}`;
     const cachedData = this.blogsCache().get(page);
-    
-    // Fixed: Check if we have cached data for this specific page
+
     if (this.isCacheValid(cacheKey) && cachedData) {
       return of(cachedData);
+    }
+
+    const existing = this.inFlightBlogs.get(page);
+    if (existing) {
+      return existing;
     }
 
     const observable = this._http.get<ArabicBlogsResponse>(
       `${this.baseUrl}app-blogs/getArabicBlogs?page=${page}`
     ).pipe(
       tap(data => {
-        // Fixed: Store data with page number as key
         this.blogsCache.update(cache => new Map(cache).set(page, data));
         this.updateCacheTimestamp(cacheKey);
+      }),
+      finalize(() => {
+        this.inFlightBlogs.delete(page);
       }),
       shareReplay(1)
     );
 
+    this.inFlightBlogs.set(page, observable);
     return observable;
   }
 
   getSingleArabicBlog(slug: string): Observable<SingleArabicBlogResponse> {
-    if (!this.isBrowser()) {
-      return new Observable<SingleArabicBlogResponse>(observer => observer.complete());
-    }
-
     const cacheKey = `blog-${slug}`;
     const cachedBlog = this.singleBlogCache().get(cacheKey);
-    
+
     if (this.isCacheValid(cacheKey) && cachedBlog) {
       return of(cachedBlog);
+    }
+
+    const existing = this.inFlightSingleBlog.get(slug);
+    if (existing) {
+      return existing;
     }
 
     const observable = this._http.get<SingleArabicBlogResponse>(
@@ -109,9 +111,13 @@ export class ArabicBlogsService {
         this.singleBlogCache.update(cache => new Map(cache).set(cacheKey, data));
         this.updateCacheTimestamp(cacheKey);
       }),
+      finalize(() => {
+        this.inFlightSingleBlog.delete(slug);
+      }),
       shareReplay(1)
     );
 
+    this.inFlightSingleBlog.set(slug, observable);
     return observable;
   }
 
@@ -121,6 +127,7 @@ export class ArabicBlogsService {
       const pageMatch = cacheKey.match(/blogs-page-(\d+)/);
       if (pageMatch) {
         const page = parseInt(pageMatch[1], 10);
+        this.inFlightBlogs.delete(page);
         this.blogsCache.update(cache => {
           const newCache = new Map(cache);
           newCache.delete(page);
@@ -128,6 +135,8 @@ export class ArabicBlogsService {
         });
       }
     } else if (cacheKey.startsWith('blog-')) {
+      const slug = cacheKey.replace(/^blog-/, '');
+      this.inFlightSingleBlog.delete(slug);
       this.singleBlogCache.update(cache => {
         const newCache = new Map(cache);
         newCache.delete(cacheKey);
@@ -145,6 +154,7 @@ export class ArabicBlogsService {
   // Optional: Method to clear all blogs cache
   clearBlogsCache(): void {
     this.blogsCache.set(new Map());
+    this.inFlightBlogs.clear();
     // Clear all blog-related timestamps
     this.cacheTimestamps.update(timestamps => {
       const newTimestamps = new Map();

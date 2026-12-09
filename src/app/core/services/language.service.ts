@@ -1,6 +1,6 @@
-import { Injectable, Inject, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -12,19 +12,28 @@ import { normalizeLanguage } from '@core/i18n/translate-browser.loader';
   providedIn: 'root',
 })
 export class LanguageService {
-  private currentLanguageSubject = new BehaviorSubject<string>('ar');
-  public currentLanguage$ = this.currentLanguageSubject.asObservable();
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly platformLocation = inject(PlatformLocation);
   private readonly document = inject(DOCUMENT);
+  private currentLanguageSubject = new BehaviorSubject<string>(this.getInitialLanguage());
+  public currentLanguage$ = this.currentLanguageSubject.asObservable();
 
   constructor(
     private translate: TranslateService,
     private router: Router,
     private route: ActivatedRoute,
     private title: Title,
-    private spinner: NgxSpinnerService,
-    @Inject(PLATFORM_ID) private platformId: object
+    private spinner: NgxSpinnerService
   ) {
     this.handleRouterEvents();
+  }
+
+  private getInitialLanguage(): 'ar' | 'en' {
+    const segment = (this.platformLocation.pathname || '').split('/')[1];
+    if (segment === 'ar' || segment === 'en') {
+      return segment;
+    }
+    return this.getSavedOrDefaultLang();
   }
 
   private handleRouterEvents(): void {

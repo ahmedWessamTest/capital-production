@@ -18,10 +18,10 @@
     role="navigation"
     aria-label="Insurance categories navigation"
   >
-  @for(card of cards; track $index){
+  @for(card of cards(); track card.id){
     <a
       class="relative flex mx-auto flex-col items-center justify-center rounded-2xl h-[220px] md:h-[280px] max-w-[290px] w-full bg-cover bg-center shadow-md hover:shadow-xl hover:scale-105 transition-all duration-500 cursor-pointer"
-      [routerLink]="'/' + lang + card.link"
+      [routerLink]="'/' + lang() + card.link"
       [style.backgroundImage]="'url(' + card.imageUrl + ')'"
       [attr.aria-label]="card.altText"
       tabindex="0"
@@ -29,7 +29,7 @@
       role="link"
     >
       <p class="text-center text-white text-xl md:text-2xl font-semibold drop-shadow-lg">
-        {{ lang === "en" ? card.title : card.titleAr }}
+        {{ lang() === "en" ? card.title : card.titleAr }}
       </p>
   
       <div

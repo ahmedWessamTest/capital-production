@@ -1,4 +1,4 @@
-import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { CommonModule, DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
@@ -64,6 +64,7 @@ export class AppComponent implements OnInit {
   insuranceType: 'car' | 'medical' | 'property' = 'car';
 
   private readonly document = inject(DOCUMENT);
+  private readonly platformLocation = inject(PlatformLocation);
   notificationService = inject(NotificationService);
 
   constructor(
@@ -94,7 +95,8 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
-    const urlSegment = this._router.url.split('/')[1];
+    const rawPath = this.platformLocation.pathname || this._router.url || '';
+    const urlSegment = rawPath.split('/')[1];
     const urlLang =
       urlSegment === 'ar' || urlSegment === 'en' ? urlSegment : null;
 

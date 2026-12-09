@@ -1,10 +1,9 @@
 
-import { Component, HostListener, ViewChild, OnInit, OnDestroy, AfterViewInit, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, PLATFORM_ID, Inject, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectionStrategy, PLATFORM_ID, inject, input, viewChild, signal, computed, effect, untracked } from '@angular/core';
+import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
-import { trigger, state, style, transition, animate } from '@angular/animations';
-import { Subscription, Subject } from 'rxjs';
+import { fromEvent } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { LanguageService } from '../../../core/services/language.service';
 import { API_CONFIG } from '@core/conf/api.config';
@@ -12,49 +11,49 @@ import { Slider, UpdatedGenericDataService } from '@core/services/updated-genera
 
 @Component({
   selector: 'app-hero-section',
-
-  imports: [CommonModule, CarouselModule, NgOptimizedImage],
+  imports: [CarouselModule, NgOptimizedImage],
   templateUrl: './hero-section.component.html',
   styleUrls: ['./hero-section.component.css'],
 
-  animations: [
-    trigger('slideContent', [
-      state('in', style({ opacity: 1, transform: 'translateY(0) translateX(0)' })),
-      transition('void => *', [
-        style({ opacity: 0, transform: 'translateY(30px)' }),
-        animate('600ms ease-out')
-      ]),
-      transition('* => void', [
-        animate('300ms ease-in', style({ opacity: 0, transform: 'translateY(-30px)' }))
-      ])
-    ]),
-    trigger('slideFromRight', [
-      state('in', style({ opacity: 1, transform: 'translateX(0)' })),
-      transition('void => *', [
-        style({ opacity: 0, transform: 'translateX(50px)' }),
-        animate('700ms 200ms ease-out')
-      ])
-    ]),
-    trigger('slideFromLeft', [
-      state('in', style({ opacity: 1, transform: 'translateX(0)' })),
-      transition('void => *', [
-        style({ opacity: 0, transform: 'translateX(-50px)' }),
-        animate('700ms 400ms ease-out')
-      ])
-    ])
-  ]
 })
-export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, OnChanges {
-  @ViewChild('owlCar') owlCar!: CarouselComponent;
-  @Input() sliders: Slider[] = [];
-
-  slides = signal<{ id: string; image: string; alt: string; en_title: string; ar_title: string; en_description: string; ar_description: string; en_buttonText: string; ar_buttonText: string }[]>([]);
-  currentLanguage = signal<string>('en');
+export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
+  private readonly languageService = inject(LanguageService);
+  private readonly genericDataService = inject(UpdatedGenericDataService);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly IMAGE_URL: string = API_CONFIG.BASE_URL_IMAGE;
-  isLoading = signal<boolean>(true);
-  private rafId = signal<number>(0);
 
-  customOptions: OwlOptions = {
+  readonly owlCar = viewChild<CarouselComponent>('owlCar');
+  readonly sliders = input<Slider[]>([]);
+
+  private readonly storeSliders = toSignal(this.genericDataService.sliders$, { initialValue: [] as Slider[] });
+  readonly currentLanguage = toSignal(this.languageService.currentLanguage$, {
+    initialValue: this.languageService.getCurrentLanguage() || 'en'
+  });
+
+  private readonly effectiveSliders = computed<Slider[]>(() => {
+    const inputSliders = this.sliders();
+    return inputSliders.length > 0 ? inputSliders : (this.storeSliders() ?? []);
+  });
+
+  readonly slides = computed(() =>
+    this.effectiveSliders().map(slider => ({
+      id: `slide-${slider.id}`,
+      image: this.IMAGE_URL + slider.image,
+      alt: `Illustration for ${slider.en_title}`,
+      en_title: slider.en_title,
+      ar_title: slider.ar_title,
+      en_description: slider.en_description,
+      ar_description: slider.ar_description,
+      en_buttonText: 'Download The App',
+      ar_buttonText: 'تحميل التطبيق'
+    }))
+  );
+
+  readonly isLoading = signal<boolean>(true);
+  private readonly rafId = signal<number>(0);
+  private loadingTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -63,11 +62,11 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
     nav: false,
     items: 1,
     autoplay: true,
-    autoplayTimeout: 20000, // 10 seconds per slide
-    autoplaySpeed: 0, // Transition speed for autoplay
+    autoplayTimeout: 20000,
+    autoplaySpeed: 0,
     animateOut: false,
     animateIn: false,
-    smartSpeed: 0, // General transition speed
+    smartSpeed: 0,
     responsive: {
       0: { items: 1 },
       768: { items: 1 },
@@ -76,124 +75,102 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
     navSpeed: 0,
   };
 
-  isDragging: boolean = false;
-  activeSlideIndex: number = 0;
-  activeSlides: SlidesOutputData | undefined;
-  isAnimating: boolean = false;
-  currentSlideKey: number = 0;
-  sliderHeight: string = '800px';
-  private languageSubscription: Subscription | undefined;
-  private slidersSubscription: Subscription | undefined;
-  private resizeSubject: Subject<void> = new Subject<void>();
-  private resizeSubscription: Subscription | undefined;
+  readonly customOptions = computed<OwlOptions>(() => ({
+    ...this.baseOptions,
+    rtl: this.currentLanguage() === 'ar'
+  }));
 
-  constructor(
-    private languageService: LanguageService,
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {
-    this.resizeSubscription = this.resizeSubject.pipe(
-      debounceTime(100)
-    ).subscribe(() => {
-      this.calculateSliderHeight();
-      this.cdr.markForCheck();
+  readonly isDragging = signal<boolean>(false);
+  readonly activeSlideIndex = signal<number>(0);
+  readonly activeSlides = signal<SlidesOutputData | undefined>(undefined);
+  readonly isAnimating = signal<boolean>(false);
+  readonly currentSlideKey = signal<number>(0);
+  readonly sliderHeight = signal<string>('800px');
+  readonly aboutDownload = signal<string | undefined>(undefined);
+  private readonly loadedImages = new Set<number>();
+
+  constructor() {
+    if (isPlatformBrowser(this.platformId)) {
+      fromEvent(window, 'resize')
+        .pipe(debounceTime(100), takeUntilDestroyed())
+        .subscribe(() => {
+          this.calculateSliderHeight();
+        });
+    }
+
+    effect(() => {
+      const currentSlides = this.slides();
+      if (currentSlides.length > 0 && untracked(() => this.isLoading())) {
+        this.setLoadingComplete();
+      }
+    });
+
+    effect(() => {
+      this.currentLanguage();
+      const carousel = this.owlCar();
+      const currentSlides = this.slides();
+      untracked(() => {
+        if (carousel && !this.isLoading() && currentSlides.length > 0) {
+          const currentSlideId = currentSlides[this.activeSlideIndex()]?.id || currentSlides[0]?.id;
+          if (currentSlideId) {
+            carousel.to(currentSlideId);
+          }
+        }
+      });
     });
   }
-  aboutDownload: any;
+
   ngOnInit(): void {
     this.calculateSliderHeight();
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.currentLanguage.set(lang);
-      this.updateCarouselDirection(lang);
-      this.cdr.markForCheck();
-    });
-
     if (isPlatformBrowser(this.platformId)) {
-      this.aboutDownload = JSON.parse(localStorage.getItem('aboutDownload') || '[]').android_download_link;
-    }
-    if (this.sliders && this.sliders.length > 0) {
-      this.updateSlides();
-      this.setLoadingComplete();
-    } else {
-      this.slidersSubscription = this.genericDataService.sliders$.subscribe(sliders => {
-        if (sliders && sliders.length > 0) {
-          this.sliders = sliders;
-          this.updateSlides();
-          this.setLoadingComplete();
-          this.cdr.markForCheck();
-        }
-      });
-    }
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['sliders'] && changes['sliders'].currentValue && changes['sliders'].currentValue.length > 0) {
-      this.updateSlides();
-      this.setLoadingComplete();
-      this.cdr.markForCheck();
+      try {
+        const raw = localStorage.getItem('aboutDownload');
+        const parsed = raw ? JSON.parse(raw) : null;
+        this.aboutDownload.set(parsed?.android_download_link);
+      } catch {
+        this.aboutDownload.set(undefined);
+      }
     }
   }
 
   ngAfterViewInit(): void {
     this.safeRequestAnimationFrame(() => {
       this.calculateSliderHeight();
-      this.cdr.markForCheck();
     });
   }
 
   ngOnDestroy(): void {
-    if (this.rafId()) {
+    if (this.rafId() && isPlatformBrowser(this.platformId)) {
       cancelAnimationFrame(this.rafId());
     }
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.slidersSubscription) {
-      this.slidersSubscription.unsubscribe();
-    }
-    if (this.resizeSubscription) {
-      this.resizeSubscription.unsubscribe();
+    if (this.loadingTimerId !== null) {
+      clearTimeout(this.loadingTimerId);
+      this.loadingTimerId = null;
     }
   }
 
   private safeRequestAnimationFrame(callback: () => void): void {
     if (isPlatformBrowser(this.platformId)) {
+      if (this.rafId()) {
+        cancelAnimationFrame(this.rafId());
+      }
       this.rafId.set(
         requestAnimationFrame(() => {
           callback();
           this.rafId.set(0);
         })
-      )
+      );
     } else {
       callback();
     }
   }
 
-  private updateSlides(): void {
-    if (this.sliders && this.sliders.length > 0) {
-      this.slides.set(this.sliders.map((slider, index) => ({
-        id: `slide-${slider.id}`,
-        image: this.IMAGE_URL + slider.image,
-        alt: `Illustration for ${slider.en_title}`,
-        en_title: slider.en_title,
-        ar_title: slider.ar_title,
-        en_description: slider.en_description,
-        ar_description: slider.ar_description,
-        en_buttonText: 'Download The App',
-        ar_buttonText: 'تحميل التطبيق'
-      })))
-
-    } else {
-      this.slides.set([]);
-    }
-  }
-
-
   private preloadCriticalImages(): void {
-    if (this.slides().length > 0) {
-      const criticalImages = this.slides().slice(0, 2);
+    if (!isPlatformBrowser(this.platformId)) return;
+    const currentSlides = this.slides();
+    if (currentSlides.length > 0) {
+      const criticalImages = currentSlides.slice(0, 2);
       criticalImages.forEach((slide, index) => {
         const img = new Image();
         img.src = slide.image;
@@ -212,54 +189,37 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
     }
   }
 
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = { ...this.customOptions, rtl: isRtl };
-      if (this.owlCar && !this.isLoading()) {
-        const currentSlideId = this.slides()[this.activeSlideIndex]?.id || this.slides()[0]?.id;
-        if (currentSlideId) {
-          this.owlCar.to(currentSlideId);
-        }
-      }
-    }
-  }
-
   getData(data: SlidesOutputData): void {
-    this.activeSlides = data;
-    if (data && data.startPosition !== undefined) {
-      this.activeSlideIndex = data.startPosition;
+    this.activeSlides.set(data);
+    if (data?.startPosition !== undefined && data.startPosition !== this.activeSlideIndex()) {
+      this.activeSlideIndex.set(data.startPosition);
       this.triggerContentAnimation();
-      this.cdr.markForCheck();
     }
   }
 
   handleDragging(event: { dragging: boolean; data: SlidesOutputData }): void {
-    this.isDragging = event.dragging;
-    this.cdr.markForCheck();
+    this.isDragging.set(event.dragging);
   }
 
-  moveToSlide(carousel: CarouselComponent, id: string): void {
-    if (this.isLoading()) return;
+  moveToSlide(id: string): void {
+    const carousel = this.owlCar();
+    if (this.isLoading() || !carousel) return;
 
-    this.isAnimating = true;
+    const slideIndex = this.slides().findIndex(s => s.id === id);
+    if (slideIndex === -1 || slideIndex === this.activeSlideIndex()) return;
+
+    this.isAnimating.set(true);
+    this.activeSlideIndex.set(slideIndex);
     carousel.to(id);
     this.triggerContentAnimation();
     this.announceSlideChange(id);
-    this.cdr.markForCheck();
   }
 
   private triggerContentAnimation(): void {
-    this.currentSlideKey = Date.now();
+    this.currentSlideKey.set(Date.now());
     this.safeRequestAnimationFrame(() => {
-      this.isAnimating = false;
-      this.cdr.markForCheck();
+      this.isAnimating.set(false);
     });
-  }
-
-  @HostListener('window:resize')
-  onResize(): void {
-    this.resizeSubject.next();
   }
 
   calculateSliderHeight(): void {
@@ -269,15 +229,14 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
         const navbarHeight = navbar.offsetHeight;
         const viewportHeight = window.innerHeight;
         const calculatedHeight = viewportHeight - navbarHeight;
-        this.sliderHeight = `${calculatedHeight}px`;
+        this.sliderHeight.set(`${calculatedHeight}px`);
       } else {
         const viewportHeight = window.innerHeight;
         const estimatedNavHeight = window.innerWidth >= 768 ? 226 : 60;
-        this.sliderHeight = `${viewportHeight - estimatedNavHeight}px`;
+        this.sliderHeight.set(`${viewportHeight - estimatedNavHeight}px`);
       }
     } else {
-      // Fallback for server-side rendering
-      this.sliderHeight = '800px';
+      this.sliderHeight.set('800px');
     }
   }
 
@@ -285,9 +244,10 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
     if (isPlatformBrowser(this.platformId)) {
       const liveRegion = document.getElementById('carousel-live-region');
       if (liveRegion) {
-        const slideIndex = this.slides().findIndex(s => s.id === slideId);
+        const currentSlides = this.slides();
+        const slideIndex = currentSlides.findIndex(s => s.id === slideId);
         if (slideIndex !== -1) {
-          liveRegion.textContent = `Now on slide ${slideIndex + 1} of ${this.slides().length}: ${this.currentLanguage() === 'en' ? this.slides()[slideIndex].en_title : this.slides()[slideIndex].ar_title}.`;
+          liveRegion.textContent = `Now on slide ${slideIndex + 1} of ${currentSlides.length}: ${this.currentLanguage() === 'en' ? currentSlides[slideIndex].en_title : currentSlides[slideIndex].ar_title}.`;
         }
       }
     }
@@ -305,23 +265,27 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
     return this.currentLanguage() === 'en' ? slide.en_buttonText : slide.ar_buttonText;
   }
 
-  private loadedImages: Set<number> = new Set<number>();
-
   onImageLoad(index: number): void {
     this.loadedImages.add(index);
     if (index === 0 && this.isLoading()) {
       this.isLoading.set(false);
-      this.cdr.markForCheck();
     }
   }
 
   private setLoadingComplete(): void {
-    if (this.slides() && this.slides().length > 0) {
+    if (this.slides().length > 0) {
+      if (!isPlatformBrowser(this.platformId)) {
+        this.isLoading.set(false);
+        return;
+      }
       this.preloadCriticalImages();
-      setTimeout(() => {
+      if (this.loadingTimerId !== null) {
+        clearTimeout(this.loadingTimerId);
+      }
+      this.loadingTimerId = setTimeout(() => {
+        this.loadingTimerId = null;
         if (this.isLoading()) {
           this.isLoading.set(false);
-          this.cdr.markForCheck();
         }
       }, 100);
     }

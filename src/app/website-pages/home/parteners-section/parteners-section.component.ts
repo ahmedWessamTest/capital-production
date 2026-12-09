@@ -1,27 +1,36 @@
-import { CommonModule } from '@angular/common';
-import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { OwlOptions, CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
-import { Subscription } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-parteners-section',
-
-  imports: [CommonModule, CarouselModule, TranslatePipe],
+  imports: [CarouselModule, TranslatePipe],
   templateUrl: './parteners-section.component.html',
   styleUrls: ['./parteners-section.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
 
 })
-export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
-  @ViewChild('owlCarousel', { static: false }) owlCarousel!: CarouselComponent;
-  @Input() partners: { en_name: string; ar_name: string; image: string; alt: string }[] = [];
+export class PartenersSectionComponent {
+  private readonly languageService = inject(LanguageService);
 
-  partnerCategories: { en_name: string; ar_name: string; image: string; alt: string }[] = [];
-  isLoading = signal(true); // Initialize to true to show skeleton on initial load
-  lang = signal('en');
-  carouselOptions: OwlOptions = {
+  readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
+  readonly partners = input<{ en_name: string; ar_name: string; image: string; alt: string }[]>([]);
+
+  readonly lang = toSignal(this.languageService.currentLanguage$, {
+    initialValue: this.languageService.getCurrentLanguage() || 'en'
+  });
+  readonly isRtl = computed(() => this.lang() === 'ar');
+  readonly isLoading = signal(true);
+
+  readonly partnerCategories = computed(() => {
+    const inputPartners = this.partners();
+    return inputPartners.length > 0
+      ? inputPartners
+      : [{ en_name: 'Partner 1', ar_name: 'Partner 1', image: '/assets/parteners/1.png', alt: 'Partner 1 Logo' }];
+  });
+
+  private readonly baseCarouselOptions: OwlOptions = {
     loop: true,
     nav: false,
     dots: false,
@@ -29,9 +38,6 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
     touchDrag: true,
     stagePadding: 20,
     pullDrag: true,
-    // autoplay: true,
-    // autoplayTimeout: 3000,
-    // autoplaySpeed: 1000,
     center: true,
     autoWidth: false,
     smartSpeed: 600,
@@ -46,88 +52,43 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
     }
   };
 
-  private languageSubscription!: Subscription;
+  readonly carouselOptions = computed<OwlOptions>(() => ({
+    ...this.baseCarouselOptions,
+    rtl: this.isRtl()
+  }));
 
-  constructor(private languageService: LanguageService) { }
-  goToSlide(id: string) {
-    this.owlCarousel.to(id)
-  }
-  ngOnInit(): void {
-    this.updatePartnerCategories();
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.updateCarouselDirection(lang);
-      this.lang.set(lang);
+  constructor() {
+    effect(() => {
+      const currentPartners = this.partners();
+      if (currentPartners.length > 0) {
+        this.isLoading.set(false);
+      }
+    });
+
+    let prevRtl: boolean | undefined;
+    effect(() => {
+      const rtl = this.isRtl();
+      const carousel = this.owlCarousel();
+      if (prevRtl === undefined) {
+        prevRtl = rtl;
+        return;
+      }
+      if (prevRtl !== rtl && carousel) {
+        prevRtl = rtl;
+        carousel.to('partner-slide-0');
+      }
     });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['partners']) {
-      this.isLoading.set(true); // Show skeleton when partners input changes
-      // Simulate data loading delay if necessary, otherwise remove setTimeout
-      setTimeout(() => {
-        this.updatePartnerCategories();
-        this.isLoading.set(false); // Hide skeleton after data is processed
-      }, 500); // Adjust delay as needed
-    }
+  goToSlide(id: string): void {
+    this.owlCarousel()?.to(id);
   }
 
-  ngOnDestroy(): void {
-    // Unsubscribe to prevent memory leaks
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-  }
-
-  /**
-   * Updates partnerCategories based on input partners
-   */
-  private updatePartnerCategories(): void {
-    this.partnerCategories = this.partners.length > 0
-      ? this.partners
-      : [
-        { en_name: 'Partner 1', ar_name: 'Partner 1', image: '/assets/parteners/1.png', alt: 'Partner 1 Logo' },
-      ];
-    // If partners are available on initial load, hide skeleton
-    if (this.partners.length > 0 && this.isLoading()) {
-      this.isLoading.set(false);
-    }
-  }
-
-  /**
-   * Updates the carousel's direction (RTL/LTR) based on the current language.
-   * Forces a re-render of the carousel if the direction changes.
-   * @param lang The current language code.
-   */
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.carouselOptions.rtl !== isRtl) {
-      this.carouselOptions = { ...this.carouselOptions, rtl: isRtl };
-      if (this.owlCarousel) {
-        this.owlCarousel.to('partner-slide-0');
-      }
-    }
-  }
-
-  /**
-   * Navigates the carousel to the previous slide.
-   */
   prev(): void {
-    if (this.owlCarousel) {
-      this.owlCarousel.prev();
-    }
+    this.owlCarousel()?.prev();
   }
 
-  /**
-   * Navigates the carousel to the next slide.
-   */
   next(): void {
-    if (this.owlCarousel) {
-      this.owlCarousel.next();
-    }
-  }
-
-  // Expose isRTL from the service to the template for conditional styling/icons
-  get isRtl(): boolean {
-    return this.languageService.isRTL();
+    this.owlCarousel()?.next();
   }
 }

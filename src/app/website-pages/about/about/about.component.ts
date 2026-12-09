@@ -15,7 +15,7 @@ import { Router } from '@angular/router';
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.css'],
   imports: [CommonModule, HeadingComponent, TranslatePipe],
-  changeDetection: ChangeDetectionStrategy.OnPush
+
 })
 export class AboutComponent implements OnInit, OnDestroy {
   aboutData$: Observable<AboutDataResponse | null>;
@@ -34,7 +34,7 @@ export class AboutComponent implements OnInit, OnDestroy {
     private router: Router
   ) {
     this.aboutData$ = this.genericDataService.aboutData$;
-    
+
   }
 
   ngOnInit(): void {
@@ -51,7 +51,7 @@ export class AboutComponent implements OnInit, OnDestroy {
             const metaTitle = this.isArabic ? data.about.ar_meta_title : data.about.en_meta_title;
             const metaDescription = this.isArabic ? data.about.ar_meta_description : data.about.en_meta_description;
             this.title.setTitle(metaTitle);
-            this.meta.updateTag({ name: 'description', content: metaDescription });            
+            this.meta.updateTag({ name: 'description', content: metaDescription });
           }
         },
         error: (err) => console.error('Error in language or about data subscription:', err)

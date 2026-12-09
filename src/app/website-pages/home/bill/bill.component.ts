@@ -1,12 +1,11 @@
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChildren, QueryList, Inject, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { Component, OnDestroy, ElementRef, inject, ChangeDetectionStrategy, PLATFORM_ID, signal, viewChildren, effect } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { Counter, UpdatedGenericDataService } from '@core/services/updated-general.service';
-import { LanguageService } from '@core/services/language.service'; // Import your LanguageService
-import { PLATFORM_ID } from '@angular/core';
-import { Subscription, combineLatest } from 'rxjs';
-import { startWith } from 'rxjs/operators';
+import { LanguageService } from '@core/services/language.service';
+import { fromEvent } from 'rxjs';
 
 interface BillItem {
   id: string;
@@ -51,24 +50,26 @@ export interface Category {
         </app-heading>
 
         <div class="mx-auto flex justify-center max-w-[1300px] p-4 rounded-[100px] bg-[#EDF9FF]">
-          <div class="p-6 w-full" [ngStyle]="{ 'height': isLargeScreen ? '200px' : 'auto' }">
+          <div class="p-6 w-full" [style.height]="isLargeScreen() ? '200px' : 'auto'">
             <ul class="counter flex flex-col lg:flex-row lg:justify-between items-center h-full" role="list">
-              <li
-                *ngFor="let item of billItems; let i = index"
-                class="flex flex-col items-center justify-center p-4 rounded-xl mb-4 lg:mb-0 lg:mr-4 last:lg:mr-0"
-                [ngStyle]="{ 'max-height': '180px', 'flex': isLargeScreen ? '1 1 0%' : 'none' }"
-                #itemRef
-                role="listitem"
-              >
-                <span class="number font-bold" aria-hidden="true">+{{ item.currentNumber | number:'1.0-0' }}</span>
-                <span class="text">{{ item.text }}</span>
-                <img
-                  [src]="item.imageUrl"
-                  [alt]="item.text + ' icon'"
-                  class="w-[50px] my-1 h-[50px] object-contain aspect-square"
-                  loading="lazy"
-                />
-              </li>
+              @for (item of billItems(); track item.id) {
+                <li
+                  class="flex flex-col items-center justify-center p-4 rounded-xl mb-4 lg:mb-0 lg:mr-4 last:lg:mr-0"
+                  [style.max-height]="'180px'"
+                  [style.flex]="isLargeScreen() ? '1 1 0%' : 'none'"
+                  #itemRef
+                  role="listitem"
+                >
+                  <span class="number font-bold" aria-hidden="true">+{{ item.currentNumber | number:'1.0-0' }}</span>
+                  <span class="text">{{ item.text }}</span>
+                  <img
+                    [src]="item.imageUrl"
+                    [alt]="item.text + ' icon'"
+                    class="w-[50px] my-1 h-[50px] object-contain aspect-square"
+                    loading="lazy"
+                  />
+                </li>
+              }
             </ul>
           </div>
         </div>
@@ -102,138 +103,88 @@ export interface Category {
       text-transform: capitalize;
     }
   `],
+  imports: [DecimalPipe, HeadingComponent, TranslatePipe],
 
-  imports: [CommonModule, HeadingComponent, TranslatePipe],
-  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class BillComponent implements OnInit, AfterViewInit, OnDestroy {
-  billItems: BillItem[] = [];
-  isLargeScreen: boolean = false;
-  observer!: IntersectionObserver;
-  private isBrowser: boolean;
-  private subscription: Subscription = new Subscription();
-  counters: Counter[] = [];
+export class BillComponent implements OnDestroy {
+  private readonly genericDataService = inject(UpdatedGenericDataService);
+  private readonly languageService = inject(LanguageService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
 
-  @ViewChildren('itemRef', { read: ElementRef }) itemElements!: QueryList<ElementRef>;
+  readonly itemElements = viewChildren<ElementRef>('itemRef');
 
-  GenericDataService = inject(UpdatedGenericDataService);
-  translate = inject(TranslateService);
-  languageService = inject(LanguageService);
-  cdr = inject(ChangeDetectorRef);
+  private readonly currentLang = toSignal(this.languageService.currentLanguage$, {
+    initialValue: this.languageService.getCurrentLanguage() || 'en'
+  });
+  private readonly counters = toSignal(this.genericDataService.getCounters(), {
+    initialValue: [] as Counter[]
+  });
 
-  currentLang: string = 'en';
-  categories: Category[] = [];
+  readonly billItems = signal<BillItem[]>([]);
+  readonly isLargeScreen = signal<boolean>(false);
+  private observer?: IntersectionObserver;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
-    this.isBrowser = isPlatformBrowser(this.platformId);
+  constructor() {
     if (this.isBrowser) {
       this.checkScreenSize();
-      window.addEventListener('resize', this.checkScreenSize.bind(this));
-    }
-  }
-
-  ngOnInit(): void {
-    // Get initial language from LanguageService
-    this.currentLang = this.languageService.getCurrentLanguage();
-
-    // Combine both language changes and categories data
-    this.subscription.add(
-      combineLatest([
-        this.languageService.currentLanguage$.pipe(startWith(this.currentLang)),
-        this.GenericDataService.getCounters()
-
-      ]).subscribe(([lang, counters]) => {
-        this.currentLang = lang;
-        this.counters = counters;
-        this.updateBillItems();
-        // Trigger change detection since we're using OnPush
-        this.cdr.markForCheck();
-      })
-    );
-
-
-  }
-
-  updateBillItems() {
-    if (this.counters.length === 0) {
-      return; // Don't update if no categories yet
+      fromEvent(window, 'resize')
+        .pipe(takeUntilDestroyed())
+        .subscribe(() => this.checkScreenSize());
     }
 
-    this.billItems = this.counters.map((counter, index) => ({
-      id: `item${index + 1}`,
-      targetNumber: Number(counter.counter_value) || 0,
-      text: this.currentLang === 'ar' ? counter.ar_name : counter.en_name,
-      imageUrl: `assets/policies/${['medical-icon.png', 'job-icon.png', 'car-icon.png', 'building-icon.png'][index % 4]}`,
-      currentNumber: 0,
-      hasAnimated: false
-    }));
+    effect(() => {
+      const counters = this.counters();
+      const lang = this.currentLang();
+      if (counters.length === 0) return;
 
-    // Reset animations when language changes
-    if (this.observer) {
-      this.observer.disconnect();
-    }
+      this.billItems.set(
+        counters.map((counter, index) => ({
+          id: `item${index + 1}`,
+          targetNumber: Number(counter.counter_value) || 0,
+          text: lang === 'ar' ? counter.ar_name : counter.en_name,
+          imageUrl: `assets/policies/${['medical-icon.png', 'job-icon.png', 'car-icon.png', 'building-icon.png'][index % 4]}`,
+          currentNumber: 0,
+          hasAnimated: false
+        }))
+      );
+    });
 
-    if (this.isBrowser) {
-      // Use setTimeout to ensure DOM is updated
-      setTimeout(() => {
-        this.setupIntersectionObserver();
-        this.cdr.markForCheck();
-      }, 100);
-    }
-  }
-
-  ngAfterViewInit(): void {
-    if (this.isBrowser) {
-      this.setupIntersectionObserver();
-    }
-
-    this.subscription.add(
-      this.itemElements.changes.subscribe(() => {
-        if (this.observer) {
-          this.observer.disconnect();
-        }
-        setTimeout(() => {
-          this.setupIntersectionObserver();
-        }, 100);
-      })
-    );
+    effect(() => {
+      const elements = this.itemElements();
+      if (this.isBrowser && elements.length > 0) {
+        this.setupIntersectionObserver(elements);
+      }
+    });
   }
 
   ngOnDestroy(): void {
-    if (this.isBrowser) {
-      window.removeEventListener('resize', this.checkScreenSize.bind(this));
-      if (this.observer) {
-        this.observer.disconnect();
-      }
-    }
-    this.subscription.unsubscribe();
+    this.observer?.disconnect();
   }
 
-  private setupIntersectionObserver(): void {
-    if (this.isBrowser && this.itemElements && this.itemElements.length > 0) {
-      if (this.observer) {
-        this.observer.disconnect();
-      }
+  private setupIntersectionObserver(elements: readonly ElementRef[]): void {
+    this.observer?.disconnect();
 
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            const index = this.itemElements.toArray().findIndex((el) => el.nativeElement === entry.target);
-            if (index !== -1 && entry.isIntersecting && !this.billItems[index].hasAnimated) {
-              this.billItems[index].hasAnimated = true;
-              this.startCountAnimation(this.billItems[index]);
-            }
-          });
-        },
-        { threshold: 0.2 }
-      );
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const index = elements.findIndex((el) => el.nativeElement === entry.target);
+          const items = this.billItems();
+          if (index !== -1 && entry.isIntersecting && items[index] && !items[index].hasAnimated) {
+            this.billItems.update(current =>
+              current.map((item, idx) => idx === index ? { ...item, hasAnimated: true } : item)
+            );
+            this.startCountAnimation(items[index]);
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
 
-      this.itemElements.forEach((el) => this.observer.observe(el.nativeElement));
-    }
+    elements.forEach((el) => this.observer?.observe(el.nativeElement));
   }
 
   private startCountAnimation(item: BillItem): void {
-    const duration = 2000; // 2 seconds
     const steps = 60;
     const stepValue = item.targetNumber / steps;
     let currentStep = 0;
@@ -245,17 +196,13 @@ export class BillComponent implements OnInit, AfterViewInit, OnDestroy {
         Math.ceil(currentStep * stepValue)
       );
 
-      const itemIndex = this.billItems.findIndex((billItem) => billItem.id === item.id);
-      if (itemIndex > -1 && this.billItems[itemIndex].currentNumber !== newCurrentNumber) {
-        this.billItems = [
-          ...this.billItems.slice(0, itemIndex),
-          { ...this.billItems[itemIndex], currentNumber: newCurrentNumber },
-          ...this.billItems.slice(itemIndex + 1)
-        ];
-
-        // Trigger change detection for the animation
-        this.cdr.markForCheck();
-      }
+      this.billItems.update(items =>
+        items.map(billItem =>
+          billItem.id === item.id && billItem.currentNumber !== newCurrentNumber
+            ? { ...billItem, currentNumber: newCurrentNumber }
+            : billItem
+        )
+      );
 
       if (currentStep < steps) {
         requestAnimationFrame(update);
@@ -267,8 +214,7 @@ export class BillComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private checkScreenSize(): void {
     if (this.isBrowser) {
-      this.isLargeScreen = window.innerWidth >= 1024;
-      this.cdr.markForCheck();
+      this.isLargeScreen.set(window.innerWidth >= 1024);
     }
   }
 }

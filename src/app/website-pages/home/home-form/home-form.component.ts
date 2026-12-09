@@ -1,22 +1,22 @@
 import {
-  CommonModule,
   isPlatformBrowser,
 } from '@angular/common';
 import {
   HttpClient,
-  HttpClientModule,
   HttpErrorResponse,
   HttpParams,
 } from '@angular/common/http';
 import {
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
   Component,
-  Inject,
-  Input,
-  OnDestroy,
+  DestroyRef,
   OnInit,
   PLATFORM_ID,
+  inject,
+  input,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
   FormGroup,
@@ -47,13 +47,14 @@ import {
 import { AlertService } from '@core/shared/alert/alert.service';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, of, Subject, Subscription } from 'rxjs';
-import { catchError, tap, finalize, take, takeUntil } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
 import { API_CONFIG } from '../../../core/conf/api.config';
-import { AuthStorageService, UserData } from '../../../core/services/auth/auth-storage.service';
+import { AuthStorageService } from '../../../core/services/auth/auth-storage.service';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { CustomeDropMenuComponent } from '../../../core/shared/custome-drop-menu/custome-drop-menu.component';
 import { formDataToObject } from '@core/utils/form-utils';
+
 interface InsuranceType {
   id: string;
   name: string;
@@ -66,6 +67,7 @@ interface DropdownOption {
   title: string;
   code: string;
   agreed: boolean;
+  disabled?: boolean;
 }
 
 interface UserPolicy {
@@ -83,13 +85,16 @@ interface UserPoliciesResponse {
   jop: UserPolicy[];
 }
 
+interface FieldConfig {
+  type: string;
+  placeholder: string;
+  options?: { value: string | number; label: string }[];
+}
+
 @Component({
   selector: 'app-home-form',
-
   imports: [
-    CommonModule,
     ReactiveFormsModule,
-    HttpClientModule,
     CustomeDropMenuComponent,
     TranslatePipe,
     CustomTranslatePipe,
@@ -97,26 +102,43 @@ interface UserPoliciesResponse {
   ],
   templateUrl: './home-form.component.html',
   styleUrls: ['./home-form.component.css'],
+
 })
-export class HomeFormComponent implements OnInit, OnDestroy {
-  userDataStatus: Record<string, boolean> = {
+export class HomeFormComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly authStorage = inject(AuthStorageService);
+  private readonly authService = inject(AuthService);
+  private readonly motorInsuranceService = inject(MotorInsuranceService);
+  private readonly medicalInsuranceService = inject(MedicalInsuranceService);
+  private readonly buildingInsuranceService = inject(BuildingInsuranceService);
+  private readonly jopPolicyService = inject(JopPolicyService);
+  private readonly router = inject(Router);
+  readonly translate = inject(TranslateService);
+  private readonly alertService = inject(AlertService);
+  private readonly languageService = inject(LanguageService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly isClaim = input<boolean>(true);
+
+  readonly userDataStatus = signal<Record<string, boolean>>({
     fullName: false,
     email: false,
     phoneNumber: false,
-  };
-  destroy$ = new Subject<void>();
+  });
   claimForm!: FormGroup;
-  currentStep: number = 1;
-  isManualPolicy: boolean = false;
-  dropdownOptions: DropdownOption[] = [];
-  isLoadingPolicies: boolean = false;
-  userPolicies: UserPoliciesResponse | null = null;
-  isLoadingNext: boolean = false;
-  isLoadingSubmit: boolean = false;
-  private languageSubscription!: Subscription;
-  public Object = Object;
-  private baseUrl = API_CONFIG.BASE_URL;
-  insuranceTypes: InsuranceType[] = [
+  readonly currentStep = signal<number>(1);
+  readonly isManualPolicy = signal<boolean>(false);
+  readonly dropdownOptions = signal<DropdownOption[]>([]);
+  readonly isLoadingPolicies = signal<boolean>(false);
+  readonly userPolicies = signal<UserPoliciesResponse | null>(null);
+  readonly isLoadingNext = signal<boolean>(false);
+  readonly isLoadingSubmit = signal<boolean>(false);
+  readonly controlNames = signal<string[]>(['fullName', 'email', 'phoneNumber']);
+
+  private readonly baseUrl = API_CONFIG.BASE_URL;
+  readonly insuranceTypes = signal<InsuranceType[]>([
     {
       id: 'car',
       name: 'Car ',
@@ -145,26 +167,25 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       ar_name: 'تأمين الوظائف',
       active: false,
     },
-  ];
+  ]);
 
-  carTypes: CarType[] = [];
-  carBrands: CarBrand[] = [];
-  carModels: CarModel[] = [];
-  showCustomCarModelsId: boolean = false;
-  carYears: number[] = [];
-  showCustomCarBrandId: boolean = false;
-  motorInsurances: MotorInsurance[] = [];
-  medicalInsurances: MedicalInsurance[] = [];
-  buildingTypes: BuildType[] = [];
-  buildingCountries: Country[] = [];
-  filteredBuildingCountries: Country[] = [];
-  buildingInsurances: BuildingInsurance[] = [];
+  readonly carTypes = signal<CarType[]>([]);
+  readonly carBrands = signal<CarBrand[]>([]);
+  readonly carModels = signal<CarModel[]>([]);
+  readonly showCustomCarModelsId = signal<boolean>(false);
+  readonly carYears = signal<number[]>([]);
+  readonly showCustomCarBrandId = signal<boolean>(false);
+  readonly motorInsurances = signal<MotorInsurance[]>([]);
+  readonly medicalInsurances = signal<MedicalInsurance[]>([]);
+  readonly buildingTypes = signal<BuildType[]>([]);
+  readonly buildingCountries = signal<Country[]>([]);
+  readonly filteredBuildingCountries = signal<Country[]>([]);
+  readonly buildingInsurances = signal<BuildingInsurance[]>([]);
 
-  // Job insurance properties
-  showCustomJobTitle = false;
-  selectedMainIdFile: File | null = null;
-  selectedSecondIdFile: File | null = null;
-  jobTitleOptions = [
+  readonly showCustomJobTitle = signal<boolean>(false);
+  readonly selectedMainIdFile = signal<File | null>(null);
+  readonly selectedSecondIdFile = signal<File | null>(null);
+  readonly jobTitleOptions = [
     {
       en: 'Lawyers and legal consultants',
       ar: 'المحامون والمستشارون القانونيون',
@@ -192,142 +213,120 @@ export class HomeFormComponent implements OnInit, OnDestroy {
     { en: 'Others', ar: 'آخرون' },
   ];
 
-  @Input() isClaim: boolean = true;
-  formFieldsConfig: {
-    [key: string]: {
-      type: string;
-      placeholder: string;
-      options?: { value: string | number; label: string }[];
-    };
-  } = {
-      fullName: { type: 'text', placeholder: 'pages.home_form.fields.fullName' },
-      email: { type: 'email', placeholder: 'pages.home_form.fields.email' },
-      phoneNumber: {
-        type: 'tel',
-        placeholder: 'pages.home_form.fields.phoneNumber',
-      },
-      selectedPolicy: {
-        type: 'dropdown',
-        placeholder: 'pages.home_form.fields.selectedPolicy',
-      },
-      message: {
-        type: 'textarea',
-        placeholder: 'pages.home_form.fields.message',
-      },
-      birthdate: {
-        type: 'date',
-        placeholder: 'pages.home_form.fields.birthdate',
-      },
-      gender: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.gender',
-        options: [
-          { value: 'male', label: 'pages.home_form.options.male' },
-          { value: 'female', label: 'pages.home_form.options.female' },
-        ],
-      },
-      insurancePolicyNumber: {
-        type: 'text',
-        placeholder: 'pages.home_form.fields.insurancePolicyNumber',
-      },
-      notes: { type: 'textarea', placeholder: 'pages.home_form.fields.notes' },
-      car_type_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.car_type_id',
-      },
-      car_brand_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.car_brand_id',
-      },
-      custom_car_brand_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.custom_car_brand_id',
-      },
-      car_model_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.car_model_id',
-      },
-      custom_car_model_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.custom_car_model_id',
-      },
-      car_year: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.car_year',
-      },
-      car_price: {
-        type: 'number',
-        placeholder: 'pages.home_form.fields.car_price',
-      },
-      motor_insurance_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.motor_insurance_id',
-      },
-      medical_insurance_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.medical_insurance_id',
-      },
-      building_type_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.building_type_id',
-      },
-      building_country_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.building_country_id',
-      },
-      building_price: {
-        type: 'number',
-        placeholder: 'pages.home_form.fields.building_price',
-      },
-      building_insurance_id: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.building_insurance_id',
-      },
-      jop_title: {
-        type: 'select',
-        placeholder: 'pages.home_form.fields.jop_title',
-      },
-      custom_jop_title: {
-        type: 'text',
-        placeholder: 'pages.home_form.fields.custom_jop_title',
-      },
-      jop_price: {
-        type: 'number',
-        placeholder: 'pages.home_form.fields.jop_price',
-      },
-      jop_main_id: {
-        type: 'file',
-        placeholder: 'pages.home_form.fields.jop_main_id',
-      },
-      jop_second_id: {
-        type: 'file',
-        placeholder: 'pages.home_form.fields.jop_second_id',
-      },
-    };
+  readonly formFieldsConfig = signal<Record<string, FieldConfig>>({
+    fullName: { type: 'text', placeholder: 'pages.home_form.fields.fullName' },
+    email: { type: 'email', placeholder: 'pages.home_form.fields.email' },
+    phoneNumber: {
+      type: 'tel',
+      placeholder: 'pages.home_form.fields.phoneNumber',
+    },
+    selectedPolicy: {
+      type: 'dropdown',
+      placeholder: 'pages.home_form.fields.selectedPolicy',
+    },
+    message: {
+      type: 'textarea',
+      placeholder: 'pages.home_form.fields.message',
+    },
+    birthdate: {
+      type: 'date',
+      placeholder: 'pages.home_form.fields.birthdate',
+    },
+    gender: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.gender',
+      options: [
+        { value: 'male', label: 'pages.home_form.options.male' },
+        { value: 'female', label: 'pages.home_form.options.female' },
+      ],
+    },
+    insurancePolicyNumber: {
+      type: 'text',
+      placeholder: 'pages.home_form.fields.insurancePolicyNumber',
+    },
+    notes: { type: 'textarea', placeholder: 'pages.home_form.fields.notes' },
+    car_type_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.car_type_id',
+    },
+    car_brand_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.car_brand_id',
+    },
+    custom_car_brand_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.custom_car_brand_id',
+    },
+    car_model_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.car_model_id',
+    },
+    custom_car_model_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.custom_car_model_id',
+    },
+    car_year: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.car_year',
+    },
+    car_price: {
+      type: 'number',
+      placeholder: 'pages.home_form.fields.car_price',
+    },
+    motor_insurance_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.motor_insurance_id',
+    },
+    medical_insurance_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.medical_insurance_id',
+    },
+    building_type_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.building_type_id',
+    },
+    building_country_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.building_country_id',
+    },
+    building_price: {
+      type: 'number',
+      placeholder: 'pages.home_form.fields.building_price',
+    },
+    building_insurance_id: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.building_insurance_id',
+    },
+    jop_title: {
+      type: 'select',
+      placeholder: 'pages.home_form.fields.jop_title',
+    },
+    custom_jop_title: {
+      type: 'text',
+      placeholder: 'pages.home_form.fields.custom_jop_title',
+    },
+    jop_price: {
+      type: 'number',
+      placeholder: 'pages.home_form.fields.jop_price',
+    },
+    jop_main_id: {
+      type: 'file',
+      placeholder: 'pages.home_form.fields.jop_main_id',
+    },
+    jop_second_id: {
+      type: 'file',
+      placeholder: 'pages.home_form.fields.jop_second_id',
+    },
+  });
 
-  private categoryIds: { [key: string]: number } = {
+  private readonly categoryIds: Record<string, number> = {
     medical: 1,
     car: 2,
     property: 3,
     jop: 5,
   };
 
-  constructor(
-    private fb: FormBuilder,
-    private http: HttpClient,
-    private authStorage: AuthStorageService,
-    private authService: AuthService,
-    private motorInsuranceService: MotorInsuranceService,
-    private medicalInsuranceService: MedicalInsuranceService,
-    private buildingInsuranceService: BuildingInsuranceService,
-    private jopPolicyService: JopPolicyService,
-    private router: Router,
-    public translate: TranslateService,
-    private cdr: ChangeDetectorRef,
-    private alertService: AlertService,
-    private languageService: LanguageService,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {
+  constructor() {
     this.claimForm = this.fb.group({
       fullName: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
@@ -337,20 +336,35 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       ],
     });
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(
-      (lang) => {
+    this.languageService.currentLanguage$
+      .pipe(takeUntilDestroyed())
+      .subscribe((lang) => {
         this.updateDirection(lang);
-      }
-    );
+      });
   }
 
   ngOnInit(): void {
-    const initialActiveType = this.insuranceTypes.find((type) => type.active);
+    const initialActiveType = this.insuranceTypes().find((type) => type.active);
     if (!initialActiveType) {
-      this.insuranceTypes[0].active = true;
+      this.insuranceTypes.update((types) =>
+        types.map((t, index) => ({ ...t, active: index === 0 }))
+      );
     }
-    this.currentStep = 1;
+    this.currentStep.set(1);
     this.prefillUserData();
+  }
+
+  private setFieldOptions(
+    fieldName: string,
+    options: { value: string | number; label: string }[]
+  ): void {
+    this.formFieldsConfig.update((config) => ({
+      ...config,
+      [fieldName]: {
+        ...config[fieldName],
+        options,
+      },
+    }));
   }
 
   private updateDirection(lang: string): void {
@@ -365,7 +379,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
   private fetchUserPolicies(): Observable<UserPoliciesResponse | null> {
     const userId = this.authStorage.getUserData()?.id;
     if (userId) {
-      this.isLoadingPolicies = true;
+      this.isLoadingPolicies.set(true);
       const params = new HttpParams().set('type', 'all');
       return this.http
         .get<UserPoliciesResponse>(
@@ -374,13 +388,13 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         )
         .pipe(
           tap((response) => {
-            this.userPolicies = response;
+            this.userPolicies.set(response);
             this.fetchPolicyOptions();
-            this.isLoadingPolicies = false;
+            this.isLoadingPolicies.set(false);
           }),
           catchError((error) => {
             console.error('Error fetching user policies:', error);
-            this.isLoadingPolicies = false;
+            this.isLoadingPolicies.set(false);
             return of(null);
           })
         );
@@ -393,102 +407,107 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       const userData = this.authStorage.getUserData() as any;
 
       if (userData) {
-
         const { name: fullName, email, phone: phoneNumber } = userData;
 
         this.claimForm.patchValue({ fullName, email, phoneNumber });
 
-        // Array فيها الحقول اللي محتاجين نقفلها
-        const fields = ['fullName', 'email', 'phoneNumber'] as const;
-
-        this.userDataStatus = {
+        this.userDataStatus.set({
           fullName: !!userData.name,
           email: !!userData.email,
           phoneNumber: !!userData.phone,
-        };
+        });
 
         this.claimForm.markAllAsTouched();
       }
     }
   }
 
-
   selectInsuranceType(selectedType: InsuranceType): void {
-    this.insuranceTypes.forEach((type) => {
-      type.active = type.id === selectedType.id;
-    });
-    this.isManualPolicy = false;
+    this.insuranceTypes.update((types) =>
+      types.map((type) => ({ ...type, active: type.id === selectedType.id }))
+    );
+    this.isManualPolicy.set(false);
     this.resetDropdownSelection();
     this.updateFormFields();
     this.fetchPolicyOptions();
   }
 
   private resetDropdownSelection(): void {
-    this.dropdownOptions = [];
+    this.dropdownOptions.set([]);
     this.claimForm.get('selectedPolicy')?.patchValue('');
   }
 
   private fetchPolicyOptions(): void {
-    this.isLoadingPolicies = true;
-    this.dropdownOptions = [];
+    this.isLoadingPolicies.set(true);
+    this.dropdownOptions.set([]);
 
     const activeType =
-      this.insuranceTypes.find((type) => type.active)?.id || 'medical';
-    if (this.userPolicies) {
+      this.insuranceTypes().find((type) => type.active)?.id || 'medical';
+    const policiesData = this.userPolicies();
+    if (policiesData) {
       let policies: UserPolicy[] = [];
       switch (activeType) {
         case 'medical':
-          policies = this.userPolicies.medical;
-          this.dropdownOptions = policies.map((policy) => ({
-            title: policy['name'],
-            code: policy['medical_insurance_number'],
-            agreed: policy['active_status'] === 'confirmed',
-            disabled: policy['active_status'] !== 'confirmed'
-          }));
+          policies = policiesData.medical;
+          this.dropdownOptions.set(
+            policies.map((policy) => ({
+              title: policy['name'],
+              code: policy['medical_insurance_number'],
+              agreed: policy['active_status'] === 'confirmed',
+              disabled: policy['active_status'] !== 'confirmed',
+            }))
+          );
           break;
         case 'car':
-          policies = this.userPolicies.motor;
-          this.dropdownOptions = policies.map((policy) => ({
-            title: policy['name'],
-            code: policy['motor_insurance_number'],
-            agreed: policy['active_status'] === 'active',
-            disabled: policy['active_status'] !== 'confirmed'
-          }));
+          policies = policiesData.motor;
+          this.dropdownOptions.set(
+            policies.map((policy) => ({
+              title: policy['name'],
+              code: policy['motor_insurance_number'],
+              agreed: policy['active_status'] === 'active',
+              disabled: policy['active_status'] !== 'confirmed',
+            }))
+          );
           break;
         case 'property':
-          policies = this.userPolicies.building;
-          this.dropdownOptions = policies.map((policy) => ({
-            title: policy['name'],
-            code: policy['building_insurance_number'],
-            agreed: policy['active_status'] === 'active',
-            disabled: policy['active_status'] !== 'confirmed'
-          }));
+          policies = policiesData.building;
+          this.dropdownOptions.set(
+            policies.map((policy) => ({
+              title: policy['name'],
+              code: policy['building_insurance_number'],
+              agreed: policy['active_status'] === 'active',
+              disabled: policy['active_status'] !== 'confirmed',
+            }))
+          );
           break;
         case 'jop':
-          policies = this.userPolicies.jop;
-          this.dropdownOptions = policies.map((policy) => ({
-            title: policy['name'],
-            code: policy['jop_insurance_number'],
-            agreed: policy['active_status'] === 'confirmed',
-            disabled: policy['active_status'] !== 'confirmed'
-          }));
+          policies = policiesData.jop;
+          this.dropdownOptions.set(
+            policies.map((policy) => ({
+              title: policy['name'],
+              code: policy['jop_insurance_number'],
+              agreed: policy['active_status'] === 'confirmed',
+              disabled: policy['active_status'] !== 'confirmed',
+            }))
+          );
           break;
       }
-      this.isLoadingPolicies = false;
-    } else {
-      this.isLoadingPolicies = false;
     }
+    this.isLoadingPolicies.set(false);
   }
-  buildCarBrandOptions() {
-    this.formFieldsConfig['car_brand_id'].options = [
-      ...this.carBrands.map((brand) => ({
+
+  buildCarBrandOptions(): void {
+    this.setFieldOptions(
+      'car_brand_id',
+      this.carBrands().map((brand) => ({
         value: brand.id,
         label: this.translate.currentLang() === 'en' ? brand.en_title : brand.ar_title,
       }))
-    ];
+    );
   }
+
   updateFormFields(): void {
-    const activeType = this.insuranceTypes.find((type) => type.active)?.id;
+    const activeType = this.insuranceTypes().find((type) => type.active)?.id;
     const currentValues = this.claimForm.value;
 
     const setControl = (name: string, value: any, validators: any[]) => {
@@ -541,7 +560,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
 
     removeControls(allPossibleDynamicFields);
 
-    if (this.currentStep === 1) {
+    if (this.currentStep() === 1) {
       setControl('fullName', currentValues.fullName || '', [
         Validators.required,
         Validators.minLength(2),
@@ -554,7 +573,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         Validators.required,
         Validators.pattern(/^01[0125]\d{8}$/),
       ]);
-    } else if (this.currentStep === 2) {
+    } else if (this.currentStep() === 2) {
       setControl('fullName', currentValues.fullName || '', [
         Validators.required,
         Validators.minLength(2),
@@ -568,7 +587,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         Validators.pattern(/^01[0125]\d{8}$/),
       ]);
 
-      if (this.isManualPolicy) {
+      if (this.isManualPolicy()) {
         setControl(
           'insurancePolicyNumber',
           currentValues.insurancePolicyNumber || '',
@@ -596,24 +615,27 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             setControl('gender', currentValues.gender || '', [
               Validators.required,
             ]);
-            // setControl('medical_insurance_id', currentValues.medical_insurance_id || '', [Validators.required]);
 
-            this.medicalInsuranceService.fetchMedicalData().subscribe({
-              next: (data) => {
-                this.medicalInsurances = data.category.medicalinsurances.filter(
-                  (ins) => ins.active_status === '1'
-                );
-                this.formFieldsConfig['medical_insurance_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.medicalInsurances.map((ins) => ({
-                    value: ins.id,
-                    label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
-                  })),
-                ];
-              },
-              error: (err) =>
-                console.error('Error fetching medical data:', err),
-            });
+            this.medicalInsuranceService
+              .fetchMedicalData()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (data) => {
+                  const active = data.category.medicalinsurances.filter(
+                    (ins) => ins.active_status === '1'
+                  );
+                  this.medicalInsurances.set(active);
+                  this.setFieldOptions(
+                    'medical_insurance_id',
+                    active.map((ins) => ({
+                      value: ins.id,
+                      label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
+                    }))
+                  );
+                },
+                error: (err) =>
+                  console.error('Error fetching medical data:', err),
+              });
             break;
 
           case 'car':
@@ -637,57 +659,57 @@ export class HomeFormComponent implements OnInit, OnDestroy {
               Validators.pattern(/^[0-9]+$/),
               Validators.min(100000),
             ]);
-            // setControl('motor_insurance_id', currentValues.motor_insurance_id || '', [Validators.required]);
 
-            this.motorInsuranceService.fetchMotorData().subscribe({
-              next: (data) => {
-                this.carTypes = data.types.filter(
-                  (type) => type.active_status === '1'
-                );
-                this.carBrands = data.brands.filter(
-                  (brand) => brand.active_status === '1'
-                );
-                this.carYears = data.years;
-                this.motorInsurances = data.category.motorinsurances.filter(
-                  (ins) => ins.active_status === '1'
-                );
+            this.motorInsuranceService
+              .fetchMotorData()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (data) => {
+                  const types = data.types.filter((type) => type.active_status === '1');
+                  const brands = data.brands.filter((brand) => brand.active_status === '1');
+                  const insurances = data.category.motorinsurances.filter((ins) => ins.active_status === '1');
 
-                this.formFieldsConfig['car_type_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.carTypes.map((type) => ({
-                    value: type.id,
-                    label: type.en_title,
-                  })),
-                ];
-                this.buildCarBrandOptions()
-                this.translate.onLangChange.pipe(takeUntil(this.destroy$)).subscribe({
-                  next: () => {
-                    this.buildCarBrandOptions()
+                  this.carTypes.set(types);
+                  this.carBrands.set(brands);
+                  this.carYears.set(data.years);
+                  this.motorInsurances.set(insurances);
+
+                  this.setFieldOptions(
+                    'car_type_id',
+                    types.map((type) => ({
+                      value: type.id,
+                      label: type.en_title,
+                    }))
+                  );
+                  this.buildCarBrandOptions();
+                  this.translate.onLangChange
+                    .pipe(takeUntilDestroyed(this.destroyRef))
+                    .subscribe(() => {
+                      this.buildCarBrandOptions();
+                    });
+                  this.setFieldOptions(
+                    'car_year',
+                    data.years.map((year) => ({
+                      value: year,
+                      label: year.toString(),
+                    }))
+                  );
+                  this.setFieldOptions(
+                    'motor_insurance_id',
+                    insurances.map((ins) => ({
+                      value: ins.id,
+                      label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
+                    }))
+                  );
+
+                  if (currentValues.car_brand_id) {
+                    this.onCarBrandChange({
+                      target: { value: currentValues.car_brand_id },
+                    } as any);
                   }
-                })
-                this.formFieldsConfig['car_year'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.carYears.map((year) => ({
-                    value: year,
-                    label: year.toString(),
-                  })),
-                ];
-                this.formFieldsConfig['motor_insurance_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.motorInsurances.map((ins) => ({
-                    value: ins.id,
-                    label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
-                  })),
-                ];
-
-                if (currentValues.car_brand_id) {
-                  this.onCarBrandChange({
-                    target: { value: currentValues.car_brand_id },
-                  } as any);
-                }
-              },
-              error: (err) => console.error('Error fetching motor data:', err),
-            });
+                },
+                error: (err) => console.error('Error fetching motor data:', err),
+              });
             break;
 
           case 'property':
@@ -706,52 +728,51 @@ export class HomeFormComponent implements OnInit, OnDestroy {
               Validators.pattern(/^[0-9]+$/),
               Validators.min(500000),
             ]);
-            // setControl('building_insurance_id', currentValues.building_insurance_id || '', [Validators.required]);
 
-            this.buildingInsuranceService.fetchBuildingData().subscribe({
-              next: (data) => {
-                this.buildingTypes = data.types.filter(
-                  (type) => type.active_status === '1'
-                );
-                this.buildingCountries = data.countries.filter(
-                  (country) => country.active_status === '1'
-                );
-                this.buildingInsurances =
-                  data.category.buildinginsurances.filter(
-                    (ins) => ins.active_status === '1'
+            this.buildingInsuranceService
+              .fetchBuildingData()
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({
+                next: (data) => {
+                  const types = data.types.filter((type) => type.active_status === '1');
+                  const countries = data.countries.filter((country) => country.active_status === '1');
+                  const insurances = data.category.buildinginsurances.filter((ins) => ins.active_status === '1');
+
+                  this.buildingTypes.set(types);
+                  this.buildingCountries.set(countries);
+                  this.buildingInsurances.set(insurances);
+
+                  this.setFieldOptions(
+                    'building_type_id',
+                    types.map((type) => ({
+                      value: type.id,
+                      label: type.en_title,
+                    }))
+                  );
+                  this.setFieldOptions(
+                    'building_country_id',
+                    countries.map((country) => ({
+                      value: country.id,
+                      label: country.en_title,
+                    }))
+                  );
+                  this.setFieldOptions(
+                    'building_insurance_id',
+                    insurances.map((ins) => ({
+                      value: ins.id,
+                      label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
+                    }))
                   );
 
-                this.formFieldsConfig['building_type_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.buildingTypes.map((type) => ({
-                    value: type.id,
-                    label: type.en_title,
-                  })),
-                ];
-                this.formFieldsConfig['building_country_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.buildingCountries.map((country) => ({
-                    value: country.id,
-                    label: country.en_title,
-                  })),
-                ];
-                this.formFieldsConfig['building_insurance_id'].options = [
-                  // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-                  ...this.buildingInsurances.map((ins) => ({
-                    value: ins.id,
-                    label: `${ins.en_title} (${ins.company_name} (${ins.month_money} / ${ins.year_money}))`,
-                  })),
-                ];
-
-                if (currentValues.building_type_id) {
-                  this.onBuildingTypeChange({
-                    target: { value: currentValues.building_type_id },
-                  } as any);
-                }
-              },
-              error: (err) =>
-                console.error('Error fetching building data:', err),
-            });
+                  if (currentValues.building_type_id) {
+                    this.onBuildingTypeChange({
+                      target: { value: currentValues.building_type_id },
+                    } as any);
+                  }
+                },
+                error: (err) =>
+                  console.error('Error fetching building data:', err),
+              });
             break;
 
           case 'jop':
@@ -773,14 +794,15 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             ]);
             setControl('jop_second_id', currentValues.jop_second_id || '', []);
 
-            // Setup job title options
-            this.formFieldsConfig['jop_title'].options =
+            this.setFieldOptions(
+              'jop_title',
               this.jobTitleOptions.map((option) => ({
                 value:
                   this.translate.currentLang() === 'ar' ? option.ar : option.en,
                 label:
                   this.translate.currentLang() === 'ar' ? option.ar : option.en,
-              }));
+              }))
+            );
             break;
         }
       } else {
@@ -796,80 +818,81 @@ export class HomeFormComponent implements OnInit, OnDestroy {
 
     this.claimForm.updateValueAndValidity();
     this.claimForm.markAsUntouched();
+    this.controlNames.set(Object.keys(this.claimForm.controls));
   }
 
   onCarBrandChange(event: any): void {
     const brandId = +(event.target as HTMLSelectElement).value;
-    this.carModels = this.motorInsuranceService.getModelsByBrand(brandId);
-    // this.claimForm.get('car_model_id')?.patchValue('');
-    this.formFieldsConfig['car_model_id'].options = [
-      // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-      ...this.carModels.map((model) => ({
+    const models = this.motorInsuranceService.getModelsByBrand(brandId);
+    this.carModels.set(models);
+    this.setFieldOptions('car_model_id', [
+      ...models.map((model) => ({
         value: model.id,
         label: model.en_title,
       })),
-      { value: "Others", label: this.translate.instant("pages.home_form.options.other") }
-    ];
+      { value: 'Others', label: this.translate.instant('pages.home_form.options.other') },
+    ]);
     const selectedValue = event.target.value;
     const otherOption = '15';
-    this.showCustomCarBrandId = selectedValue === otherOption;
+    this.showCustomCarBrandId.set(selectedValue === otherOption);
 
-    if (this.showCustomCarBrandId) {
-      this.claimForm.get('custom_car_brand_id')?.setValidators([Validators.required])
+    if (this.showCustomCarBrandId()) {
+      this.claimForm.get('custom_car_brand_id')?.setValidators([Validators.required]);
     } else {
       this.claimForm.get('custom_car_brand_id')?.clearValidators();
       this.claimForm.get('custom_car_brand_id')?.setValue('');
     }
     this.claimForm.get('custom_car_brand_id')?.updateValueAndValidity();
-
   }
+
   onCarModelChange(event: any): void {
     const selectedValue = event.target.value;
     const otherOption = 'Others';
-    this.showCustomCarModelsId = selectedValue === otherOption;
-    if (this.showCustomCarBrandId) {
-      this.claimForm.get('custom_car_model_id')?.setValidators([Validators.required])
+    this.showCustomCarModelsId.set(selectedValue === otherOption);
+    if (this.showCustomCarBrandId()) {
+      this.claimForm.get('custom_car_model_id')?.setValidators([Validators.required]);
     } else {
       this.claimForm.get('custom_car_model_id')?.clearValidators();
       this.claimForm.get('custom_car_model_id')?.setValue('');
     }
     this.claimForm.get('custom_car_model_id')?.updateValueAndValidity();
-
   }
+
   onBuildingTypeChange(event: Event): void {
     const typeId = +(event.target as HTMLSelectElement).value;
-    this.filteredBuildingCountries =
-      this.buildingInsuranceService.getCountriesByType(typeId);
+    const countries = this.buildingInsuranceService.getCountriesByType(typeId);
+    this.filteredBuildingCountries.set(countries);
     this.claimForm.get('building_country_id')?.patchValue('');
-    this.formFieldsConfig['building_country_id'].options = [
-      // { value: 0, label: this.translate.instant('pages.home_form.options.other') },
-      ...this.filteredBuildingCountries.map((country) => ({
+    this.setFieldOptions(
+      'building_country_id',
+      countries.map((country) => ({
         value: country.id,
         label: country.en_title,
-      })),
-    ];
+      }))
+    );
   }
+
   updateUserData(): void {
+    const status = this.userDataStatus();
     if (
-      Object.values(this.userDataStatus).some(status => status === false) &&
+      Object.values(status).some((s) => s === false) &&
       this.authService.isAuthenticated()
     ) {
       const updateFormData = new FormData();
       updateFormData.append('user_id', String(this.authService?.getUserId()));
-      (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
-        .forEach(key => {
-          if (!this.userDataStatus[key]) {
-            const value = this.claimForm.get(key)?.value;
-            if (value) {
-              updateFormData.append(key, value);
-            }
+      (Object.keys(status) as Array<keyof typeof status>).forEach((key) => {
+        if (!status[key]) {
+          const value = this.claimForm.get(key)?.value;
+          if (value) {
+            updateFormData.append(key, value);
           }
-        });
+        }
+      });
       this.authService.updateUserData(updateFormData).subscribe({
-        next: res => {
+        next: () => {
           const userData = this.authService.getUserData();
           let dataNeedUpdate = formDataToObject(updateFormData);
-          dataNeedUpdate = { name: dataNeedUpdate['fullName'], user_id: dataNeedUpdate['user_id'] }
+          dataNeedUpdate = { name: dataNeedUpdate['fullName'], user_id: dataNeedUpdate['user_id'] };
 
           if (userData) {
             const updatedUserData = { ...userData, ...dataNeedUpdate };
@@ -882,6 +905,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       });
     }
   }
+
   onNextStep(): void {
     this.claimForm.markAllAsTouched();
     const step1Fields = ['fullName', 'email', 'phoneNumber'];
@@ -890,7 +914,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
     );
 
     if (isStep1Valid) {
-      this.isLoadingNext = true;
+      this.isLoadingNext.set(true);
       if (!this.authStorage.isAuthenticated()) {
         const registerData = {
           name: this.claimForm.value.fullName,
@@ -903,7 +927,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
           .pipe(
             catchError((error: HttpErrorResponse) => {
               console.error('Registration error:', error);
-              this.isLoadingNext = false;
+              this.isLoadingNext.set(false);
               let errorMessage = this.translate.instant(
                 'pages.home_form.errors.registration_failed'
               );
@@ -929,7 +953,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
                   ),
                   redirectRoute: `/${this.authService.getCurrentLang()}/login`,
                 });
-                // this.router.navigate(['/', this.authService.getCurrentLang(), 'login']);
               } else {
                 alert(
                   this.translate.instant(
@@ -946,12 +969,12 @@ export class HomeFormComponent implements OnInit, OnDestroy {
               this.claimForm.patchValue({ user_id: response.user.id });
               this.fetchUserPolicies().subscribe({
                 next: () => {
-                  this.currentStep = 2;
+                  this.currentStep.set(2);
                   this.updateFormFields();
-                  this.isLoadingNext = false;
+                  this.isLoadingNext.set(false);
                 },
                 error: () => {
-                  this.isLoadingNext = false;
+                  this.isLoadingNext.set(false);
                 },
               });
             },
@@ -959,15 +982,15 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       } else {
         this.fetchUserPolicies().subscribe({
           next: () => {
-            this.currentStep = 2;
+            this.currentStep.set(2);
             this.updateFormFields();
-            this.isLoadingNext = false;
+            this.isLoadingNext.set(false);
           },
           error: () => {
-            this.isLoadingNext = false;
+            this.isLoadingNext.set(false);
           },
         });
-        this.updateUserData()
+        this.updateUserData();
       }
     } else {
       this.markFormGroupTouched();
@@ -976,27 +999,27 @@ export class HomeFormComponent implements OnInit, OnDestroy {
   }
 
   onSelect(option: DropdownOption): void {
-    this.isManualPolicy = false;
+    this.isManualPolicy.set(false);
     this.claimForm.patchValue({ selectedPolicy: option.code });
     this.updateFormFields();
   }
 
   onManualPolicyAdd(): void {
-    this.isManualPolicy = true;
+    this.isManualPolicy.set(true);
     this.claimForm.get('selectedPolicy')?.patchValue('');
     this.updateFormFields();
   }
 
   onSubmit(): void {
-    console.log("any");
+    console.log('any');
 
     this.claimForm.markAllAsTouched();
     console.log(this.claimForm.value);
     if (this.claimForm.valid) {
-      this.isLoadingSubmit = true;
+      this.isLoadingSubmit.set(true);
       const formValue = this.claimForm.value;
       const activeType =
-        this.insuranceTypes.find((type) => type.active)?.id || 'medical';
+        this.insuranceTypes().find((type) => type.active)?.id || 'medical';
       let submissionObservable: Observable<any>;
       let payload: any = {
         name: formValue.fullName,
@@ -1013,62 +1036,51 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         building_insurance_id: formValue.building_insurance_id,
       };
 
-      if (this.isManualPolicy) {
+      if (this.isManualPolicy()) {
         payload.description = formValue.notes;
         switch (activeType) {
           case 'medical':
             payload.birthdate = this.formatDateToYMD(formValue.birthdate);
             payload.gender = formValue.gender;
-            // payload.medical_insurance_id = formValue.medical_insurance_id;
             payload.medical_insurance_number = formValue.insurancePolicyNumber;
             break;
-          case 'car':
+          case 'car': {
             const otherBrandOption = '15';
-            const otherModelOption = 'Others'
+            const otherModelOption = 'Others';
             payload.car_type_id = formValue.car_type_id;
             payload.car_brand_id = formValue.car_brand_id === otherBrandOption ? null : formValue.car_brand_id;
             payload.motor_insurance_number = formValue.insurancePolicyNumber;
-            const selectedBrand = this.carBrands.find(
+            const selectedBrand = this.carBrands().find(
               (b) => b.id === +formValue.car_brand_id
             );
-            if (selectedBrand) {
-              payload.car_brand = selectedBrand.en_title;
-            } else {
-              payload.car_brand = formValue.custom_car_brand_id;
-            }
+            payload.car_brand = selectedBrand ? selectedBrand.en_title : formValue.custom_car_brand_id;
             payload.car_model_id = formValue.car_model_id === otherModelOption ? null : formValue.car_model_id;
-            const selectedModel = this.carModels.find(
+            const selectedModel = this.carModels().find(
               (m) => m.id === +formValue.car_model_id
             );
-            if (selectedModel) {
-              payload.car_model = selectedModel.en_title;
-            } else {
-              payload.car_model = formValue.custom_car_model_id
-            }
+            payload.car_model = selectedModel ? selectedModel.en_title : formValue.custom_car_model_id;
             payload.car_year = formValue.car_year;
             payload.car_price = formValue.car_price;
-            // payload.motor_insurance_id = formValue.motor_insurance_id;
             break;
-          case 'property':
+          }
+          case 'property': {
             payload.building_type_id = formValue.building_type_id;
-            payload.building_type = this.buildingTypes.find(
+            payload.building_type = this.buildingTypes().find(
               (type) => type.id === +formValue.building_type_id
             )?.en_title;
             payload.building_country_id = formValue.building_country_id;
-            const selectedCountry = this.buildingCountries.find(
+            const selectedCountry = this.buildingCountries().find(
               (c) => c.id === +formValue.building_country_id
             );
             if (selectedCountry) {
               payload.building_country = selectedCountry.en_title;
             }
             payload.building_price = formValue.building_price;
-            // payload.building_insurance_id = formValue.building_insurance_id;
             payload.building_insurance_number = formValue.insurancePolicyNumber;
             break;
-          case 'jop':
+          }
+          case 'jop': {
             payload.description = formValue.notes;
-
-            // Handle job title (use custom if Others is selected)
             const othersOption =
               this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
             const jobTitle =
@@ -1078,14 +1090,14 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             payload.jop_title = jobTitle;
             payload.jop_price = formValue.jop_price;
 
-            // Handle file uploads
-            if (this.selectedMainIdFile) {
-              payload.jop_main_id = this.selectedMainIdFile;
+            if (this.selectedMainIdFile()) {
+              payload.jop_main_id = this.selectedMainIdFile();
             }
-            if (this.selectedSecondIdFile) {
-              payload.jop_second_id = this.selectedSecondIdFile;
+            if (this.selectedSecondIdFile()) {
+              payload.jop_second_id = this.selectedSecondIdFile();
             }
             break;
+          }
           default:
             console.error(
               'Unknown active insurance type for manual submission.'
@@ -1095,7 +1107,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
                 'pages.home_form.errors.invalid_insurance_type'
               )
             );
-            this.isLoadingSubmit = false;
+            this.isLoadingSubmit.set(false);
             return;
         }
 
@@ -1122,17 +1134,17 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         }
       } else {
         payload.description = formValue.message;
-        const selectedPolicy = this.userPolicies
+        const policiesData = this.userPolicies();
+        const selectedPolicy = policiesData
           ? (
             (activeType === 'medical'
-              ? this.userPolicies.medical
+              ? policiesData.medical
               : activeType === 'car'
-                ? this.userPolicies.motor
+                ? policiesData.motor
                 : activeType === 'jop'
-                  ? this.userPolicies.jop
-                  : this.userPolicies.building) || []
+                  ? policiesData.jop
+                  : policiesData.building) || []
           ).find((policy) => {
-            // Fix the field name mapping for finding the policy
             const fieldName =
               activeType === 'car'
                 ? 'motor_insurance_number'
@@ -1146,9 +1158,8 @@ export class HomeFormComponent implements OnInit, OnDestroy {
           : null;
 
         if (selectedPolicy) {
-          console.log('Selected Policy:', selectedPolicy); // Debug log
+          console.log('Selected Policy:', selectedPolicy);
 
-          // Map the insurance type correctly
           const mappedType =
             activeType === 'car'
               ? 'motor'
@@ -1158,7 +1169,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
                   ? 'jop'
                   : 'medical';
 
-          // Common fields for all types
           payload[`${mappedType}_insurance_id`] =
             selectedPolicy[`${mappedType}_insurance_id`];
           payload[`${mappedType}_insurance_number`] =
@@ -1172,14 +1182,12 @@ export class HomeFormComponent implements OnInit, OnDestroy {
               selectedPolicy[`admin_${mappedType}_insurance_number`];
           }
 
-          // Add payment method if exists
           if (selectedPolicy['payment_method']) {
             payload['payment_method'] = selectedPolicy['payment_method'];
           }
 
           if (activeType === 'car') {
             console.log('Adding car specific fields:', selectedPolicy);
-            // Add all motor insurance specific fields
             payload['car_type_id'] = selectedPolicy['car_type_id'];
             payload['car_type'] = selectedPolicy['car_type'];
             payload['car_brand_id'] = selectedPolicy['car_brand_id'];
@@ -1190,7 +1198,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             payload['car_price'] = selectedPolicy['car_price'];
           } else if (activeType === 'property') {
             console.log('Adding property specific fields:', selectedPolicy);
-            // Add all building insurance specific fields
             payload['building_type_id'] = selectedPolicy['building_type_id'];
             payload['building_type'] = selectedPolicy['building_type'];
             payload['building_country_id'] =
@@ -1201,7 +1208,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
               selectedPolicy['building_insurance_id'];
           } else if (activeType === 'medical') {
             console.log('Adding medical specific fields:', selectedPolicy);
-            // Add all medical insurance specific fields
             payload['birthdate'] = this.formatDateToYMD(
               selectedPolicy['birthdate']
             );
@@ -1239,7 +1245,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
                 'pages.home_form.errors.invalid_insurance_type'
               )
             );
-            this.isLoadingSubmit = false;
+            this.isLoadingSubmit.set(false);
             return;
         }
         payload = this.removeNulls(payload);
@@ -1255,7 +1261,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             ],
           });
           this.resetForm();
-          this.isLoadingSubmit = false;
+          this.isLoadingSubmit.set(false);
           this.router.navigate([
             `/${this.authService.getCurrentLang()}/claims`,
           ]);
@@ -1271,16 +1277,16 @@ export class HomeFormComponent implements OnInit, OnDestroy {
             buttonLabel: this.translate.instant('pages.home_form.errors.login'),
             redirectRoute: `/${this.authService.getCurrentLang()}/login`,
           });
-          this.isLoadingSubmit = false;
+          this.isLoadingSubmit.set(false);
         },
         complete: () => {
           setTimeout(() => {
             this.alertService.hide();
-          }, 2000)
-        }
+          }, 2000);
+        },
       });
     } else {
-      const invalidFields: { [key: string]: any } = {};
+      const invalidFields: Record<string, any> = {};
       Object.keys(this.claimForm.controls).forEach((key) => {
         const control = this.claimForm.get(key);
         if (control?.invalid) {
@@ -1298,20 +1304,20 @@ export class HomeFormComponent implements OnInit, OnDestroy {
 
   private resetForm(): void {
     this.claimForm.reset();
-    this.currentStep = 1;
-    this.isManualPolicy = false;
+    this.currentStep.set(1);
+    this.isManualPolicy.set(false);
     this.prefillUserData();
     this.updateFormFields();
-    this.carTypes = [];
-    this.carBrands = [];
-    this.carModels = [];
-    this.carYears = [];
-    this.motorInsurances = [];
-    this.medicalInsurances = [];
-    this.buildingTypes = [];
-    this.buildingCountries = [];
-    this.filteredBuildingCountries = [];
-    this.buildingInsurances = [];
+    this.carTypes.set([]);
+    this.carBrands.set([]);
+    this.carModels.set([]);
+    this.carYears.set([]);
+    this.motorInsurances.set([]);
+    this.medicalInsurances.set([]);
+    this.buildingTypes.set([]);
+    this.buildingCountries.set([]);
+    this.filteredBuildingCountries.set([]);
+    this.buildingInsurances.set([]);
   }
 
   private markFormGroupTouched(): void {
@@ -1366,8 +1372,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
         return this.translate.instant('pages.home_form.errors.price_min', {
           min: 500000,
         });
-      }
-      else if (
+      } else if (
         field.errors['min'] &&
         fieldName === 'car_price'
       ) {
@@ -1398,14 +1403,13 @@ export class HomeFormComponent implements OnInit, OnDestroy {
     return !!(field?.invalid && field?.touched);
   }
 
-  // Job claim specific methods
   onJobTitleChange(event: any): void {
     const selectedValue = event.target.value;
     const othersOption =
       this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
-    this.showCustomJobTitle = selectedValue === othersOption;
+    this.showCustomJobTitle.set(selectedValue === othersOption);
 
-    if (this.showCustomJobTitle) {
+    if (this.showCustomJobTitle()) {
       this.claimForm
         .get('custom_jop_title')
         ?.setValidators([Validators.required, Validators.minLength(2)]);
@@ -1420,7 +1424,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     if (file) {
-      this.selectedMainIdFile = file;
+      this.selectedMainIdFile.set(file);
       this.claimForm.get('jop_main_id')?.setValue(file.name);
       this.claimForm.get('jop_main_id')?.markAsTouched();
     }
@@ -1430,7 +1434,7 @@ export class HomeFormComponent implements OnInit, OnDestroy {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     if (file) {
-      this.selectedSecondIdFile = file;
+      this.selectedSecondIdFile.set(file);
       this.claimForm.get('jop_second_id')?.setValue(file.name);
     }
   }
@@ -1443,7 +1447,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
   private createJobClaimFormData(payload: any): FormData {
     const formData = new FormData();
 
-    // Add all text fields
     Object.keys(payload).forEach((key) => {
       if (
         key !== 'jop_main_id' &&
@@ -1455,7 +1458,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Add file uploads
     if (payload.jop_main_id instanceof File) {
       formData.append('jop_main_id', payload.jop_main_id);
     }
@@ -1474,14 +1476,6 @@ export class HomeFormComponent implements OnInit, OnDestroy {
       }
     });
     return obj;
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    this.destroy$.next();
-    this.destroy$.complete()
   }
   private formatDateToYMD(dateString: string): string {
     if (!dateString) return '';

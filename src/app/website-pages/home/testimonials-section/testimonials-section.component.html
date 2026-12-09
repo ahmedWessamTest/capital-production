@@ -1,5 +1,5 @@
+@if (testimonials().length > 0) {
 <div
-  *ngIf="testimonials.length > 0"
   class="!overflow-x-hidden w-full px-4 md:px-0 mx-auto cursor-grab bg-white overflow-hidden"
   role="region"
   aria-label="Customer Testimonials Carousel"
@@ -18,12 +18,13 @@
     </div>
   </div>
   <owl-carousel-o
-    [options]="customOptions"
+    [options]="customOptions()"
+    (changed)="getData($event)"
     (translated)="getData($event)"
     (initialized)="getData($event)"
     #owlTestimonials
   >
-    <ng-container *ngFor="let testimonial of testimonials; let i = index">
+    @for (testimonial of testimonials(); track testimonial.id; let i = $index) {
       <ng-template carouselSlide [id]="`${testimonial.id}+${i}`">
         <div
           class="testimonial-slide mx-auto md:gap-4 md:flex rounded-35 py-10 px-8 relative bg-[#EDF9FF] flex-col"
@@ -70,7 +71,7 @@
           ></div>
         </div>
       </ng-template>
-    </ng-container>
+    }
   </owl-carousel-o>
 
   <div
@@ -80,3 +81,4 @@
     aria-atomic="true"
   ></div>
 </div>
+}

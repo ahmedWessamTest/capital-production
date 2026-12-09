@@ -1,11 +1,10 @@
 import { LanguageService } from './../../../core/services/language.service';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { Router, RouterLink } from '@angular/router';
-import { trigger, state, style, transition, animate } from '@angular/animations';
-import { HeadingComponent } from "../../../core/shared/heading/heading.component";
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { HeadingComponent } from '../../../core/shared/heading/heading.component';
 import { TranslatePipe } from '@ngx-translate/core';
+
 interface InsuranceCard {
   id: string;
   title: string;
@@ -16,44 +15,27 @@ interface InsuranceCard {
   linkAriaLabel: string;
   link: string;
 }
+
 @Component({
   selector: 'app-categories',
-
-  imports: [CommonModule, CarouselModule, RouterLink, HeadingComponent, TranslatePipe],
+  imports: [RouterLink, HeadingComponent, TranslatePipe],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
 
-
-  animations: [
-    trigger('activeSlide', [
-      state('active', style({
-        transform: 'scale(1.1)',
-        // opacity: 1,
-        'z-index': 10,
-        position: 'absolute',
-      })),
-      state('inActive', style({
-        transform: 'scale(0.8)',
-        // opacity: 0.8,
-        position: 'relative',
-      })),
-      transition('active => inActive', [
-        animate('0.5s')
-      ]),
-      transition('inActive => active', [
-        animate('0.5s')
-      ])
-    ])
-  ],
 })
 export class CategoriesComponent {
+  private readonly languageService = inject(LanguageService);
 
-  cards: InsuranceCard[] = [
+  readonly lang = toSignal(this.languageService.currentLanguage$, {
+    initialValue: this.languageService.getCurrentLanguage() || 'en'
+  });
+
+  readonly cards = signal<InsuranceCard[]>([
     {
       id: 'motor-insurance',
       title: 'Motor Insurance',
       titleAr: 'تأمين السيارات',
-      imageUrl: 'assets/categories/motor.PNG', // Replace with 'assets/categories/motor.jpg'
+      imageUrl: 'assets/categories/motor.PNG',
       altText: 'Motor Insurance category',
       linkTitle: 'Go to Motor Insurance',
       linkAriaLabel: 'Go to Motor Insurance category',
@@ -63,7 +45,7 @@ export class CategoriesComponent {
       id: 'property-insurance',
       titleAr: 'تأمين العقارات',
       title: 'Property Insurance',
-      imageUrl: 'assets/categories/propert.PNG', // Replace with 'assets/categories/propert.jpg'
+      imageUrl: 'assets/categories/propert.PNG',
       altText: 'Property Insurance category',
       linkTitle: 'Go to Property Insurance',
       linkAriaLabel: 'Go to Property Insurance category',
@@ -73,7 +55,7 @@ export class CategoriesComponent {
       id: 'medical-insurance',
       titleAr: 'التامين الصحي',
       title: 'Medical Insurance',
-      imageUrl: 'assets/categories/medical.PNG', // Replace with 'assets/categories/medical.jpg'
+      imageUrl: 'assets/categories/medical.PNG',
       altText: 'Medical Insurance category',
       linkTitle: 'Go to Medical Insurance',
       linkAriaLabel: 'Go to Medical Insurance category',
@@ -83,33 +65,15 @@ export class CategoriesComponent {
       id: 'job-insurance',
       titleAr: 'التامين الوظيفي',
       title: 'Professional Indemnity',
-      imageUrl: './assets/categories/job.png', // Replace with 'assets/categories/medical.jpg'
+      imageUrl: './assets/categories/job.png',
       altText: ' Professional Indemnity Insurance category',
       linkTitle: 'Go to  Professional Indemnity ',
       linkAriaLabel: 'Go to  Professional Indemnity Insurance category',
       link: '/job-insurance'
     }
-  ];
-  lang: string = '';
-  private cdr = inject(ChangeDetectorRef);
-  constructor(private LanguageService: LanguageService) {
-    this.LanguageService.currentLanguage$.subscribe(lang => {
-      this.lang = lang;
-      this.cdr.markForCheck();
-    });
-  }
+  ]);
 
-  ngOnInit(): void {
-    // Initialization logic can go here if needed
-    this.LanguageService.currentLanguage$.subscribe(lang => {
-    });
-  }
-
-
-  // Optional: A method to handle clicks on the cards
-  // You would typically use Angular Router here to navigate
   onCardClick(cardId: string): void {
     console.log(`Card clicked: ${cardId}. You would navigate to a specific route here.`);
-    // Example: this.router.navigate(['/insurance', cardId]);
   }
 }
