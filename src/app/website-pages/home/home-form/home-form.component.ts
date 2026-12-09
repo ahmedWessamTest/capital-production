@@ -45,6 +45,7 @@ import {
   MotorInsuranceService,
 } from '@core/services/policies/motors-policy.service';
 import { AlertService } from '@core/shared/alert/alert.service';
+import { validateUploadFile, uploadErrorKey } from '@core/utils/file-validation';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
@@ -1424,6 +1425,12 @@ export class HomeFormComponent implements OnInit {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     if (file) {
+      const uploadError = validateUploadFile(file);
+      if (uploadError) {
+        this.alertService.showNotification({ translationKeys: { message: uploadErrorKey(uploadError) } });
+        target.value = '';
+        return;
+      }
       this.selectedMainIdFile.set(file);
       this.claimForm.get('jop_main_id')?.setValue(file.name);
       this.claimForm.get('jop_main_id')?.markAsTouched();
@@ -1434,6 +1441,12 @@ export class HomeFormComponent implements OnInit {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     if (file) {
+      const uploadError = validateUploadFile(file);
+      if (uploadError) {
+        this.alertService.showNotification({ translationKeys: { message: uploadErrorKey(uploadError) } });
+        target.value = '';
+        return;
+      }
       this.selectedSecondIdFile.set(file);
       this.claimForm.get('jop_second_id')?.setValue(file.name);
     }

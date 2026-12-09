@@ -37,9 +37,26 @@ export class AuthStorageService {
   saveToken(token: string, expiresIn: number): void {
     if (!this.isBrowser) return;
 
-    const expiresAt = new Date().getTime() + expiresIn * 1000;
+    // Prefer the JWT's own `exp` claim so the client never outlives the server.
+    let expiresAt = new Date().getTime() + expiresIn * 1000;
+    const jwtExp = this.readJwtExp(token);
+    if (jwtExp !== null) {
+      expiresAt = Math.min(expiresAt, jwtExp * 1000);
+    }
     const tokenData: TokenData = { token, expiresAt };
     localStorage.setItem(this.TOKEN_KEY, JSON.stringify(tokenData));
+  }
+
+  private readJwtExp(token: string): number | null {
+    try {
+      const part = token.split('.')[1];
+      if (!part) return null;
+      const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+      const exp = JSON.parse(json)?.exp;
+      return typeof exp === 'number' ? exp : null;
+    } catch {
+      return null;
+    }
   }
 
   saveUserData(userData: UserData): void {

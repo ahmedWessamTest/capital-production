@@ -41,7 +41,7 @@
   "No_articles": "No articles",
   "Reset_password_successful": "Reset password successful",
   "OTP_sent_successful": "OTP sent successfully",
-  "Invalid_OTP": "Invalid OTP. Please try again.",
+  "Invalid_OTP": "Invalid reset code. Please try again.",
   "OTP_resent_successful": "OTP resent successfully",
   "Failed_to_resend_OTP": "Failed to resend OTP. Please try again.",
   "form_success": "Your message has been sent successfully.",
@@ -340,9 +340,14 @@
         "load_policy_choices": "Failed to load policy choices"
       }
     },
+    "file-validation": {
+      "invalid-type": "Unsupported file type. Allowed: JPG, PNG, GIF, PDF only.",
+      "too-large": "File is too large. Maximum size is 2 MB."
+    },
     "edit-password": {
       "header": "Update Password",
       "form-aria-label": "Update Password Form",
+      "current-password-placeholder": "Current Password",
       "new-password-placeholder": "New Password",
       "confirm-password-placeholder": "Confirm New Password",
       "update-password": "Update Password",
@@ -353,6 +358,7 @@
       "image_alt": "A person updating their password on a computer",
       "errors": {
         "form-invalid": "Please correct the form errors.",
+        "current-password-required": "Current password is required.",
         "new-password-required": "New password is required.",
         "new-password-minlength": "Password must be at least 6 characters.",
         "confirm-password-required": "Confirm password is required.",
@@ -478,7 +484,7 @@
         "button": "Send OTP",
         "image_alt": "Forgot Password Image",
         "back-to-login": "Back to Login",
-        "otp-message": "A 6-digit code was sent to your email",
+        "otp-message": "Paste the 64-character reset code sent to your email. It expires in 10 minutes.",
         "otp-title": "OTP resent_successful",
         "Resend_OTP": "Resend OTP",
         "Verify": "Verify",

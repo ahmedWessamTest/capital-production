@@ -16,6 +16,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import {
   provideHttpClient,
   withFetch,
+  withInterceptors,
 } from '@angular/common/http';
 import {
   provideTranslateLoader,
@@ -29,6 +30,8 @@ import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
 import { provideAuth, getAuth } from '@angular/fire/auth';
 
 import { routes } from './app.routes';
+import { authInterceptor } from '@core/interceptor/auth.interceptor';
+import { errorInterceptor } from '@core/interceptor/error.interceptor';
 import { API_CONFIG } from '@core/conf/api.config';
 import { BrowserTranslateLoader } from '@core/i18n/translate-browser.loader';
 
@@ -46,12 +49,14 @@ export const appConfig: ApplicationConfig = {
         includeNonCacheableRequests: true,
         filter: (req) =>
           !req.url.includes('/app-profile/') &&
+          !req.url.includes('/getHomeData') &&
+          !req.url.includes('/files/') &&
           !req.url.includes('/getNotificationLog') &&
           !req.url.includes('/auth/'),
       })
     ),
     provideAnimations(),
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
     provideFirebaseApp(() => initializeApp(API_CONFIG.firebaseConfig)),
     provideAuth(() => getAuth()),
     TranslateHttpLoader,

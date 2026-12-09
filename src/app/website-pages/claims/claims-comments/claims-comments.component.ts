@@ -21,6 +21,8 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { API_CONFIG } from '@core/conf/api.config';
 import { AuthStorageService } from '@core/services/auth/auth-storage.service';
 import { LanguageService } from '@core/services/language.service';
+import { AlertService } from '@core/shared/alert/alert.service';
+import { validateUploadFile, uploadErrorKey } from '@core/utils/file-validation';
 import {
   ClaimComment,
   ClaimCommentsResponse,
@@ -61,6 +63,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
   private languageService = inject(LanguageService);
   private authStorage = inject(AuthStorageService);
   private platformId = inject(PLATFORM_ID);
+  private alertService = inject(AlertService);
   private cdr = inject(ChangeDetectorRef);
   translate = inject(TranslateService)
 
@@ -184,7 +187,19 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     const input = event.target as HTMLInputElement;
     if (input.files) {
-      this.selectedFiles = Array.from(input.files);
+      const valid: File[] = [];
+      for (const file of Array.from(input.files)) {
+        const err = validateUploadFile(file);
+        if (err) {
+          this.alertService.showNotification({ translationKeys: { message: uploadErrorKey(err) } });
+        } else {
+          valid.push(file);
+        }
+      }
+      if (valid.length === 0) {
+        input.value = '';
+      }
+      this.selectedFiles = valid;
       this.selectedFiles.forEach((file) => {
         if (this.isImageFile(file)) {
           this.filePreviewUrls[file.name] = URL.createObjectURL(file);

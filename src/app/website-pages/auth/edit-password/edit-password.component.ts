@@ -2,7 +2,8 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ProfileService } from '@core/services/profile/profile.service'; // Adjust path as needed
+import { ProfileService } from '@core/services/profile/profile.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { animate, style, transition, trigger } from '@angular/animations';
@@ -54,6 +55,7 @@ import { take } from 'rxjs'; // Import take operator
 export class EditPasswordPageComponent implements OnInit {
   private _fb = inject(FormBuilder);
   private _profileService = inject(ProfileService);
+  private _authService = inject(AuthService);
   private _router = inject(Router);
   private _languageService = inject(LanguageService);
   private _alertService = inject(AlertService);
@@ -70,6 +72,7 @@ export class EditPasswordPageComponent implements OnInit {
 
   constructor() {
     this.passwordForm = this._fb.group({
+      currentPassword: ['', Validators.required],
       newPassword: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required],
     }, { validator: this.passwordMatchValidator });
@@ -110,8 +113,9 @@ export class EditPasswordPageComponent implements OnInit {
     this.successMessage.set(null);
 
     const newPassword = this.passwordForm.get('newPassword')?.value;
+    const currentPassword = this.passwordForm.get('currentPassword')?.value;
 
-    this._profileService.updatePassword({ password: newPassword }).subscribe({
+    this._profileService.updatePassword({ current_password: currentPassword, password: newPassword }).subscribe({
       next: (response) => {
         this.successMessage.set(this._translateService.instant('pages.edit-password.success.update'));
         this._alertService.showNotification({
@@ -120,11 +124,13 @@ export class EditPasswordPageComponent implements OnInit {
         });
         this.isUpdating.set(false);
         this.clearMessagesAfterDelay();
-        // Optionally navigate back to profile page after a short delay
+        // Backend revokes older JWTs after a password change: discard the old
+        // token and require a fresh sign-in.
         setTimeout(() => {
           let lang = '';
           this.currentLang$.pipe(take(1)).subscribe((next) => (lang = next));
-          this._router.navigate(['/', lang, 'profile']);
+          this._authService.logout();
+          this._router.navigate(['/', lang, 'login']);
         }, 2000);
       },
       error: (error) => {

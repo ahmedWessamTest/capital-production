@@ -68,6 +68,16 @@
               ],
               "outputHashing": "all"
             },
+            "staging": {
+              "outputHashing": "all",
+              "sourceMap": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.staging.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -87,6 +97,9 @@
           "configurations": {
             "production": {
               "buildTarget": "e-commerce-rose:build:production"
+            },
+            "staging": {
+              "buildTarget": "e-commerce-rose:build:staging"
             },
             "development": {
               "buildTarget": "e-commerce-rose:build:development"

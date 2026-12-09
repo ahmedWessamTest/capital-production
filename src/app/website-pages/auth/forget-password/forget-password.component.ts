@@ -99,7 +99,7 @@ export class ForgetPasswordComponent implements OnInit, OnDestroy {
     this._authService.sendOTp(email).pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: any) => {
         this.isLoading.set(false);
-        if (response.success && response.success.includes('Successfully')) {
+        if (response?.success && !response?.error) {
           let lang = '';
           this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (lang = next));
           let title = this._translateService.instant('pages.auth.forgot-password.otp-title');
@@ -110,38 +110,15 @@ export class ForgetPasswordComponent implements OnInit, OnDestroy {
             email: email,
             alertType: AlertType.OTP,
             onVerify: (otp: string) => {
-              this._authService.verifyOtp({ email, otp }).pipe(takeUntil(this.destroy$)).subscribe({
-                next: (verifyResponse: any) => {
-                  // Check if the response indicates success (either no error property or error says "Correct OTP")
-                  if (!verifyResponse.error || verifyResponse.error === 'Correct OTP.') {
-                    let currentLang = '';
-                    this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (currentLang = next));
-                    this._authService.storeResetEmail(email);
-                    this._authService.storeResetOtp(otp);
-
-                    // Hide the OTP alert BEFORE navigating
-                    this._alertService.hide();
-
-                    // Navigate to reset password page
-                    this._router.navigate(['/', currentLang, 'reset-password'], {
-                      state: {
-                        alertConfig: {
-                          type: AlertType.NOTIFICATION,
-                          message: this._translateService.instant('pages.auth.success-message'),
-                        }
-                      }
-                    });
-                  } else {
-                    // Handle incorrect OTP using AlertService
-                    this._alertService.setVerificationResult(false, verifyResponse.error);
-                  }
-                },
-                error: (error) => {
-                  // Handle API errors using AlertService
-                  const errorMessage = error?.error?.message || this._translateService.instant('Invalid_OTP');
-                  this._alertService.setVerificationResult(false, errorMessage);
-                },
-              });
+              // Backend has no verify-secret endpoint: the secret is validated
+              // together with the new password in resetUserPassword.
+              let currentLang = '';
+              this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (currentLang = next));
+              this._authService.storeResetEmail(email);
+              this._authService.storeResetOtp(otp);
+              this._authService.storeOtpVerificationTime();
+              this._alertService.hide();
+              this._router.navigate(['/', currentLang, 'reset-password']);
             },
             onResend: () => {
               this._authService.sendOTp(email).pipe(takeUntil(this.destroy$)).subscribe();

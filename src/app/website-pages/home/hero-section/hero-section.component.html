@@ -45,16 +45,76 @@
 
   <!-- Actual Carousel -->
   @if(!isLoading()) {
-  <div class="carousel-wrapper">
-    <owl-carousel-o
-      [options]="customOptions()"
-      (changed)="getData($event)"
-      (translated)="getData($event)"
-      (initialized)="getData($event)"
-      #owlCar
-      role="region"
-      aria-label="Carousel slides"
+  <div class="relative">
+    @if(!isCarouselReady() && slides().length > 0) {
+      @let firstSlide = slides()[0];
+      <figure
+        [style.height]="sliderHeight()"
+        class="hero-gradient min-h-[500px] relative overflow-hidden flex items-center"
+        aria-label="Slide"
+      >
+        <div
+          class="absolute -z-10 right-0 bottom-0 left-0 w-full h-full pointer-events-none block"
+        >
+          <img
+            [ngSrc]="firstSlide.image"
+            [alt]="firstSlide.alt || 'Image for ' + firstSlide.en_title"
+            class="h-full w-full object-cover"
+            priority
+            decoding="sync"
+            fill
+          />
+        </div>
+        <div class="container mx-auto px-4 md:px-22 z-10">
+          <section
+            class="max-w-[1200px] text-white"
+            role="region"
+            aria-label="Slide content"
+          >
+            <h1
+              class="text-4xl md:text-5xl font-bold mb-4"
+              [id]="'slide-title-' + firstSlide.id"
+            >
+              {{ getTitle(firstSlide) }}
+            </h1>
+            <p
+              class="text-lg md:text-xl mb-8 word-spacing-ar"
+              [id]="'slide-description-' + firstSlide.id"
+            >
+              {{ getDescription(firstSlide) }}
+            </p>
+            <a
+              [attr.href]="aboutDownload() || null"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center h-16 w-56 bg-[#174a77] rounded-full text-[#79c7ee] cursor-pointer hover:text-white transition-all duration-300"
+              [attr.aria-label]="
+                getButtonText(firstSlide) + ' for ' + getTitle(firstSlide)
+              "
+            >
+              {{ getButtonText(firstSlide) }}
+            </a>
+          </section>
+        </div>
+      </figure>
+    }
+    @if(showCarousel()) {
+    <div
+      class="carousel-wrapper"
+      [class.absolute]="!isCarouselReady()"
+      [class.inset-0]="!isCarouselReady()"
+      [class.opacity-0]="!isCarouselReady()"
+      [class.pointer-events-none]="!isCarouselReady()"
     >
+      <owl-carousel-o
+        [options]="customOptions()"
+        (changed)="getData($event)"
+        (translated)="getData($event)"
+        (initialized)="onCarouselInitialized($event)"
+        #owlCar
+        role="region"
+        aria-label="Carousel slides"
+      >
       @for (slide of slides(); track slide.id) {
       <ng-template
         carouselSlide
@@ -118,6 +178,8 @@
       </ng-template>
       }
     </owl-carousel-o>
+    </div>
+    }
   </div>
   }
 

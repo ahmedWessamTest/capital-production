@@ -100,11 +100,8 @@ export class LoginComponent implements OnInit, OnDestroy {
       });
       this.loginForm.reset();
 
-      if (response.password === "") {
-        this._router.navigate(['/', lang, 'set-password']);
-      } else {
-        this._router.navigate(['/', lang, 'home']);
-      }
+      // 'auth/create-password' is closed on the backend: never force set-password.
+      this._router.navigate(['/', lang, 'home']);
       if (isPlatformBrowser(this._PLATFORM_ID)) {
         localStorage.setItem('isPassword', response.password === "" ? "false" : "true");
       }

@@ -1,5 +1,5 @@
 
-import { Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectionStrategy, PLATFORM_ID, inject, input, viewChild, signal, computed, effect, untracked } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectionStrategy, PLATFORM_ID, inject, input, viewChild, signal, computed, effect, untracked, afterNextRender } from '@angular/core';
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
@@ -13,7 +13,7 @@ import { Slider, UpdatedGenericDataService } from '@core/services/updated-genera
   selector: 'app-hero-section',
   imports: [CarouselModule, NgOptimizedImage],
   templateUrl: './hero-section.component.html',
-  styleUrls: ['./hero-section.component.css'],
+  styleUrl: './hero-section.component.css',
 
 })
 export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
@@ -50,6 +50,8 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
   );
 
   readonly isLoading = signal<boolean>(true);
+  readonly showCarousel = signal<boolean>(false);
+  readonly isCarouselReady = signal<boolean>(false);
   private readonly rafId = signal<number>(0);
   private loadingTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -90,6 +92,10 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly loadedImages = new Set<number>();
 
   constructor() {
+    afterNextRender(() => {
+      this.showCarousel.set(true);
+    });
+
     if (isPlatformBrowser(this.platformId)) {
       fromEvent(window, 'resize')
         .pipe(debounceTime(100), takeUntilDestroyed())
@@ -187,6 +193,11 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
         }
       });
     }
+  }
+
+  onCarouselInitialized(data: SlidesOutputData): void {
+    this.isCarouselReady.set(true);
+    this.getData(data);
   }
 
   getData(data: SlidesOutputData): void {

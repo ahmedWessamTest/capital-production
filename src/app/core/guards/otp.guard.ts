@@ -24,7 +24,7 @@ export class OtpTimeGuard implements CanActivate {
     state: RouterStateSnapshot
   ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
     const otpVerifiedTimestamp = this.authService.getOtpVerifiedTime();
-    const threeMinutes = 3 * 60 * 1000; // 3 minutes in milliseconds
+    const threeMinutes = 10 * 60 * 1000; // reset secret lifetime: 10 minutes (backend contract)
     let currentLang = '';
     this.languageService.currentLanguage$.subscribe((lang) => {
       currentLang = lang

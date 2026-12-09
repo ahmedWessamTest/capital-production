@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, from, Observable, of, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, from, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { AuthStorageService, UserData } from './auth-storage.service';
 import { LanguageService } from '../language.service';
 import { API_CONFIG } from '../../conf/api.config';
@@ -79,9 +79,22 @@ export class AuthService {
         sendData.append('google_id', user.uid || '');
         sendData.append('email', providerData?.email || '');
 
+        const idToken = GoogleAuthProvider.credentialFromResult(result)?.idToken || '';
+        let headers: Record<string, string> = { provider: 'google' };
+        if (idToken) {
+          headers['identity_token'] = idToken;
+          try {
+            const payload = JSON.parse(
+              atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+            );
+            if (payload.nonce) headers['nonce'] = payload.nonce;
+          } catch { }
+        }
+
         return this._http.post<any>(
           `${API_CONFIG.BASE_URL}${API_CONFIG.AUTH.LOGIN_GOOGLE}`,
-          sendData
+          sendData,
+          { headers }
         ).pipe(
           tap(response => {
             if (response.access_token) {
@@ -234,21 +247,6 @@ export class AuthService {
     return this._http.post<ForgotPasswordResponse>(`${this.baseUrl}${API_CONFIG.AUTH.FORGET_PASSWORD}`, formData);
   }
 
-  verifyOtp(data: { email: string; otp: string }): Observable<VerifyOtpResponse> { // Explicitly type response
-    const formData = new FormData();
-    formData.append('email', data.email);
-    formData.append('reset_code', data.otp);
-
-    return this._http.post<VerifyOtpResponse>(`${this.baseUrl}${API_CONFIG.AUTH.RESET_PASSWORD}`, formData)
-      .pipe(
-        tap((response) => {
-          if (response.error === 'Correct OTP.') {
-            this.storeOtpVerificationTime();
-          }
-        })
-      );
-  }
-
   resetPassword(data: any): Observable<ResetPasswordResponse> { // Explicitly type response
     const formData = new FormData();
     const emailToUse = this.getResetEmail();
@@ -260,10 +258,16 @@ export class AuthService {
     formData.append('email', emailToUse); // Use the stored email
     formData.append('password', data.password);
     formData.append('password_confirmation', data.password_confirmation);
-    formData.append('reset_code', data.otp || this.getResetOtp()); // Use stored OTP if not provided in data
+    formData.append('reset_code', (data.otp || this.getResetOtp()).trim().toLowerCase()); // Use stored OTP if not provided in data
 
     return this._http.post<ResetPasswordResponse>(`${this.baseUrl}${API_CONFIG.AUTH.RESET_PASSWORD}`, formData)
       .pipe(
+        // Backend answers HTTP 200 with an 'error' key for an invalid/expired code.
+        switchMap((res) =>
+          res?.error
+            ? throwError(() => ({ error: { message: res.error } }))
+            : of(res)
+        ),
         tap(() => {
           // Clear all reset-related data after successful password reset
           this.clearResetEmail();

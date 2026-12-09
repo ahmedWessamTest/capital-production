@@ -61,7 +61,9 @@ export class AlertComponent implements OnInit, OnDestroy {
   alertConfig$ = this._alertService.alertConfig$;
   AlertType = AlertType;
 
-  otpDigits: string[] = ['', '', '', '', '', ''];
+  otpDigits: string[] = ['', '', '', '', '', '']; // legacy, unused
+  /** Reset secret: 64-char hex sent by email. */
+  otpSecret = '';
   errorMessage: string = '';
   shakeState: string = '';
   isVerifying = signal(false);
@@ -194,7 +196,7 @@ export class AlertComponent implements OnInit, OnDestroy {
   //       this.setAutoCloseTimerIfNeeded();
   //       if (this.isOtpType()) {
   //         this.startResendTimer();
-  //         this.otpDigits = ['', '', '', '', '', ''];
+  //         this.otpSecret = '';
   //         this.errorMessage = '';
   //       }
   //     } else {
@@ -205,7 +207,7 @@ export class AlertComponent implements OnInit, OnDestroy {
   //       this.clearAutoCloseTimer();
   //       this.resendTimer.set(0);
   //       this.canResend.set(true);
-  //       this.otpDigits = ['', '', '', '', '', ''];
+  //       this.otpSecret = '';
   //       this.errorMessage = '';
   //     }
   //   });
@@ -219,14 +221,14 @@ export class AlertComponent implements OnInit, OnDestroy {
         // ... existing code ...
         if (this.isOtpType()) {
           this.startResendTimer();
-          this.otpDigits = ['', '', '', '', '', ''];
+          this.otpSecret = '';
           this.errorMessage = '';
           // ADD THIS LINE:
           this.isVerifying.set(false);
         }
       } else {
         // ... existing code ...
-        this.otpDigits = ['', '', '', '', '', ''];
+        this.otpSecret = '';
         this.errorMessage = '';
         // ADD THIS LINE:
         this.isVerifying.set(false);
@@ -238,7 +240,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     this._alertService.verificationResult$.pipe(takeUntil(this.destroyed$)).subscribe(result => {
       if (!result.success) {
         this.errorMessage = result.errorMessage || this._translateService.instant('Invalid_OTP');
-        this.otpDigits = ['', '', '', '', '', ''];
+        this.otpSecret = '';
         this.isVerifying.set(false);
         this.triggerShakeAnimation();
         this.cdr.markForCheck();
@@ -413,7 +415,7 @@ export class AlertComponent implements OnInit, OnDestroy {
   //   const otp = this.otpDigits.join('');
   //   if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
   //     this.errorMessage = this._translateService.instant('Invalid_OTP');
-  //     this.otpDigits = ['', '', '', '', '', ''];
+  //     this.otpSecret = '';
   //     this.isVerifying.set(false);
   //     this.triggerShakeAnimation();
   //     return;
@@ -432,10 +434,10 @@ export class AlertComponent implements OnInit, OnDestroy {
   // In AlertComponent - Update the onVerify method to handle errors better
 
   onVerify() {
-    const otp = this.otpDigits.join('');
-    if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+    const otp = this.otpSecret.trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(otp)) {
       this.errorMessage = this._translateService.instant('Invalid_OTP');
-      this.otpDigits = ['', '', '', '', '', ''];
+      this.otpSecret = '';
       this.isVerifying.set(false);
       this.triggerShakeAnimation();
       return;
@@ -451,7 +453,7 @@ export class AlertComponent implements OnInit, OnDestroy {
         } catch (error) {
           // If onVerify throws an error, reset the loading state
           this.errorMessage = this._translateService.instant('Invalid_OTP');
-          this.otpDigits = ['', '', '', '', '', ''];
+          this.otpSecret = '';
           this.isVerifying.set(false);
           this.triggerShakeAnimation();
         }
@@ -473,7 +475,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     if (!this.canResend()) return;
 
     this.errorMessage = '';
-    this.otpDigits = ['', '', '', '', '', ''];
+    this.otpSecret = '';
     this.isVerifying.set(false);
 
     this.startResendTimer();

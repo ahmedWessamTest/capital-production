@@ -37,6 +37,7 @@ export interface UpdateProfilePayload {
 }
 
 export interface UpdatePasswordPayload {
+  current_password: string;
   password: string;
 }
 
@@ -89,6 +90,7 @@ export class ProfileService {
       throw new Error('User ID not found');
     }
     const formData = new FormData();
+    formData.append('current_password', payload.current_password);
     formData.append('password', payload.password);
     return this._http.post<UpdatePasswordResponse>(`${this.baseUrl}app-profile/updatepassword/${userId}`, formData);
   }

@@ -26,6 +26,7 @@ import {
 } from '@core/services/policies/jop-policy.service';
 
 import { AlertService } from '@core/shared/alert/alert.service';
+import { validateUploadFile, uploadErrorKey } from '@core/utils/file-validation';
 import {
   GovernorateOption,
   PolicyDropDownComponent,
@@ -444,30 +445,10 @@ this.userDataStatus = {
     if (input.files && input.files.length > 0) {
       const file = input.files[0];
 
-      // Validate file type
-      const allowedTypes = [
-        'image/jpeg',
-        'image/jpg',
-        'image/png',
-        'application/pdf',
-      ];
-      if (!allowedTypes.includes(file.type)) {
+      const uploadError = validateUploadFile(file);
+      if (uploadError) {
         this.alertService.showNotification({
-          translationKeys: {
-            message: 'pages.professional_indemnity.errors.invalid_file_type',
-          },
-        });
-        input.value = '';
-        return;
-      }
-
-      // Validate file size (max 5MB)
-      const maxSize = 5 * 1024 * 1024; // 5MB
-      if (file.size > maxSize) {
-        this.alertService.showNotification({
-          translationKeys: {
-            message: 'pages.professional_indemnity.errors.file_too_large',
-          },
+          translationKeys: { message: uploadErrorKey(uploadError) },
         });
         input.value = '';
         return;

@@ -1,7 +1,7 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'https://api.cairohere.mshmohm.com/api/',
-  imageBaseUrl: 'https://api.cairohere.mshmohm.com/',
+  apiBaseUrl: 'https://capital.bondersmena.com/api/',
+  imageBaseUrl: 'https://capital.bondersmena.com/',
   firebaseConfig: {
     apiKey: 'AIzaSyBx_5Mkbp76vr567skuSFOeMyODI8r6Cng',
     authDomain: 'capital-insurance-47e59.firebaseapp.com',

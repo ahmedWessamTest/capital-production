@@ -40,7 +40,7 @@
   "No_articles": "لا توجد مقالات",
   "Reset_password_successful": "إعادة تعيين كلمة المرور ناجحة",
   "OTP_sent_successful": "تم إرسال رمز التحقق بنجاح",
-  "Invalid_OTP": "رمز التحقق غير صحيح. حاول مرة أخرى.",
+  "Invalid_OTP": "رمز الاسترجاع غير صحيح. حاول مرة أخرى.",
   "OTP_resent_successful": "تم إعادة إرسال رمز التحقق بنجاح",
   "Failed_to_resend_OTP": "فشل إعادة إرسال رمز التحقق. حاول مرة أخرى.",
   "contact": "اتصل بنا",
@@ -127,9 +127,14 @@
         }
       }
     },
+    "file-validation": {
+      "invalid-type": "نوع الملف غير مدعوم. المسموح: JPG وPNG وGIF وPDF فقط.",
+      "too-large": "حجم الملف كبير. الحد الأقصى 2 ميجابايت."
+    },
     "edit-password": {
       "header": "تحديث كلمة المرور",
       "form-aria-label": "نموذج تحديث كلمة المرور",
+      "current-password-placeholder": "كلمة المرور الحالية",
       "new-password-placeholder": "كلمة المرور الجديدة",
       "confirm-password-placeholder": "تأكيد كلمة المرور الجديدة",
       "update-password": "تحديث كلمة المرور",
@@ -140,6 +145,7 @@
       "image_alt": "شخص يقوم بتحديث كلمة المرور على جهاز كمبيوتر",
       "errors": {
         "form-invalid": "يرجى تصحيح أخطاء النموذج.",
+        "current-password-required": "كلمة المرور الحالية مطلوبة.",
         "new-password-required": "كلمة المرور الجديدة مطلوبة.",
         "new-password-minlength": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
         "confirm-password-required": "تأكيد كلمة المرور مطلوب.",
@@ -523,7 +529,7 @@
         "button": "إرسال الرمز ",
         "image_alt": "صورة نسيت كلمة المرور",
         "back-to-login": "تسجيل الدخول",
-        "otp-message": "تم إرسال رمز مكون من 6 أرقام إلى بريدك الإلكتروني",
+        "otp-message": "الصق رمز الاسترجاع المكون من 64 حرفًا المرسل إلى بريدك الإلكتروني. صلاحيته 10 دقائق.",
         "otp-title": "تمت اعادة ارسال الرمز بنجاح",
         "Resend_OTP": "أعد ارسال الرمز",
         "Verify": "تحقق",
