@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { API_CONFIG } from '@core/conf/api.config';
@@ -21,15 +21,17 @@ export interface ApiErrorInfo {
  * Never retries requests (especially POST).
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  if (!req.url.startsWith(API_CONFIG.BASE_URL)) {
+    return next(req);
+  }
+
   const storage = inject(AuthStorageService);
   const router = inject(Router);
-  const lang = inject(LanguageService);
-
-  const isApi = req.url.startsWith(API_CONFIG.BASE_URL);
+  const injector = inject(Injector);
 
   return next(req).pipe(
     catchError((err: unknown) => {
-      if (isApi && err instanceof HttpErrorResponse) {
+      if (err instanceof HttpErrorResponse) {
         const path = req.url.slice(API_CONFIG.BASE_URL.length);
 
         if (
@@ -40,6 +42,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         ) {
           storage.removeToken();
           storage.removeUserData();
+          const lang = injector.get(LanguageService);
           router.navigate(['/', lang.getCurrentLanguage(), 'login']);
         }
 
