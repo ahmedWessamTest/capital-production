@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, EMPTY, from, Observable, of, switchMap, tap, throwError } from 'rxjs';
@@ -237,7 +237,11 @@ export class AuthService {
   }
 
   getUserId(): string {
-    return this.authStorage.getUserData()?.id.toString() || '';
+    return (
+      this.authStorage.getUserData()?.id?.toString() ||
+      this.authStorage.getUserIdFromToken() ||
+      ''
+    );
   }
 
   // --- Password Reset Flow Methods ---
@@ -330,7 +334,43 @@ export class AuthService {
     return this._languageService.getCurrentLanguage();
   }
 
-  updateUserData(data: any): Observable<any> {
-    return this._http.post<any>(`${this.baseUrl}${API_CONFIG.AUTH.UPDATE_USER_DATA}`, data)
+  updateUserData(
+    data: FormData | Record<string, unknown>,
+    userId?: string | number
+  ): Observable<any> {
+    const allowedFields = ['name', 'phone', 'email', 'gender', 'birth_date'] as const;
+    const raw: Record<string, unknown> =
+      data instanceof FormData ? Object.fromEntries(data.entries()) : { ...data };
+
+    if (raw['fullName'] && !raw['name']) {
+      raw['name'] = raw['fullName'];
+    }
+    if (raw['phoneNumber'] && !raw['phone']) {
+      raw['phone'] = raw['phoneNumber'];
+    }
+
+    const resolvedId = userId ?? raw['user_id'] ?? this.getUserId();
+    const targetId = resolvedId !== undefined && resolvedId !== null ? String(resolvedId).trim() : '';
+    if (!targetId) {
+      return throwError(() => new HttpErrorResponse({ status: 400, statusText: 'Missing user ID' }));
+    }
+
+    const payload: Record<string, unknown> = {};
+    for (const field of allowedFields) {
+      const value = raw[field];
+      if (value !== undefined && value !== null && String(value).trim() !== '') {
+        payload[field] = typeof value === 'string' ? value.trim() : value;
+      }
+    }
+
+    return this._http
+      .post<any>(`${this.baseUrl}${API_CONFIG.AUTH.UPDATE_USER_DATA}/${targetId}`, payload)
+      .pipe(
+        switchMap((res) =>
+          res?.error || res?.errors || res?.status === false || res?.success === false
+            ? throwError(() => new HttpErrorResponse({ error: res, status: 422 }))
+            : of(res)
+        )
+      );
   }
 }

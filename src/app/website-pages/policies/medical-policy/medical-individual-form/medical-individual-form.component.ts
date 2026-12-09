@@ -5,7 +5,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Observable, of } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
 import { AuthStorageService, UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -17,7 +17,7 @@ import { MedicalInsurance, MedicalCategory, MedicalInsuranceService, MedicalPoli
 import { HttpErrorResponse } from '@angular/common/http';
 import { Counter, UpdatedGenericDataService } from '@core/services/updated-general.service';
 import { Meta, Title } from '@angular/platform-browser';
-import { formDataToObject } from '@core/utils/form-utils';
+import { PolicyUserDataService } from '@core/services/policies/policy-user-data.service';
 @Component({
   selector: 'app-medical-individual-form',
   imports: [
@@ -45,6 +45,7 @@ export class MedicalIndividualFormComponent {
   private title = inject(Title);
   private destroyRef = inject(DestroyRef);
   private platformId = inject(PLATFORM_ID);
+  private policyUserDataService = inject(PolicyUserDataService);
 
   readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
   readonly planCards = viewChildren<ElementRef>('planCard');
@@ -132,25 +133,8 @@ export class MedicalIndividualFormComponent {
     });
   }
 
-fillUserData(userData: UserData | null):void {
-if(userData) {
-        const {name, email, phone} = userData as UserData;
-        this.claimForm.patchValue({name, email, phone});
-
-        const fields = ['name', 'email', 'phone'] as const;
-this.userDataStatus = {
-    name: !!userData.name,
-    email: !!userData.email,
-    phone: !!userData.phone,
-  };
-        fields.forEach(filed=>{
-          const control = this.claimForm.get(filed);
-          
-          if (this.userDataStatus[filed] && control) {
-      control.disable();
-    } 
-        })
-      }
+fillUserData(userData: UserData | null): void {
+  this.userDataStatus = this.policyUserDataService.fillUserData(this.claimForm, userData);
 }
 
   ngOnInit(): void {
@@ -327,7 +311,10 @@ this.userDataStatus = {
         }),
         tap((response: any) => {
           console.log('User registered successfully:', response);
-          this.authStorage.saveUserData(response.user);
+          if (response?.user) {
+            this.authStorage.saveUserData(response.user);
+            this.fillUserData(response.user);
+          }
         })
       ).subscribe({
         next: () => {
@@ -341,103 +328,70 @@ this.userDataStatus = {
       this.proceedWithNextStep();
     }
   }
-  updateUserData(): void {
-  if (
-  Object.values(this.userDataStatus).some(status => status === false) &&
-  this.authService.isAuthenticated()
-) {
-  const updateFormData = new FormData();
-    updateFormData.append('user_id', String(this.authService?.getUserId()));
-    (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
-      .forEach(key => {
-        if (!this.userDataStatus[key]) {
-          const value = this.claimForm.get(key)?.value;
-          if (value) {
-            updateFormData.append(key, value);
-          }
-        }
-      });
-    this.authService.updateUserData(updateFormData).subscribe({
-      next: res => {
-        const userData = this.authService.getUserData();
-        const dataNeedUpdate = formDataToObject(updateFormData);
-        console.log("updated user data", dataNeedUpdate);
-        
-        if (userData) {
-          const updatedUserData = { ...userData, ...dataNeedUpdate };
-          this.authStorage.saveUserData(updatedUserData);
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        console.log('error while updating user data after lead creation', err);
-      },
-    });
-}
-}
+  updateUserData(): Observable<boolean> {
+    return this.policyUserDataService.syncUserDataBeforeLead(
+      this.claimForm,
+      this.userDataStatus,
+      (updatedStatus) => {
+        this.userDataStatus = updatedStatus;
+      }
+    );
+  }
   private proceedWithNextStep() {
     const formData = this.createFormData();
     if (this.step() === 0 || !this.leadId()) {
-      this.medicalInsuranceService.createMedicalLead(formData).pipe(
-        tap(response => {
-          this.leadId.set(response.data.id);
-          this.step.update(v => v + 1);
-          this.progress.set((this.step() + 1) * 20);
-          if (this.step() === 3) {
-            this.showPlans.set(false);
-            this.alertService.showGeneral({
-              messages: [
-                this.translate.instant('pages.medical_policy.alerts.building_request'),
-                this.translate.instant('pages.medical_policy.alerts.building_request_contact'),
-                this.translate.instant('pages.medical_policy.alerts.building_request_thanks')
-              ],
-              imagePath: 'assets/common/loading.gif',
-              secondaryImagePath: 'assets/common/otp.gif'
-            });
+      this.updateUserData().pipe(
+        switchMap((canProceed) => {
+          if (!canProceed) {
+            return of(null);
           }
+          return this.medicalInsuranceService.createMedicalLead(formData).pipe(
+            tap(response => {
+              this.leadId.set(response.data.id);
+              this.step.update(v => v + 1);
+              this.progress.set((this.step() + 1) * 20);
+              if (this.step() === 3) {
+                this.showPlans.set(false);
+                this.alertService.showGeneral({
+                  messages: [
+                    this.translate.instant('pages.medical_policy.alerts.building_request'),
+                    this.translate.instant('pages.medical_policy.alerts.building_request_contact'),
+                    this.translate.instant('pages.medical_policy.alerts.building_request_thanks')
+                  ],
+                  imagePath: 'assets/common/loading.gif',
+                  secondaryImagePath: 'assets/common/otp.gif'
+                });
+                setTimeout(() => {
+                  this.alertService.hide();
+                }, 1000);
+              }
+            }),
+            catchError(err => {
+              console.error('Error creating lead:', err);
+              this.alertService.showNotification({
+                translationKeys: { message: 'pages.medical_policy.errors.lead_creation_failed' }
+              });
+              return of(null);
+            })
+          );
         }),
-        catchError(err => {
-          console.error('Error creating lead:', err);
-          this.alertService.showNotification({
-            translationKeys: { message: 'pages.medical_policy.errors.lead_creation_failed' }
-          });
-          return of(null);
-        })
-      ).subscribe({complete:()=>{
-        this.isLoading.set(false);
-        setTimeout(()=>{
-          this.alertService.hide();
-        },1000)
-      }});
-      this.updateUserData();
+        finalize(() => this.isLoading.set(false))
+      ).subscribe();
     } else {
-      this.medicalInsuranceService.updateMedicalLead(this.leadId()!, formData).pipe(
-        tap(() => {
-          this.step.update(v => v + 1);
-          this.progress.set((this.step() + 1) * 20);
-          if (this.step() === 3) {
-            this.showPlans.set(false);
-            this.alertService.showGeneral({
-              messages: [this.translate.instant('pages.medical_policy.alerts.building_request')],
-              imagePath: 'assets/common/loading.gif',
-              secondaryImagePath: 'assets/common/otp.gif'
-            });
-          }
-        }),
-        catchError(err => { 
-          console.error('Error updating lead:', err);
-          this.alertService.showNotification({
-            translationKeys: { message: 'pages.medical_policy.errors.lead_update_failed' }
-          });
-          return of(null);
-        })
-      ).subscribe({
-        complete:()=>{
-          this.isLoading.set(false);
-          setTimeout(()=>{
-            this.alertService.hide();
-          },1000)
-        }
-      });
+      this.step.update(v => v + 1);
+      this.progress.set((this.step() + 1) * 20);
+      if (this.step() === 3) {
+        this.showPlans.set(false);
+        this.alertService.showGeneral({
+          messages: [this.translate.instant('pages.medical_policy.alerts.building_request')],
+          imagePath: 'assets/common/loading.gif',
+          secondaryImagePath: 'assets/common/otp.gif'
+        });
+        setTimeout(() => {
+          this.alertService.hide();
+        }, 1000);
+      }
+      this.isLoading.set(false);
     }
   }
   

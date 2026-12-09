@@ -1145,7 +1145,8 @@
         "insurancePolicyNumber_minlength": "Policy Number Should be At least 4 numbers",
         "email_exist": "Email already exists",
         "phone_exist": "Phone already exists",
-        "login": "You Should Go Login"
+        "login": "You Should Go Login",
+        "user_data_update_failed": "Failed to update your personal information. Please check your details and try again."
       },
       "success": {
         "claim_submitted": "Claim submitted successfully!"

@@ -177,8 +177,8 @@ export class PolicyDropDownComponent {
       : `${baseClasses} bg-white text-gray-700 border-gray-300 hover:bg-blue-50 hover:border-blue-300`;
   }
 
-  trackByFn(index: number, item: GovernorateOption): any {
+  trackByFn = (index: number, item: GovernorateOption): any => {
     const vp = this.valueProperty();
-    return item[vp] || item.id || index;
-  }
+    return item[vp] ?? item.id ?? index;
+  };
 }

@@ -86,6 +86,21 @@ export class AuthStorageService {
     localStorage.removeItem('isPassword');
   }
 
+  getUserIdFromToken(): string | null {
+    const token = this.getToken();
+    if (!token) return null;
+
+    try {
+      const part = token.split('.')[1];
+      if (!part) return null;
+      const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+      const sub = JSON.parse(json)?.sub;
+      return sub !== undefined && sub !== null ? String(sub) : null;
+    } catch {
+      return null;
+    }
+  }
+
   getToken(): string | null {
     if (!this.isBrowser) return null;
 

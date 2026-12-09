@@ -158,7 +158,7 @@ export class MotorInsuranceService {
   fetchMotorData(): Observable<MotorDataResponse> {
     // Add the type parameter as a query parameter
     const params = { type: 'motor' };
-    
+
     return this._http.get<MotorDataResponse>(
       `${this.baseUrl}app-policies/policies-content/2`,
       { params }  // Angular will automatically convert this to ?type=motor
@@ -172,7 +172,7 @@ export class MotorInsuranceService {
   // API call to submit motor policy
   submitMotorPolicy(policyData: MotorPolicyData): Observable<any> {
     // const formData = new FormData();
-    
+
     // // Required fields
     // formData.append('category_id', policyData.category_id.toString());
     // formData.append('user_id', policyData.user_id.toString());
@@ -181,7 +181,7 @@ export class MotorInsuranceService {
     // formData.append('email', policyData.email);
     // formData.append('phone', policyData.phone);
     // formData.append('active_status', policyData.active_status);
-    
+
     // // Optional fields
     // if (policyData.car_type_id) {
     //   formData.append('car_type_id', policyData.car_type_id.toString());
@@ -215,7 +215,7 @@ export class MotorInsuranceService {
     if (!formData.has('category_id')) {
       formData.append('category_id', '2');
     }
-    
+
     return this._http.post(`${this.baseUrl}app-leads/motor-lead`, formData);
   }
 
@@ -229,7 +229,7 @@ export class MotorInsuranceService {
     return this._http.post(`${this.baseUrl}app-leads/motor-update/${leadId}`, formData);
   }
 
-  createMotorClaim(formData: FormData): Observable<any>{
-    return this._http.post(`${this.baseUrl}app-claims/claim-motor-store`,formData)
+  createMotorClaim(formData: FormData): Observable<any> {
+    return this._http.post(`${this.baseUrl}app-claims/claim-motor-store`, formData)
   }
 }

@@ -39,9 +39,9 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Observable, of, Subscription } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { JopCategory, JopInsurance } from '../res/JobInsurancePolicy';
-import { formDataToObject } from '@core/utils/form-utils';
+import { PolicyUserDataService } from '@core/services/policies/policy-user-data.service';
 
 @Component({
   selector: 'app-job-individual-form',
@@ -69,6 +69,7 @@ export class JobIndividualFormComponent {
   private meta = inject(Meta);
   private title = inject(Title);
   private destroyRef = inject(DestroyRef);
+  private policyUserDataService = inject(PolicyUserDataService);
 
   userDataStatus: Record<string, boolean> = {
     name: false,
@@ -255,25 +256,8 @@ export class JobIndividualFormComponent {
       }
     });
   }
-fillUserData(userData: UserData | null):void {
-if(userData) {
-        const {name, email, phone} = userData as UserData;
-        this.claimForm.patchValue({name, email, phone});
-
-        const fields = ['name', 'email', 'phone'] as const;
-this.userDataStatus = {
-    name: !!userData.name,
-    email: !!userData.email,
-    phone: !!userData.phone,
-  };
-        fields.forEach(filed=>{
-          const control = this.claimForm.get(filed);
-          
-          if (this.userDataStatus[filed] && control) {
-      control.disable();
-    } 
-        })
-      }
+fillUserData(userData: UserData | null): void {
+  this.userDataStatus = this.policyUserDataService.fillUserData(this.claimForm, userData);
 }
   ngOnInit(): void {
     if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
@@ -611,7 +595,10 @@ this.userDataStatus = {
           }),
           tap((response: any) => {
             console.log('User registered successfully:', response);
-            this.authStorage.saveUserData(response.user);
+            if (response?.user) {
+              this.authStorage.saveUserData(response.user);
+              this.fillUserData(response.user);
+            }
           })
         )
         .subscribe({
@@ -626,122 +613,85 @@ this.userDataStatus = {
       this.proceedWithNextStep();
     }
   }
-updateUserData(): void {
-  if (
-  Object.values(this.userDataStatus).some(status => status === false) &&
-  this.authService.isAuthenticated()
-) {
-  const updateFormData = new FormData();
-    updateFormData.append('user_id', String(this.authService?.getUserId()));
-    (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
-      .forEach(key => {
-        if (!this.userDataStatus[key]) {
-          const value = this.claimForm.get(key)?.value;
-          if (value) {
-            updateFormData.append(key, value);
-          }
-        }
-      });
-    this.authService.updateUserData(updateFormData).subscribe({
-      next: res => {
-        const userData = this.authService.getUserData();
-        const dataNeedUpdate = formDataToObject(updateFormData);
-        console.log("updated user data", dataNeedUpdate);
-        
-        if (userData) {
-          const updatedUserData = { ...userData, ...dataNeedUpdate };
-          this.authStorage.saveUserData(updatedUserData);
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        console.log('error while updating user data after lead creation', err);
-      },
-    });
-}
+updateUserData(): Observable<boolean> {
+  return this.policyUserDataService.syncUserDataBeforeLead(
+    this.claimForm,
+    this.userDataStatus,
+    (updatedStatus) => {
+      this.userDataStatus = updatedStatus;
+    }
+  );
 }
   private proceedWithNextStep() {
     const formData = this.createFormData();
-    if (this.step() === 0) {
+    if (this.step() === 0 || !this.leadId()) {
       console.log(formData, 'formDatabefore');
-      this.jopPolicyService
-        .createLead(formData)
-        .pipe(
-          tap((response: any) => {
-            this.leadId.set(response.data.id);
-            this.step.update(v => v + 1);
-            this.progress.set((this.step() + 1) * 16.67);
-            if (this.step() === 4) {
-              this.showPlans.set(false);
-              this.alertService.showGeneral({
-                messages: [
-                  this.translate.instant(
-                    'pages.building_policy.alerts.building_request'
-                  ),
-                  this.translate.instant(
-                    'pages.building_policy.alerts.building_request_contact'
-                  ),
-                  this.translate.instant(
-                    'pages.building_policy.alerts.building_request_thanks'
-                  ),
-                ],
-                imagePath: 'assets/common/loading.gif',
-                secondaryImagePath: 'assets/common/otp.gif',
-              });
-            }
-          }),
-          catchError((err) => {
-            console.error('Error creating lead:', err);
-            this.alertService.showNotification({
-              translationKeys: {
-                message: 'pages.building_policy.errors.lead_creation_failed',
-              },
-            });
+      this.updateUserData().pipe(
+        switchMap((canProceed) => {
+          if (!canProceed) {
             return of(null);
-          })
-        )
-        .subscribe({complete:()=>{
-          this.isLoading.set(false);
-          setTimeout(()=>{
-            this.alertService.hide();
-          },1000)
-        }});
-        this.updateUserData();
+          }
+          return this.jopPolicyService
+            .createLead(formData)
+            .pipe(
+              tap((response: any) => {
+                this.leadId.set(response.data.id);
+                this.step.update(v => v + 1);
+                this.progress.set((this.step() + 1) * 16.67);
+                if (this.step() === 4) {
+                  this.showPlans.set(false);
+                  this.alertService.showGeneral({
+                    messages: [
+                      this.translate.instant(
+                        'pages.building_policy.alerts.building_request'
+                      ),
+                      this.translate.instant(
+                        'pages.building_policy.alerts.building_request_contact'
+                      ),
+                      this.translate.instant(
+                        'pages.building_policy.alerts.building_request_thanks'
+                      ),
+                    ],
+                    imagePath: 'assets/common/loading.gif',
+                    secondaryImagePath: 'assets/common/otp.gif',
+                  });
+                  setTimeout(() => {
+                    this.alertService.hide();
+                  }, 1000);
+                }
+              }),
+              catchError((err) => {
+                console.error('Error creating lead:', err);
+                this.alertService.showNotification({
+                  translationKeys: {
+                    message: 'pages.building_policy.errors.lead_creation_failed',
+                  },
+                });
+                return of(null);
+              })
+            );
+        }),
+        finalize(() => this.isLoading.set(false))
+      ).subscribe();
     } else {
-      this.jopPolicyService
-        .updateLead( this.leadId()!,formData)
-        .pipe(
-          tap(() => {
-            this.step.update(v => v + 1);
-            this.progress.set((this.step() + 1) * 16.67);
-            if (this.step() === 4) {
-              this.showPlans.set(false);
-              this.alertService.showGeneral({
-                messages: [
-                  this.translate.instant(
-                    'pages.building_policy.alerts.building_request'
-                  ),
-                ],
-                imagePath: 'assets/common/loading.gif',
-                secondaryImagePath: 'assets/common/otp.gif',
-              });
-            }
-          }),
-          catchError((err) => {
-            console.error('Error updating lead:', err);
-            this.alertService.showNotification({
-              translationKeys: {
-                message: 'pages.building_policy.errors.lead_update_failed',
-              },
-            });
-            return of(null);
-          })
-        )
-        .subscribe({complete:()=>{
-          this.isLoading.set(false);
-          setTimeout(()=>{
-            this.alertService.hide(); 
-          },1000)
-        }});
+      this.step.update(v => v + 1);
+      this.progress.set((this.step() + 1) * 16.67);
+      if (this.step() === 4) {
+        this.showPlans.set(false);
+        this.alertService.showGeneral({
+          messages: [
+            this.translate.instant(
+              'pages.building_policy.alerts.building_request'
+            ),
+          ],
+          imagePath: 'assets/common/loading.gif',
+          secondaryImagePath: 'assets/common/otp.gif',
+        });
+        setTimeout(() => {
+          this.alertService.hide();
+        }, 1000);
+      }
+      this.isLoading.set(false);
     }
   }
 

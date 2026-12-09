@@ -22,7 +22,7 @@ export const API_CONFIG = {
   },
 
   AUTH: {
-    UPDATE_USER_DATA: 'auth/update-data',
+    UPDATE_USER_DATA: 'app-profile/updateprofile',
     REGISTER: 'auth/signup',
     LOGIN: 'auth/signin',
     SET_PASS: "auth/create-password",
