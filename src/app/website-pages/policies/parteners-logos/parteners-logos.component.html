@@ -8,7 +8,7 @@
   >
     <div class="cursor-grab flex justify-center items-center min-h-[130px]">
       <owl-carousel-o
-        [options]="customOptions"
+        [options]="customOptions()"
         #owlCarousel
         class="w-full h-full"
       >
@@ -33,7 +33,7 @@
               <div
                 class="w-[185px] h-[50px] flex items-center justify-center bg-transparent relative"
                 [class.opacity-0]="shouldShowLoading(partner.id)"
-                [class.opacity-100]="isImageLoaded[partner.id]"
+                [class.opacity-100]="isImageLoaded()[partner.id]"
               >
                 <img
                   class="max-w-[185px] max-h-[50px] w-auto h-auto object-contain transition-opacity duration-300"

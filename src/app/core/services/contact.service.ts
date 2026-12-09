@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, BehaviorSubject, of, tap, shareReplay } from 'rxjs';
+import { Observable, of, tap, shareReplay } from 'rxjs';
 import { API_CONFIG } from '@core/conf/api.config';
 
 export interface ContactFormErrors {
@@ -39,12 +39,6 @@ export class ContactService {
   // Cache timestamps
   private cacheTimestamp = signal<number>(0);
   
-  // BehaviorSubject for backward compatibility
-  private contactFormSubject = new BehaviorSubject<ContactFormResponse | null>(null);
-  
-  // Public observable
-  contactForm$ = this.contactFormSubject.asObservable();
-  
   // Signal getter
   get contactForm() {
     return this.contactFormCache;
@@ -64,7 +58,6 @@ export class ContactService {
     // Check if cache is valid
     if (this.isCacheValid() && this.contactFormCache()) {
       const cachedData = this.contactFormCache()!;
-      this.contactFormSubject.next(cachedData);
       return of(cachedData);
     }
 
@@ -75,7 +68,6 @@ export class ContactService {
       tap(data => {
         this.contactFormCache.set(data);
         this.updateCacheTimestamp();
-        this.contactFormSubject.next(data);
       }),
       shareReplay(1)
     );
@@ -86,7 +78,6 @@ export class ContactService {
   // Invalidate cache
   invalidateCache(): void {
     this.contactFormCache.set(null);
-    this.contactFormSubject.next(null);
     this.cacheTimestamp.set(0);
   }
 
@@ -98,7 +89,6 @@ export class ContactService {
   // Clear cache
   clearCache(): void {
     this.contactFormCache.set(null);
-    this.contactFormSubject.next(null);
     this.cacheTimestamp.set(0);
   }
 

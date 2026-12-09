@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -15,6 +15,7 @@ import { AlertService } from '@core/shared/alert/alert.service';
   imports: [CommonModule, TranslatePipe, ReactiveFormsModule, RouterLink, AsyncPipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('imageAnimation', [
       transition(':enter', [
@@ -61,7 +62,7 @@ export class ProfileComponent implements OnInit {
   private _translateService = inject(TranslateService);
   currentLang$ = this._languageService.currentLanguage$;
   profileForm!: FormGroup;
-  userData: UserProfileData | null = null;
+  userData = signal<UserProfileData | null>(null);
   isLoading = signal(true);
   isSaving = signal(false);
   isDeactivating = signal(false);
@@ -89,12 +90,11 @@ export class ProfileComponent implements OnInit {
     this.errorMessage.set(null);
     this._profileService.getUserData().subscribe({
       next: (response) => {
-        this.userData = response.user;
+        this.userData.set(response.user);
         this.profileForm.patchValue({
-          name: this.userData.name,
-          email: this.userData.email,
-          phone: this.userData.phone,
-          // gender: this.userData.gender,
+          name: response.user.name,
+          email: response.user.email,
+          phone: response.user.phone,
         });
         this.isLoading.set(false);
       },

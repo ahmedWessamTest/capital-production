@@ -45,7 +45,6 @@ export class NotificationsComponent implements OnInit,OnDestroy{
       claimNotify: []
   }) ;
   isLoading = signal<boolean>(true);
-  lang = signal<string>('en') ;
   currentTabNotification = computed<GeneralNotify[] | PolicyNotify[] | ClaimNotify[]>(()=>{
   switch(this.activeTab()) {
     case 'policies': return this.allNotifications().policyNotify;
@@ -59,6 +58,7 @@ export class NotificationsComponent implements OnInit,OnDestroy{
   private router = inject(Router);
   private _languageService = inject(LanguageService);
   public translate = inject(TranslateService);
+  lang = this._languageService.currentLanguage;
   currentLang$ = this._languageService.currentLanguage$;
   ngOnInit() {
     if (isPlatformBrowser(this.platformId)) {
@@ -68,9 +68,6 @@ export class NotificationsComponent implements OnInit,OnDestroy{
       }
       this.fetchNotifications();
     }
-    this._languageService.currentLanguage$.pipe(takeUntil(this.destroy$)).subscribe((lang:string) => {
-      this.lang.set(lang) ;
-    });
   }
 
   fetchNotifications() {

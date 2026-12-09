@@ -1,14 +1,16 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
-  Input,
-  OnDestroy,
-  OnInit,
-  ViewChild,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
   signal,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { API_CONFIG } from '@core/conf/api.config';
 import { UpdatedGenericDataService } from '@core/services/updated-general.service';
 import {
@@ -16,26 +18,26 @@ import {
   CarouselModule,
   OwlOptions,
 } from 'ngx-owl-carousel-o';
-import { Subscription } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-partners-logos',
-
   imports: [CarouselModule, CommonModule],
   templateUrl: './parteners-logos.component.html',
   styleUrls: ['./parteners-logos.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PartnersLogosComponent implements OnInit, OnDestroy {
-  @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
-  @Input() policyType: 'medical' | 'motor' | 'property' | 'job' | null = null;
+export class PartnersLogosComponent {
+  private languageService = inject(LanguageService);
+  private dataService = inject(UpdatedGenericDataService);
+  private destroyRef = inject(DestroyRef);
 
-  isRtl = false;
-  private languageSubscription!: Subscription;
-  private dataSubscription!: Subscription;
+  readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
+  readonly policyType = input<'medical' | 'motor' | 'property' | 'job' | null>(null);
 
-  partners = signal<
+  readonly isRtl = this.languageService.isRtl;
+
+  readonly partners = signal<
     {
       en_name: string;
       ar_name: string;
@@ -46,12 +48,12 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
     }[]
   >([]);
 
-  isImageLoaded: Record<number, boolean> = {};
-  isLoading = true;
+  readonly isImageLoaded = signal<Record<number, boolean>>({});
+  readonly isLoading = signal(true);
 
   readonly IMAGE_BASE_URL = API_CONFIG.BASE_URL_IMAGE;
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -65,7 +67,7 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
     navText: ['', ''],
     center: false,
     nav: false,
-    rtl: this.isRtl,
+    rtl: false,
     skip_validateItems: true,
     autoplayTimeout: 3000,
     autoplaySpeed: 700,
@@ -77,35 +79,22 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
     },
   };
 
-  constructor(
-    private languageService: LanguageService,
-    private cdr: ChangeDetectorRef,
-    private dataService: UpdatedGenericDataService
-  ) { }
+  readonly customOptions = computed<OwlOptions>(() => ({
+    ...this.baseOptions,
+    rtl: this.isRtl(),
+  }));
 
-  ngOnInit(): void {
-    // اللغة
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(
-      (lang) => {
-        this.isRtl = lang === 'ar';
-        this.customOptions = { ...this.customOptions, rtl: this.isRtl };
-        this.cdr.markForCheck();
+  constructor() {
+    effect(() => {
+      const type = this.policyType();
+      if (type) {
+        this.loadPartnersData(type);
       }
-    );
-
-    // تحميل الداتا
-    if (this.policyType) {
-      this.loadPartnersData(this.policyType);
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.languageSubscription?.unsubscribe();
-    this.dataSubscription?.unsubscribe();
+    });
   }
 
   private loadPartnersData(policyType: 'medical' | 'motor' | 'property' | 'job'): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     const categoryIdMap: Record<string, number> = {
       medical: 1,
       motor: 2,
@@ -116,8 +105,9 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
     const categoryId = categoryIdMap[policyType];
     if (!categoryId) return;
 
-    this.dataSubscription = this.dataService
+    this.dataService
       .getSingleCategory(categoryId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           const mapped = (res.category.partners ?? []).map((partner: any) => ({
@@ -130,22 +120,19 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
           }));
 
           this.partners.set(mapped);
-          this.isImageLoaded = {};
-          this.isLoading = false;
-          this.cdr.markForCheck();
+          this.isImageLoaded.set({});
+          this.isLoading.set(false);
         },
         error: (err) => {
           console.error('Error fetching partners:', err);
           this.partners.set([]);
-          this.isLoading = false;
-          this.cdr.markForCheck();
+          this.isLoading.set(false);
         },
       });
   }
 
   onImageLoad(partnerId: number): void {
-    this.isImageLoaded[partnerId] = true;
-    this.cdr.markForCheck();
+    this.isImageLoaded.update((loaded) => ({ ...loaded, [partnerId]: true }));
   }
 
   onImageError(partnerId: number): void {
@@ -159,13 +146,12 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
         )
       );
     } else {
-      this.isImageLoaded[partnerId] = true;
-      this.cdr.markForCheck();
+      this.isImageLoaded.update((loaded) => ({ ...loaded, [partnerId]: true }));
     }
     console.warn(`Failed to load image for partner ${partnerId}`);
   }
 
   shouldShowLoading(partnerId: number): boolean {
-    return !this.isImageLoaded[partnerId];
+    return !this.isImageLoaded()[partnerId];
   }
 }

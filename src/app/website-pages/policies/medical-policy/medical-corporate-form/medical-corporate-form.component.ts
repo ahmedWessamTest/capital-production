@@ -1,9 +1,10 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ViewChild, ElementRef, QueryList, ViewChildren, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, PLATFORM_ID, signal, viewChild, viewChildren } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GovernorateOption, PolicyDropDownComponent } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AuthStorageService, UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
@@ -28,27 +29,42 @@ import { formDataToObject } from '@core/utils/form-utils';
     PolicyDropDownComponent
   ],
   templateUrl: './medical-corporate-form.component.html',
-  styleUrl: './medical-corporate-form.component.css'
+  styleUrl: './medical-corporate-form.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MedicalCorporateFormComponent {
-  userDataStatus:Record<string, boolean> = {
-name: false,
-email: false,
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private authStorage = inject(AuthStorageService);
+  private medicalInsuranceService = inject(MedicalInsuranceService);
+  public translate = inject(TranslateService);
+  public languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private router = inject(Router);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+  private platformId = inject(PLATFORM_ID);
+
+  readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
+  readonly planCards = viewChildren<ElementRef>('planCard');
+
+  userDataStatus: Record<string, boolean> = {
+    name: false,
+    email: false,
     phone: false,
   };
   claimForm: FormGroup;
-  showForm = false;
-  step = 0;
-  progress = 20;
-  selectedPlan: MedicalInsurance | null = null;
-  leadId: number | null = null;
-  isLoading = false; // Updated to false initially
-  isNeedCallLoading = false;
-  showPlans = false;
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  private platformId = inject(PLATFORM_ID);
-  plans: MedicalInsurance[] = [];
+  readonly showForm = signal(false);
+  readonly step = signal(0);
+  readonly progress = signal(20);
+  readonly selectedPlan = signal<MedicalInsurance | null>(null);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly isNeedCallLoading = signal(false);
+  readonly showPlans = signal(false);
+  readonly plans = signal<MedicalInsurance[]>([]);
+  readonly currentLanguage = this.languageService.currentLanguage;
   avgAgeOptions: GovernorateOption[] = [
     {
       id: 1,
@@ -87,7 +103,7 @@ email: false,
       en_name: '50+',
     },
   ];
-  category: MedicalCategory | null = null;
+  readonly category = signal<MedicalCategory | null>(null);
 
   steps = [
     { en_title: 'Personal Information', ar_title: 'المعلومات الشخصية', formFields: ['name', 'phone', 'email'] },
@@ -115,7 +131,7 @@ email: false,
     { en_title: 'Payment', ar_title: 'الدفع', formFields: ['paymentType', 'paymentMethod'] }
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -134,22 +150,20 @@ email: false,
       600: { items: 2, nav: false },
       1000: { items: 3, nav: false }
     }
-  }
+  };
+
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next'],
+    };
+  });
+
   today: string;
-  currentLanguage: string = 'en';
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private authStorage: AuthStorageService,
-    private medicalInsuranceService: MedicalInsuranceService,
-    public translate: TranslateService,
-    public languageService: LanguageService,
-    private alertService: AlertService,
-    private router: Router,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title
-  ) {
+
+  constructor() {
     this.claimForm = this.fb.group({
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125]\d{8}$/)]],
@@ -165,17 +179,10 @@ email: false,
     });
     this.today = new Date().toISOString().split('T')[0];
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.cdr.markForCheck()
-      this.updateCarouselDirection(lang);
-
-      this.currentLanguage = lang;
-
-    });
-
-    this.alertSubscription = this.alertService.showAlert$.subscribe(show => {
-      if (!show && this.step === 5) {
-        this.showPlans = true;
+    effect(() => {
+      const show = this.alertService.showAlert();
+      if (!show && this.step() === 5) {
+        this.showPlans.set(true);
       }
     });
   }
@@ -210,7 +217,7 @@ this.userDataStatus = {
       if (value && Number(value) > 0) {
         this.fetchPlans(value);
       } else {
-        this.plans = [];
+        this.plans.set([]);
       }
     });
   }
@@ -219,91 +226,65 @@ this.userDataStatus = {
 
     this.medicalInsuranceService.fetchMedicalData(value).pipe(
       tap(data => {
-        this.category = data.category;
-        this.plans = this.medicalInsuranceService.getActiveInsurances();
-        this.cdr.markForCheck()
+        this.category.set(data.category);
+        this.plans.set(this.medicalInsuranceService.getActiveInsurances());
 
         const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
         const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
-        this.cdr.markForCheck();
       }),
       catchError(err => {
         console.error('Error fetching medical data:', err);
         this.alertService.showNotification({
           translationKeys: { message: 'pages.medical_policy.errors.data_fetch_failed' }
         });
-        this.cdr.markForCheck();
         return of(null);
       })
     ).subscribe();
   }
   onImageLoad(): void {
-    this.cdr.markForCheck();
   }
 
   onImageError(): void {
     this.alertService.showNotification({
       translationKeys: { message: 'pages.medical_policy.errors.image_load_failed' }
     });
-    this.cdr.markForCheck();
-  }
-
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
-      };
-    }
   }
 
   onPlanSelected(plan: MedicalInsurance) {
-    this.selectedPlan = plan;
-    this.step++;
-    this.progress = 100;
+    this.selectedPlan.set(plan);
+    this.step.update(v => v + 1);
+    this.progress.set(100);
   }
 
   private createFormData(): FormData {
     const formData = new FormData();
     const fields = [
-      { key: 'name', value: this.claimForm.get('name')?.value, include: this.step >= 0 },
-      { key: 'phone', value: this.claimForm.get('phone')?.value, include: this.step >= 0 },
-      { key: 'email', value: this.claimForm.get('email')?.value, include: this.step >= 0 },
+      { key: 'name', value: this.claimForm.get('name')?.value, include: this.step() >= 0 },
+      { key: 'phone', value: this.claimForm.get('phone')?.value, include: this.step() >= 0 },
+      { key: 'email', value: this.claimForm.get('email')?.value, include: this.step() >= 0 },
       {
         key: 'company_name',
         value: this.claimForm.get('company_name')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_address',
         value: this.claimForm.get('company_address')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_employee_number',
         value: this.claimForm.get('company_employee_number')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_employee_avg',
         value: this.claimForm.get('company_employee_avg')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
-      { key: 'need_call', value: this.claimForm.get('needCall')?.value || 'No', include: this.step >= 1 }
+      { key: 'need_call', value: this.claimForm.get('needCall')?.value || 'No', include: this.step() >= 1 }
     ];
 
     fields.forEach(field => {
@@ -317,12 +298,12 @@ this.userDataStatus = {
   }
 
   needCall() {
-    this.isNeedCallLoading = true;
+    this.isNeedCallLoading.set(true);
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
     const lang = this.translate.currentLang() || 'en';
-    if (this.leadId) {
-      this.medicalInsuranceService.updateMedicalLead(this.leadId, formData).pipe(
+    if (this.leadId()!) {
+      this.medicalInsuranceService.updateMedicalLead(this.leadId()!, formData).pipe(
         tap(() => {
           let messages = [
             this.translate.instant('pages.medical_policy.alerts.call_request_success'),
@@ -341,12 +322,12 @@ this.userDataStatus = {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     } else {
       this.medicalInsuranceService.createMedicalLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
+          this.leadId.set(response.data.id);
           let buttonLabel = this.translate.instant('pages.medical_policy.alerts.back_button');
           this.alertService.showCallRequest({
             messages: [
@@ -365,13 +346,13 @@ this.userDataStatus = {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     }
   }
 
   nextStep() {
-    const currentStepFields = this.steps[this.step].formFields;
+    const currentStepFields = this.steps[this.step()].formFields;
     currentStepFields.forEach(field => {
       const control = this.claimForm.get(field);
       if (control && !control.disabled) {
@@ -388,10 +369,10 @@ this.userDataStatus = {
       return;
     }
 
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
-    if (this.step === 0 && !this.authService.isAuthenticated()) {
+    if (this.step() === 0 && !this.authService.isAuthenticated()) {
       const formData = this.claimForm.value;
       const registerData = {
         name: formData.name,
@@ -402,7 +383,7 @@ this.userDataStatus = {
       this.authService.register(registerData).pipe(
         catchError((error: HttpErrorResponse) => {
           console.error('Registration error:', error);
-          this.isLoading = false;
+          this.isLoading.set(false);
           let errorMessage = this.translate.instant('pages.home_form.errors.registration_failed');
 
           if ((error.status === 422 || error.status === 400) && error.error?.errors) {
@@ -431,7 +412,7 @@ this.userDataStatus = {
           this.proceedWithNextStep();
         },
         error: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
         }
       });
     } else {
@@ -473,14 +454,14 @@ this.userDataStatus = {
 }
   private proceedWithNextStep() {
     const formData = this.createFormData();
-    if (this.step === 0 || !this.leadId) {
+    if (this.step() === 0 || !this.leadId()) {
       this.medicalInsuranceService.createMedicalLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
-          this.step++;
-          this.progress = (this.step + 1) * 20;
-          if (this.step === 5) {
-            this.showPlans = false;
+          this.leadId.set(response.data.id);
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 20);
+          if (this.step() === 5) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [
                 this.translate.instant('pages.medical_policy.alerts.building_request'),
@@ -501,7 +482,7 @@ this.userDataStatus = {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide();
           }, 2000)
@@ -509,12 +490,12 @@ this.userDataStatus = {
       });
       this.updateUserData();
     } else {
-      this.medicalInsuranceService.updateMedicalLead(this.leadId, formData).pipe(
+      this.medicalInsuranceService.updateMedicalLead(this.leadId()!, formData).pipe(
         tap(() => {
-          this.step++;
-          this.progress = (this.step + 1) * 20;
-          if (this.step === 5) {
-            this.showPlans = false;
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 20);
+          if (this.step() === 5) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [this.translate.instant('pages.medical_policy.alerts.building_request')],
               imagePath: 'assets/common/loading.gif',
@@ -531,7 +512,7 @@ this.userDataStatus = {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide();
           }, 2000)
@@ -546,9 +527,9 @@ this.userDataStatus = {
 
   private proceedWithPayment() {
     const policyData: MedicalPolicyCorporateData = {
-      category_id: String(this.category!.id),
+      category_id: String(this.category()!.id),
       user_id: this.authService.getUserId() || '0',
-      medical_insurance_id: String(this.selectedPlan!.id),
+      medical_insurance_id: String(this.selectedPlan()!.id),
       name: this.claimForm.get('name')?.value,
       email: this.claimForm.get('email')?.value,
       phone: this.claimForm.get('phone')?.value,
@@ -575,12 +556,12 @@ this.userDataStatus = {
           redirectRoute: `/${lang}/home`
         });
         this.claimForm.reset();
-        this.step = 0;
-        this.plans = [];
-        this.category = null;
-        this.progress = 20;
-        this.selectedPlan = null;
-        this.leadId = null;
+        this.step.set(0);
+        this.plans.set([]);
+        this.category.set(null);
+        this.progress.set(20);
+        this.selectedPlan.set(null);
+        this.leadId.set(null);
         this.router.navigate(['/', lang, 'home']);
       }),
       catchError(err => {
@@ -590,7 +571,7 @@ this.userDataStatus = {
         });
         return of(null);
       }),
-      tap(() => this.isLoading = false)
+      tap(() => this.isLoading.set(false))
     ).subscribe();
   }
 
@@ -618,17 +599,13 @@ this.userDataStatus = {
     }
   }
 
-  @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
-
   prev(): void {
-    this.owlCarousel.prev();
+    this.owlCarousel()?.prev();
   }
 
   next(): void {
-    this.owlCarousel.next();
+    this.owlCarousel()?.next();
   }
-
-  @ViewChildren('planCard') planCards!: QueryList<ElementRef>;
 
   ngAfterViewInit() {
     setTimeout(() => {

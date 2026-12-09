@@ -1,10 +1,11 @@
 
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { of, Subscription } from 'rxjs';
+import { of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -22,7 +23,6 @@ import { BuildingCorporateFormComponent } from "./building-corporate-form/buildi
 
 @Component({
   selector: 'app-building-policy',
-
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -35,26 +35,35 @@ import { BuildingCorporateFormComponent } from "./building-corporate-form/buildi
     BuildingCorporateFormComponent
   ],
   templateUrl: './building-policy.component.html',
-  styleUrls: ['./building-policy.component.css']
+  styleUrls: ['./building-policy.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BuildingPolicyComponent implements OnInit, OnDestroy {
-  showForm = false;
-  leadId: number | null = null;
-  isLoading = false;
-  isContentLoading = true;
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  counters: Counter[] = [];
+export class BuildingPolicyComponent implements OnInit {
+  private buildingInsuranceService = inject(BuildingInsuranceService);
+  public translate = inject(TranslateService);
+  private languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private genericDataService = inject(UpdatedGenericDataService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
   platformId = inject(PLATFORM_ID);
-  isTextContentLoading = true;
-  isImageLoading = false;
-  imageLoaded = false;
 
-  countries: GovernorateOption[] = [];
-  category: BuildingCategory | null = null;
-  userSelectedLead: 'corporate' | 'individual' = 'individual';
-  leadType: 'corporate' | 'individual' | null = null;
-  showSelectLead: boolean = false
+  readonly showForm = signal(false);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly isContentLoading = signal(true);
+  readonly counters = signal<Counter[]>([]);
+  readonly isTextContentLoading = signal(true);
+  readonly isImageLoading = signal(false);
+  readonly imageLoaded = signal(false);
+
+  readonly countries = signal<GovernorateOption[]>([]);
+  readonly category = signal<BuildingCategory | null>(null);
+  readonly userSelectedLead = signal<'corporate' | 'individual'>('individual');
+  readonly leadType = signal<'corporate' | 'individual' | null>(null);
+  readonly showSelectLead = signal(false);
+  readonly currentLanguage = this.languageService.currentLanguage;
 
   leadTypeConfig: LeadTypeConfig = {
     title: 'pages.professional_indemnity.form.lead_type.can_i_know',
@@ -82,7 +91,7 @@ export class BuildingPolicyComponent implements OnInit, OnDestroy {
     { en_title: 'Payment', ar_title: 'الدفع', formFields: ['paymentType', 'paymentMethod'] }
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -104,107 +113,67 @@ export class BuildingPolicyComponent implements OnInit, OnDestroy {
     rtl: false
   };
 
-  constructor(
-    private buildingInsuranceService: BuildingInsuranceService,
-    public translate: TranslateService,
-    private languageService: LanguageService,
-    private alertService: AlertService,
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef
-    , private meta: Meta,
-    private title: Title,
-  ) {
-
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.cdr.markForCheck()
-      this.updateCarouselDirection(lang);
-      this.currentLanguage = lang;
-    });
-
-    this.genericDataService.getCounters().subscribe(data => {
-      console.log(data)
-      this.counters = data.filter(counter => counter.id === 5);
-      this.cdr.markForCheck()
-    });
-
-  }
-  currentLanguage: string = 'en';
-
-
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
+    };
+  });
 
   ngOnInit(): void {
-    this.isTextContentLoading = true;
-    this.isImageLoading = false; // Initialize to false to trigger image load immediately
-    this.imageLoaded = false;
+    this.isTextContentLoading.set(true);
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
+
     this.buildingInsuranceService.fetchBuildingData().pipe(
+      takeUntilDestroyed(this.destroyRef),
       tap(data => {
-        this.category = data.category;
+        this.category.set(data.category);
 
         const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
         const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
-        this.cdr.markForCheck();
-        this.countries = data.countries.map(country => ({
+
+        this.countries.set(data.countries.map(country => ({
           id: country.id,
           name: country.en_title,
           code: country.en_title,
           en_name: country.en_title,
           ar_name: country.ar_title
-        }));
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        })));
+        this.isTextContentLoading.set(false);
       }),
       catchError(err => {
         console.error('Error fetching building data:', err);
         this.alertService.showNotification({
           translationKeys: { message: 'pages.building_policy.errors.data_fetch_failed' }
         });
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        this.isTextContentLoading.set(false);
         return of(null);
       })
     ).subscribe();
 
-    this.genericDataService.getCounters().subscribe(data => {
-      this.counters = data.filter(counter => counter.id === 5);
-      this.cdr.markForCheck();
-    });
+    this.genericDataService.getCounters()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(data => {
+        this.counters.set(data.filter(counter => counter.id === 5));
+      });
   }
 
   onImageLoad(): void {
-    this.imageLoaded = true;
-    this.isImageLoading = false;
-    this.cdr.markForCheck();
+    this.imageLoaded.set(true);
+    this.isImageLoading.set(false);
   }
 
   onImageError(): void {
-    this.isImageLoading = false;
-    this.imageLoaded = false;
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
     this.alertService.showNotification({
       translationKeys: { message: 'pages.building_policy.errors.image_load_failed' }
     });
-    this.cdr.markForCheck();
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
-      };
-    }
   }
 
   scrollToForm(): void {
@@ -222,13 +191,12 @@ export class BuildingPolicyComponent implements OnInit, OnDestroy {
     history.back();
   }
 
-
-
   onLeadTypeSelected(value: any): void {
-    this.userSelectedLead = value;
+    this.userSelectedLead.set(value);
   }
+
   selectFrom() {
-    this.leadType = this.userSelectedLead;
-    this.showSelectLead = false;
+    this.leadType.set(this.userSelectedLead());
+    this.showSelectLead.set(false);
   }
 }

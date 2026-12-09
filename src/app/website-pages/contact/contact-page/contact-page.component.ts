@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Subscription, combineLatest } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ContactDataResponse, UpdatedGenericDataService } from '@core/services/updated-general.service';
+import { UpdatedGenericDataService } from '@core/services/updated-general.service';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { ContactFormErrors, ContactService } from '@core/services/contact.service';
 import { Router } from '@angular/router';
@@ -18,6 +18,7 @@ import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
   imports: [CommonModule, ReactiveFormsModule, TranslatePipe, PhoneFormatPipe],
   templateUrl: './contact-page.component.html',
   styleUrl: './contact-page.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('skeletonAnimation', [
       transition(':enter', [
@@ -49,45 +50,42 @@ import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
   ],
 })
 export class ContactPageComponent implements OnInit {
+  private genericDataService = inject(UpdatedGenericDataService);
+  private contactService = inject(ContactService);
+  public translate = inject(TranslateService);
+  private alertService = inject(AlertService);
+  private router = inject(Router);
+  private languageService = inject(LanguageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+
   contactForm!: FormGroup;
-  contactData: ContactDataResponse | null = null;
+  readonly contactData = this.genericDataService.contactData;
+  readonly lang = this.languageService.currentLanguage;
   isLoading = signal(true);
   isMapLoading = signal(true);
   isImageLoading = signal(true);
   formErrors = signal<ContactFormErrors | null>(null);
   formSuccess = signal<string | null>(null);
   isSubmitting = signal(false);
-  private contactDataSubscription!: Subscription;
-  private cdr = inject(ChangeDetectorRef);
-  lang: string = 'en';
 
-  constructor(
-    private genericDataService: UpdatedGenericDataService,
-    private contactService: ContactService,
-    public translate: TranslateService,
-    private alertService: AlertService,
-    private router: Router,
-    private languageService: LanguageService,
-    private meta: Meta,
-    private title: Title
-  ) { }
+  constructor() {
+    effect(() => {
+      const data = this.contactData();
+      const lang = this.lang();
+      if (data && this.router.url.includes('/contact')) {
+        const metaTitle = lang === 'ar' ? data.contact.ar_meta_title : data.contact.en_meta_title;
+        const metaDescription = lang === 'ar' ? data.contact.ar_meta_description : data.contact.en_meta_description;
+        this.title.setTitle(metaTitle);
+        this.meta.updateTag({ name: 'description', content: metaDescription });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.initForm();
     this.fetchContactData();
-    combineLatest([this.languageService.currentLanguage$, this.genericDataService.getContactData()]).subscribe({
-      next: ([lang, data]) => {
-        this.lang = lang;
-        this.cdr.markForCheck();
-        if (data && this.router.url.includes('/contact')) {
-          const metaTitle = lang === 'ar' ? data.contact.ar_meta_title : data.contact.en_meta_title;
-          const metaDescription = lang === 'ar' ? data.contact.ar_meta_description : data.contact.en_meta_description;
-          this.title.setTitle(metaTitle);
-          this.meta.updateTag({ name: 'description', content: metaDescription });
-        }
-      },
-      error: (err) => console.error('Error in language or contact data subscription:', err),
-    });
     setTimeout(() => {
       this.isMapLoading.set(false);
     }, 2000);
@@ -98,7 +96,7 @@ export class ContactPageComponent implements OnInit {
       name: new FormControl('', [
         Validators.required,
         Validators.minLength(3),
-        Validators.pattern(/^[A-Za-z\s]+$/), // Only letters and spaces allowed
+        Validators.pattern(/^[A-Za-z\s]+$/),
       ]),
       email: new FormControl('', [Validators.required, Validators.email]),
       phone: new FormControl('', [Validators.required, Validators.pattern(/^01[0125]\d{8}$/)]),
@@ -107,16 +105,18 @@ export class ContactPageComponent implements OnInit {
   }
 
   private fetchContactData(): void {
-    this.contactDataSubscription = this.genericDataService.getContactData().subscribe({
-      next: (data) => {
-        this.contactData = data;
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        console.error('Error fetching contact data:', err);
-        this.isLoading.set(false);
-      },
-    });
+    this.genericDataService
+      .getContactData()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+        },
+        error: (err) => {
+          console.error('Error fetching contact data:', err);
+          this.isLoading.set(false);
+        },
+      });
   }
 
   preventNumbers(event: KeyboardEvent): void {
@@ -184,7 +184,7 @@ export class ContactPageComponent implements OnInit {
               this.translate.instant('pages.contact.form_thanks'),
             ],
             buttonLabel: this.translate.instant('pages.contact.back_to_home'),
-            redirectRoute: '/' + this.lang + '/home',
+            redirectRoute: '/' + this.lang() + '/home',
           });
           this.contactForm.reset();
         }
@@ -198,12 +198,6 @@ export class ContactPageComponent implements OnInit {
         this.isSubmitting.set(false);
       },
     });
-  }
-
-  ngOnDestroy(): void {
-    if (this.contactDataSubscription) {
-      this.contactDataSubscription.unsubscribe();
-    }
   }
 
   getDirection(): string {

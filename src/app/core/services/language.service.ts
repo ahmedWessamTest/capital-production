@@ -1,7 +1,7 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
-import { BehaviorSubject } from 'rxjs';
 import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Title } from '@angular/platform-browser';
@@ -15,8 +15,10 @@ export class LanguageService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly platformLocation = inject(PlatformLocation);
   private readonly document = inject(DOCUMENT);
-  private currentLanguageSubject = new BehaviorSubject<string>(this.getInitialLanguage());
-  public currentLanguage$ = this.currentLanguageSubject.asObservable();
+  private readonly _currentLanguage = signal<'ar' | 'en'>(this.getInitialLanguage());
+  readonly currentLanguage = this._currentLanguage.asReadonly();
+  readonly isRtl = computed(() => this._currentLanguage() === 'ar');
+  public currentLanguage$ = toObservable(this._currentLanguage);
 
   constructor(
     private translate: TranslateService,
@@ -85,7 +87,7 @@ export class LanguageService {
         this.spinner.show('spinner');
       }
       this.translate.use(safeLang).subscribe(() => {
-        this.currentLanguageSubject.next(safeLang);
+        this._currentLanguage.set(safeLang);
         if (isPlatformBrowser(this.platformId)) {
           localStorage.setItem('language', safeLang);
           this.spinner.hide('spinner');
@@ -93,7 +95,7 @@ export class LanguageService {
         this.setDocumentDirection(safeLang);
       });
     } else {
-      this.currentLanguageSubject.next(safeLang);
+      this._currentLanguage.set(safeLang);
       this.setDocumentDirection(safeLang);
     }
   }
@@ -109,8 +111,8 @@ export class LanguageService {
     }
   }
 
-  getCurrentLanguage(): string {
-    return this.currentLanguageSubject.value;
+  getCurrentLanguage(): 'ar' | 'en' {
+    return this._currentLanguage();
   }
 
   isRTL(): boolean {

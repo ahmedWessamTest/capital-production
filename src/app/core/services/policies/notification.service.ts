@@ -1,5 +1,5 @@
-import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { AuthService } from '@core/services/auth/auth.service';
 import { PoliciesService, UserPoliciesResponse } from '@core/services/profile/user-policies.service';
@@ -9,14 +9,14 @@ import { ClaimsService, UserClaimsResponse } from '@core/services/profile/user-c
   providedIn: 'root',
 })
 export class NotificationService {
-  private expiringPolicies = new BehaviorSubject<any[]>([]);
-  expiringPolicies$ = this.expiringPolicies.asObservable();
+  private readonly _expiringPolicies = signal<any[]>([]);
+  readonly expiringPolicies = this._expiringPolicies.asReadonly();
   private authService = inject(AuthService);
   private policiesService = inject(PoliciesService);
   private claimsService = inject(ClaimsService);
 
   setExpiringPolicies(policies: any[]) {
-    this.expiringPolicies.next(policies);
+    this._expiringPolicies.set(policies);
   }
 
   checkExpiringPoliciesOnInit(): Observable<number> {

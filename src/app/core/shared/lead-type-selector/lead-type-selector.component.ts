@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 export interface LeadTypeOption {
@@ -14,29 +14,35 @@ export interface LeadTypeConfig {
   nextButtonText?: string;
   options: LeadTypeOption[];
 }
+
 @Component({
   selector: 'app-lead-type-selector',
-  imports: [TranslatePipe,CommonModule],
+  imports: [TranslatePipe, CommonModule],
   templateUrl: './lead-type-selector.component.html',
-  styleUrl: './lead-type-selector.component.css'
+  styleUrl: './lead-type-selector.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeadTypeSelectorComponent {
-@Input() config!: LeadTypeConfig;
-  @Input() selectedValue: string | null = null;
-  @Input() disabled: boolean = false;
-  @Input() componentId: string = 'lead-type-choice';
-  @Input() radioGroupName: string = 'leadType';
+  readonly config = input.required<LeadTypeConfig>();
+  readonly selectedValue = input<string | null>(null);
+  readonly disabled = input<boolean>(false);
+  readonly componentId = input<string>('lead-type-choice');
+  readonly radioGroupName = input<string>('leadType');
 
-  @Output() selectionChange = new EventEmitter<string>();
-  @Output() nextClick = new EventEmitter<string>();
-   onSelectionChange(value: string): void {
-    this.selectedValue = value;
+  readonly selectionChange = output<string>();
+  readonly nextClick = output<string>();
+
+  readonly internalSelectedValue = linkedSignal(() => this.selectedValue());
+
+  onSelectionChange(value: string): void {
+    this.internalSelectedValue.set(value);
     this.selectionChange.emit(value);
   }
 
   onNextClick(): void {
-    if (this.selectedValue) {
-      this.nextClick.emit(this.selectedValue);
+    const val = this.internalSelectedValue();
+    if (val) {
+      this.nextClick.emit(val);
     }
   }
 

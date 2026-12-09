@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Subject, take } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 
 export enum AlertType {
   NOTIFICATION = 'NOTIFICATION',
@@ -41,19 +41,17 @@ export interface AlertConfig {
   providedIn: 'root',
 })
 export class AlertService {
-  private showAlertSubject = new BehaviorSubject<boolean>(false);
-  private alertConfigSubject = new BehaviorSubject<AlertConfig | null>(null);
-// Add these properties
-private verificationResultSubject$ = new Subject<{success: boolean, errorMessage?: string}>();
-public verificationResult$ = this.verificationResultSubject$.asObservable();
+  private readonly _showAlert = signal<boolean>(false);
+  private readonly _alertConfig = signal<AlertConfig | null>(null);
+  private verificationResultSubject$ = new Subject<{success: boolean, errorMessage?: string}>();
+  public verificationResult$ = this.verificationResultSubject$.asObservable();
 
-// Add this method
-setVerificationResult(success: boolean, errorMessage?: string) {
-  this.verificationResultSubject$.next({ success, errorMessage });
-}
-  showAlertSubject$ = this.showAlertSubject;
-  showAlert$ = this.showAlertSubject.asObservable();
-  alertConfig$ = this.alertConfigSubject.asObservable();
+  readonly showAlert = this._showAlert.asReadonly();
+  readonly alertConfig = this._alertConfig.asReadonly();
+
+  setVerificationResult(success: boolean, errorMessage?: string) {
+    this.verificationResultSubject$.next({ success, errorMessage });
+  }
 
   showNotification(config: Omit<AlertConfig, 'alertType' | 'cancelText'>) {
     this.show({
@@ -87,12 +85,11 @@ setVerificationResult(success: boolean, errorMessage?: string) {
   }
   
   onButtonClick() {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.onDismiss) {
-        config.onDismiss();
-      } 
-        this.hide();
-    });
+    const config = this._alertConfig();
+    if (config?.onDismiss) {
+      config.onDismiss();
+    }
+    this.hide();
   }
 
   showGeneral(config: Omit<AlertConfig, 'alertType'>) {
@@ -103,17 +100,17 @@ setVerificationResult(success: boolean, errorMessage?: string) {
   }
 
   show(config: AlertConfig) {
-    this.alertConfigSubject.next(config);
-    this.showAlertSubject.next(true);
+    this._alertConfig.set(config);
+    this._showAlert.set(true);
   }
 
   hide() {
-    this.showAlertSubject.next(false);
-    this.alertConfigSubject.next(null);
+    this._showAlert.set(false);
+    this._alertConfig.set(null);
   }
 
   showOtp(config: Omit<AlertConfig, 'alertType'>) {
-    this.alertConfigSubject.next({ ...config, alertType: AlertType.OTP });
-    this.showAlertSubject.next(true);
+    this._alertConfig.set({ ...config, alertType: AlertType.OTP });
+    this._showAlert.set(true);
   }
 }

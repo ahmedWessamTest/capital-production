@@ -1,19 +1,22 @@
 import { animate, state, style, transition, trigger, keyframes } from '@angular/animations';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectorRef, Component, ElementRef, HostBinding, HostListener, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Subject, Subscription, interval } from 'rxjs';
-import { map, take, takeUntil } from 'rxjs/operators';
+import { Subscription, interval } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { AlertService, AlertType } from './alert.service';
 import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-alert',
-
   imports: [CommonModule, TranslatePipe, FormsModule],
   templateUrl: './alert.component.html',
   styleUrls: ['./alert.component.css'],
+  host: {
+    '[class.visible]': 'showAlert()',
+  },
   animations: [
     trigger('fadeAnimation', [
       state('hidden', style({ opacity: 0, visibility: 'hidden' })),
@@ -46,61 +49,33 @@ import { Router } from '@angular/router';
   ],
 })
 export class AlertComponent implements OnInit, OnDestroy {
-  private destroyed$ = new Subject<void>();
   private autoCloseTimer: any;
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
-  private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
   _alertService = inject(AlertService);
   _translateService = inject(TranslateService);
   _elementRef = inject(ElementRef);
   _router = inject(Router);
 
-  showAlert$ = this._alertService.showAlert$;
-  alertConfig$ = this._alertService.alertConfig$;
+  showAlert = this._alertService.showAlert;
+  alertConfig = this._alertService.alertConfig;
   AlertType = AlertType;
 
   otpDigits: string[] = ['', '', '', '', '', '']; // legacy, unused
   /** Reset secret: 64-char hex sent by email. */
-  otpSecret = '';
-  errorMessage: string = '';
-  shakeState: string = '';
+  otpSecret = signal('');
+  errorMessage = signal('');
+  shakeState = signal('');
   isVerifying = signal(false);
   resendTimer = signal(0);
   canResend = signal(false);
 
-  isOtpType(): boolean {
-    let isOtp = false;
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      isOtp = config?.alertType === AlertType.OTP;
-    });
-    return isOtp;
-  }
-
-  isNotificationType(): boolean {
-    let isNotification = false;
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      isNotification = config?.alertType === AlertType.NOTIFICATION;
-    });
-    return isNotification;
-  }
-
-  isCallRequestType(): boolean {
-    let isCallRequest = false;
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      isCallRequest = config?.alertType === AlertType.CALL_REQUEST;
-    });
-    return isCallRequest;
-  }
-
-  isGeneralType(): boolean {
-    let isGeneral = false;
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      isGeneral = config?.alertType === AlertType.GENERAL;
-    });
-    return isGeneral;
-  }
+  isOtpType = computed(() => this.alertConfig()?.alertType === AlertType.OTP);
+  isNotificationType = computed(() => this.alertConfig()?.alertType === AlertType.NOTIFICATION);
+  isCallRequestType = computed(() => this.alertConfig()?.alertType === AlertType.CALL_REQUEST);
+  isGeneralType = computed(() => this.alertConfig()?.alertType === AlertType.GENERAL);
 
   handleAlertClick(event: MouseEvent): void {
     if (this.isNotificationType()) {
@@ -109,153 +84,100 @@ export class AlertComponent implements OnInit, OnDestroy {
     }
   }
 
-  translatedTitle$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config) return '';
-      return config.translationKeys?.title
-        ? this._translateService.instant(config.translationKeys.title)
-        : config.title || '';
-    })
-  );
+  translatedTitle = computed(() => {
+    const config = this.alertConfig();
+    if (!config) return '';
+    return config.translationKeys?.title
+      ? this._translateService.instant(config.translationKeys.title)
+      : config.title || '';
+  });
 
-  translatedMessages$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config) return [];
-      if (!config.messages) {
-        if (typeof config.translationKeys?.message === 'string' && config.translationKeys.message) {
-          return [this._translateService.instant(config.translationKeys.message)];
-        }
-        return [];
+  translatedMessages = computed(() => {
+    const config = this.alertConfig();
+    if (!config) return [];
+    if (!config.messages) {
+      if (typeof config.translationKeys?.message === 'string' && config.translationKeys.message) {
+        return [this._translateService.instant(config.translationKeys.message)];
       }
-      return config.messages.map((msg, index) =>
-        config.translationKeys?.message?.[index]
-          ? this._translateService.instant(config.translationKeys.message[index])
-          : msg
-      );
-    })
-  );
+      return [];
+    }
+    return config.messages.map((msg, index) =>
+      config.translationKeys?.message?.[index]
+        ? this._translateService.instant(config.translationKeys.message[index])
+        : msg
+    );
+  });
 
-  translatedButtonLabel$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config) return '';
-      return config.translationKeys?.buttonLabel
-        ? this._translateService.instant(config.translationKeys.buttonLabel)
-        : config.buttonLabel || '';
-    })
-  );
+  translatedButtonLabel = computed(() => {
+    const config = this.alertConfig();
+    if (!config) return '';
+    return config.translationKeys?.buttonLabel
+      ? this._translateService.instant(config.translationKeys.buttonLabel)
+      : config.buttonLabel || '';
+  });
 
-  translatedConfirmText$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config) return '';
-      return config.translationKeys?.confirmText
-        ? this._translateService.instant(config.translationKeys.confirmText)
-        : config.confirmText || '';
-    })
-  );
+  translatedConfirmText = computed(() => {
+    const config = this.alertConfig();
+    if (!config) return '';
+    return config.translationKeys?.confirmText
+      ? this._translateService.instant(config.translationKeys.confirmText)
+      : config.confirmText || '';
+  });
 
-  translatedCancelText$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config) return '';
-      return config.translationKeys?.cancelText
-        ? this._translateService.instant(config.translationKeys.cancelText)
-        : config.cancelText || '';
-    })
-  );
+  translatedCancelText = computed(() => {
+    const config = this.alertConfig();
+    if (!config) return '';
+    return config.translationKeys?.cancelText
+      ? this._translateService.instant(config.translationKeys.cancelText)
+      : config.cancelText || '';
+  });
 
-  translatedEmail$ = this.alertConfig$.pipe(
-    map((config) => {
-      if (!config?.email) return '';
-      const [name, domain] = config.email.split('@');
-      const maskedName = name.slice(0, 2) + '**';
-      return `${maskedName}@${domain}`;
-    })
-  );
+  translatedEmail = computed(() => {
+    const config = this.alertConfig();
+    if (!config?.email) return '';
+    const [name, domain] = config.email.split('@');
+    const maskedName = name.slice(0, 2) + '**';
+    return `${maskedName}@${domain}`;
+  });
 
-  @HostBinding('class.visible')
-  get isVisible() {
-    return this._alertService.showAlertSubject$.getValue();
-  }
-
-  // ngOnInit(): void {
-  //   this.showAlert$.pipe(takeUntil(this.destroyed$)).subscribe((visible) => {
-  //     if (!this.isBrowser) return;
-
-  //     if (visible) {
-  //       setTimeout(() => {
-  //         const alertElement = this._elementRef.nativeElement.querySelector('.alert-wrapper');
-  //         if (alertElement) {
-  //           alertElement.focus();
-  //           this.trapFocus(alertElement);
-  //         }
-  //       }, 100);
-
-  //       if (typeof document !== 'undefined') {
-  //         document.body.style.overflow = 'hidden';
-  //       }
-
-  //       this.setAutoCloseTimerIfNeeded();
-  //       if (this.isOtpType()) {
-  //         this.startResendTimer();
-  //         this.otpSecret = '';
-  //         this.errorMessage = '';
-  //       }
-  //     } else {
-  //       if (typeof document !== 'undefined') {
-  //         document.body.style.overflow = '';
-  //       }
-
-  //       this.clearAutoCloseTimer();
-  //       this.resendTimer.set(0);
-  //       this.canResend.set(true);
-  //       this.otpSecret = '';
-  //       this.errorMessage = '';
-  //     }
-  //   });
-  // }
-  // In AlertComponent - Add this to the ngOnInit method where you handle showAlert$ subscription
-  ngOnInit(): void {
-    this.showAlert$.pipe(takeUntil(this.destroyed$)).subscribe((visible) => {
-      // ... your existing code ...
-
+  constructor() {
+    effect(() => {
+      const visible = this.showAlert();
       if (visible) {
-        // ... existing code ...
         if (this.isOtpType()) {
           this.startResendTimer();
-          this.otpSecret = '';
-          this.errorMessage = '';
-          // ADD THIS LINE:
+          this.otpSecret.set('');
+          this.errorMessage.set('');
           this.isVerifying.set(false);
         }
       } else {
-        // ... existing code ...
-        this.otpSecret = '';
-        this.errorMessage = '';
-        // ADD THIS LINE:
+        this.otpSecret.set('');
+        this.errorMessage.set('');
         this.isVerifying.set(false);
-      }
-      this.cdr.markForCheck();
-    });
-
-    // ADD THIS ENTIRE SUBSCRIPTION:
-    this._alertService.verificationResult$.pipe(takeUntil(this.destroyed$)).subscribe(result => {
-      if (!result.success) {
-        this.errorMessage = result.errorMessage || this._translateService.instant('Invalid_OTP');
-        this.otpSecret = '';
-        this.isVerifying.set(false);
-        this.triggerShakeAnimation();
-        this.cdr.markForCheck();
       }
     });
   }
-  ngOnDestroy(): void {
-    this.destroyed$.next();
-    this.destroyed$.complete();
 
+  ngOnInit(): void {
+    this._alertService.verificationResult$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        if (!result.success) {
+          this.errorMessage.set(result.errorMessage || this._translateService.instant('Invalid_OTP'));
+          this.otpSecret.set('');
+          this.isVerifying.set(false);
+          this.triggerShakeAnimation();
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
     if (this.isBrowser && typeof document !== 'undefined') {
       document.body.style.overflow = '';
     }
 
     this.clearAutoCloseTimer();
+    this.timerSub?.unsubscribe();
   }
 
   private timerSub?: Subscription;
@@ -285,13 +207,12 @@ export class AlertComponent implements OnInit, OnDestroy {
   private setAutoCloseTimerIfNeeded(): void {
     this.clearAutoCloseTimer();
 
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.alertType === AlertType.NOTIFICATION || config?.alertType === AlertType.CALL_REQUEST || config?.alertType === AlertType.GENERAL) {
-        this.autoCloseTimer = setTimeout(() => {
-          this._alertService.hide();
-        }, 2000);
-      }
-    });
+    const config = this.alertConfig();
+    if (config?.alertType === AlertType.NOTIFICATION || config?.alertType === AlertType.CALL_REQUEST || config?.alertType === AlertType.GENERAL) {
+      this.autoCloseTimer = setTimeout(() => {
+        this._alertService.hide();
+      }, 2000);
+    }
   }
 
   private clearAutoCloseTimer(): void {
@@ -351,93 +272,65 @@ export class AlertComponent implements OnInit, OnDestroy {
   onEscapeKey(event: Event): void {
     if (!this.isBrowser) return;
 
-    if (this.isVisible) {
-      this.alertConfig$.pipe(take(1)).subscribe((config) => {
-        if (config?.disableBackdropClose) return;
-        this.handleOutsideAction();
-      });
+    if (this.showAlert()) {
+      const config = this.alertConfig();
+      if (config?.disableBackdropClose) return;
+      this.handleOutsideAction();
       event.preventDefault();
     }
   }
 
   onBackdropClick(event: MouseEvent): void {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.disableBackdropClose) return;
-      if (config?.alertType === AlertType.NOTIFICATION) {
-        this._alertService.hide();
-      } else if (event.target === event.currentTarget) {
-        this.handleOutsideAction();
-      }
-    });
+    const config = this.alertConfig();
+    if (config?.disableBackdropClose) return;
+    if (config?.alertType === AlertType.NOTIFICATION) {
+      this._alertService.hide();
+    } else if (event.target === event.currentTarget) {
+      this.handleOutsideAction();
+    }
   }
 
   private handleOutsideAction(): void {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.alertType === AlertType.NOTIFICATION) {
-        this._alertService.hide();
-      } else {
-        if (config?.onCancel) {
-          config.onCancel();
-        }
-        this._alertService.hide();
-      }
-    });
-  }
-
-  onConfirm() {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.onConfirm) {
-        config.onConfirm();
-      }
+    const config = this.alertConfig();
+    if (config?.alertType === AlertType.NOTIFICATION) {
       this._alertService.hide();
-    });
-  }
-
-  onCancel() {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
+    } else {
       if (config?.onCancel) {
         config.onCancel();
       }
       this._alertService.hide();
-    });
+    }
+  }
+
+  onConfirm() {
+    const config = this.alertConfig();
+    if (config?.onConfirm) {
+      config.onConfirm();
+    }
+    this._alertService.hide();
+  }
+
+  onCancel() {
+    const config = this.alertConfig();
+    if (config?.onCancel) {
+      config.onCancel();
+    }
+    this._alertService.hide();
   }
 
   onButtonClick() {
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.redirectRoute) {
-        this._router.navigateByUrl(config.redirectRoute);
-      }
-      this._alertService.hide();
-    });
+    const config = this.alertConfig();
+    if (config?.redirectRoute) {
+      this._router.navigateByUrl(config.redirectRoute);
+    }
+    this._alertService.hide();
   }
 
-  // onVerify() {
-  //   const otp = this.otpDigits.join('');
-  //   if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
-  //     this.errorMessage = this._translateService.instant('Invalid_OTP');
-  //     this.otpSecret = '';
-  //     this.isVerifying.set(false);
-  //     this.triggerShakeAnimation();
-  //     return;
-  //   }
-
-  //   this.isVerifying.set(true);
-
-  //   this.alertConfig$.pipe(take(1)).subscribe((config) => {
-  //     if (config?.onVerify) {
-  //       config.onVerify(otp);
-  //     } else {
-  //       this.isVerifying.set(false);
-  //     }
-  //   });
-  // }
-  // In AlertComponent - Update the onVerify method to handle errors better
-
   onVerify() {
-    const otp = this.otpSecret.trim().toLowerCase();
+    const otp = this.otpSecret().trim().toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(otp)) {
-      this.errorMessage = this._translateService.instant('Invalid_OTP');
-      this.otpSecret = '';
+      this.errorMessage.set(this._translateService.instant('Invalid_OTP'));
+      this.otpSecret.set('');
       this.isVerifying.set(false);
       this.triggerShakeAnimation();
       return;
@@ -445,54 +338,45 @@ export class AlertComponent implements OnInit, OnDestroy {
 
     this.isVerifying.set(true);
 
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.onVerify) {
-        // FIX: Wrap the onVerify call to handle errors properly
-        try {
-          config.onVerify(otp);
-        } catch (error) {
-          // If onVerify throws an error, reset the loading state
-          this.errorMessage = this._translateService.instant('Invalid_OTP');
-          this.otpSecret = '';
-          this.isVerifying.set(false);
-          this.triggerShakeAnimation();
-        }
-
-        // FIX: Add a timeout to reset loading state if verification takes too long or fails
-        setTimeout(() => {
-          // Only reset if we're still in loading state (verification didn't succeed)
-          if (this.isVerifying()) {
-            this.isVerifying.set(false);
-          }
-        }, 5000); // 10 second timeout
-
-      } else {
+    const config = this.alertConfig();
+    if (config?.onVerify) {
+      try {
+        config.onVerify(otp);
+      } catch (error) {
+        this.errorMessage.set(this._translateService.instant('Invalid_OTP'));
+        this.otpSecret.set('');
         this.isVerifying.set(false);
+        this.triggerShakeAnimation();
       }
-    });
+
+      setTimeout(() => {
+        if (this.isVerifying()) {
+          this.isVerifying.set(false);
+        }
+      }, 5000);
+    } else {
+      this.isVerifying.set(false);
+    }
   }
   onResend() {
     if (!this.canResend()) return;
 
-    this.errorMessage = '';
-    this.otpSecret = '';
+    this.errorMessage.set('');
+    this.otpSecret.set('');
     this.isVerifying.set(false);
 
     this.startResendTimer();
     this.canResend.set(false);
-    this.alertConfig$.pipe(take(1)).subscribe((config) => {
-      if (config?.onResend) {
-        Promise.resolve().then(() => config.onResend?.())
-      }
-    });
+    const config = this.alertConfig();
+    if (config?.onResend) {
+      Promise.resolve().then(() => config.onResend?.());
+    }
   }
 
   triggerShakeAnimation(): void {
-    this.shakeState = 'shake';
-    this.cdr.markForCheck();
+    this.shakeState.set('shake');
     setTimeout(() => {
-      this.shakeState = '';
-      this.cdr.markForCheck();
+      this.shakeState.set('');
     }, 400);
   }
 

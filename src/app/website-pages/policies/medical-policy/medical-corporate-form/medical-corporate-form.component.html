@@ -1,5 +1,5 @@
 <div class="relative z-10 p-4">
-  <div *ngIf="step < 5" class="flex flex-col sm:flex-row items-center gap-4">
+  <div *ngIf="step() < 5" class="flex flex-col sm:flex-row items-center gap-4">
     <div
       class="w-[78px] h-[78px] sm:w-[64px] sm:h-[64px] md:w-[78px] md:h-[78px]"
     >
@@ -27,7 +27,7 @@
   </div>
 
   <div
-    *ngIf="step < 5"
+    *ngIf="step() < 5"
     class="my-10 flex flex-col sm:flex-row justify-between items-center gap-4 w-full"
   >
     <div
@@ -35,7 +35,7 @@
     >
       <div
         class="h-full bg-[#00AEEF] rounded-full transition-all duration-300"
-        [style.width.%]="progress"
+        [style.width.%]="progress()"
       ></div>
     </div>
     <p
@@ -43,7 +43,7 @@
       [ngClass]="{ 'sm:text-left': translate.currentLang() === 'en' }"
     >
       {{
-        steps[step][translate.currentLang() === "ar" ? "ar_title" : "en_title"]
+        steps[step()][translate.currentLang() === "ar" ? "ar_title" : "en_title"]
       }}
     </p>
   </div>
@@ -54,7 +54,7 @@
     class="flex flex-col gap-4"
   >
     <!-- Step 0: Personal Information -->
-    <div *ngIf="step === 0" class="flex flex-col gap-4">
+    <div *ngIf="step() === 0" class="flex flex-col gap-4">
       <div class="flex flex-col gap-1 mb-[15px] capitalize">
         <div
           class="text-[#3C3C3C] font-Alexandria mb-4 text-[16px] font-[400] leading-5"
@@ -184,7 +184,7 @@
       </div>
     </div>
     <!-- Step 1: Company name -->
-    <div *ngIf="step === 1" class="flex flex-col gap-4">
+    <div *ngIf="step() === 1" class="flex flex-col gap-4">
       <div class="flex flex-col mb-[15px] capitalize">
         <div
           class="text-[#3C3C3C] font-Alexandria mb-4 text-[16px] font-[400] leading-5"
@@ -236,7 +236,7 @@
       </div>
     </div>
     <!-- Step 2: Company address -->
-    <div *ngIf="step === 2" class="flex flex-col gap-4">
+    <div *ngIf="step() === 2" class="flex flex-col gap-4">
       <div class="flex flex-col mb-[15px] capitalize">
         <div
           class="text-[#3C3C3C] font-Alexandria mb-4 text-[16px] font-[400] leading-5"
@@ -288,7 +288,7 @@
       </div>
     </div>
     <!-- Step 3: number of emp -->
-    <div *ngIf="step === 3" class="flex flex-col gap-4">
+    <div *ngIf="step() === 3" class="flex flex-col gap-4">
       <div class="flex flex-col mb-[15px] capitalize">
         <div
           class="text-[#3C3C3C] font-Alexandria mb-4 text-[16px] font-[400] leading-5"
@@ -351,7 +351,7 @@
       </div>
     </div>
     <!-- Step 4: average age -->
-    <div *ngIf="step === 4" class="flex flex-col gap-4">
+    <div *ngIf="step() === 4" class="flex flex-col gap-4">
       <div class="flex flex-col mb-[15px] capitalize">
         <div
           class="text-[#3C3C3C] font-Alexandria mb-4 text-[16px] font-[400] leading-5"
@@ -404,7 +404,7 @@
       </div>
     </div>
     <!-- Step 5: Select Plan -->
-    <ng-container *ngIf="step === 5 && showPlans">
+    <ng-container *ngIf="step() === 5 && showPlans()">
       <div class="flex flex-col gap-6">
         <!-- <div
               class="text-[#3C3C3C] font-Alexandria text-[18px] font-[400] leading-5"
@@ -416,10 +416,10 @@
             >
               {{ "pages.medical_policy.form.select_plan.prompt_2" | translate }}
             </div> -->
-        <div *ngIf="plans.length === 0" class="text-red-500 text-sm">
+        <div *ngIf="plans().length === 0" class="text-red-500 text-sm">
           {{ "pages.medical_policy.form.select_plan.no_plans" | translate }}
         </div>
-        <ng-container *ngIf="isLoading; else content">
+        <ng-container *ngIf="isLoading(); else content">
           <div class="flex flex-wrap gap-4 justify-center">
             <div
               *ngFor="let _ of [1, 2, 3]"
@@ -444,10 +444,10 @@
         </ng-container>
         <ng-template #content>
           <div class="flex flex-wrap gap-4 justify-center">
-            <!-- Non-carousel for 1-3 plans -->
-            <ng-container *ngIf="plans.length <= 3 && plans.length > 0">
+            <!-- Non-carousel for 1-3 plans() -->
+            <ng-container *ngIf="plans().length <= 3 && plans().length > 0">
               <div
-                *ngFor="let plan of plans; let i = index"
+                *ngFor="let plan of plans(); let i = index"
                 class="relative w-full max-w-md mx-auto p-4 shadow-lg rounded-2xl font-Alexandria sm:p-6 {{
                   i === 0 ? 'basic' : i === 1 ? 'standard' : 'premium'
                 }} min-w-[280px] lg:w-[calc(33.33%-1rem)] animate-[fadeIn_0.5s_ease-in-out_0.3s_both] flex flex-col justify-between"
@@ -598,11 +598,11 @@
                 </button>
               </div>
             </ng-container>
-            <!-- Carousel for more than 3 plans -->
-            <ng-container *ngIf="plans.length > 3">
-              <div class="plans mx-auto w-full max-w-[calc(3*448px+2*1rem)]">
-                <owl-carousel-o [options]="customOptions" class="bg-red-50">
-                  <ng-container *ngFor="let plan of plans; let i = index">
+            <!-- Carousel for more than 3 plans() -->
+            <ng-container *ngIf="plans().length > 3">
+              <div class="plans() mx-auto w-full max-w-[calc(3*448px+2*1rem)]">
+                <owl-carousel-o [options]="customOptions()" class="bg-red-50">
+                  <ng-container *ngFor="let plan of plans(); let i = index">
                     <ng-template carouselSlide [id]="plan.id.toString()">
                       <div
                         class="relative flex w-full max-w-md mx-auto p-4 shadow-lg rounded-2xl font-Alexandria sm:p-6 {{
@@ -781,10 +781,10 @@
           type="button"
           class="need-call-btn w-[250px]"
           (click)="needCall()"
-          [disabled]="isNeedCallLoading"
+          [disabled]="isNeedCallLoading()"
         >
           {{
-            isNeedCallLoading
+            isNeedCallLoading()
               ? ("pages.medical_policy.form.personal_information.loading"
                 | translate)
               : ("pages.medical_policy.form.birthdate.need_call_button"
@@ -795,14 +795,14 @@
     </ng-container>
 
     <!-- Step 6: Payment -->
-    <div *ngIf="step === 6" class="flex flex-col md:flex-row gap-6">
+    <div *ngIf="step() === 6" class="flex flex-col md:flex-row gap-6">
       <div class="w-full md:w-1/2">
         <div
-          *ngIf="selectedPlan"
+          *ngIf="selectedPlan()"
           class="relative w-full max-w-md mx-auto p-4 shadow-lg rounded-2xl font-Alexandria sm:p-6 {{
-            selectedPlan.id === plans[0].id
+            selectedPlan()?.id === plans()[0].id
               ? 'basic'
-              : selectedPlan.id === plans[1].id
+              : selectedPlan()?.id === plans()[1].id
               ? 'standard'
               : 'premium'
           }} animate-[fadeIn_0.5s_ease-in-out_0.3s_both]"
@@ -818,13 +818,13 @@
             class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4"
           >
             <span class="text-[#5db5df] text-base capitalize">{{
-              selectedPlan | customTranslate : "title"
+              selectedPlan() | customTranslate : "title"
             }}</span>
             <button
               class="{{
-                selectedPlan.id === plans[0].id
+                selectedPlan()?.id === plans()[0].id
                   ? 'basic-btn'
-                  : selectedPlan.id === plans[1].id
+                  : selectedPlan()?.id === plans()[1].id
                   ? 'standard-btn'
                   : 'premium-btn'
               }} basic-btn-text"
@@ -833,7 +833,7 @@
             </button>
           </div>
           <div class="text-xl sm:text-2xl font-bold text-black mb-4">
-            {{ selectedPlan.year_money }} EGP
+            {{ selectedPlan()?.year_money }} EGP
           </div>
           <ul class="space-y-3 mb-6">
             <li class="flex items-center justify-between">
@@ -844,7 +844,7 @@
                 }}</span>
               </div>
               <span class="text-red-600 text-xs text-right">{{
-                selectedPlan.company_name
+                selectedPlan()?.company_name
               }}</span>
             </li>
             <li class="flex items-center justify-between">
@@ -855,11 +855,11 @@
                 }}</span>
               </div>
               <span class="text-red-600 text-xs text-right"
-                >{{ selectedPlan.month_money }} EGP</span
+                >{{ selectedPlan()?.month_money }} EGP</span
               >
             </li>
             <li
-              *ngFor="let choice of selectedPlan.medicalchoices"
+              *ngFor="let choice of selectedPlan()?.medicalchoices"
               class="flex items-center justify-between"
             >
               <div class="flex items-center">
@@ -924,7 +924,7 @@
             </li>
           </ul>
         </div>
-        <div *ngIf="!selectedPlan" class="text-red-500 text-sm">
+        <div *ngIf="!selectedPlan()" class="text-red-500 text-sm">
           {{ "pages.medical_policy.form.payment.no_plan_selected" | translate }}
         </div>
       </div>
@@ -1035,10 +1035,10 @@
             type="button"
             class="general-btn bg-[#37a6de] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
             (click)="pay()"
-            [disabled]="isLoading"
+            [disabled]="isLoading()"
           >
             {{
-              isLoading
+              isLoading()
                 ? ("pages.medical_policy.form.personal_information.loading"
                   | translate)
                 : ("pages.medical_policy.form.payment.pay_button" | translate)
@@ -1048,10 +1048,10 @@
             type="button"
             class="need-call-btn"
             (click)="needCall()"
-            [disabled]="isNeedCallLoading"
+            [disabled]="isNeedCallLoading()"
           >
             {{
-              isNeedCallLoading
+              isNeedCallLoading()
                 ? ("pages.medical_policy.form.personal_information.loading"
                   | translate)
                 : ("pages.medical_policy.form.birthdate.need_call_button"
@@ -1064,27 +1064,27 @@
 
     <div class="flex gap-4 items-center">
       <button
-        *ngIf="step < 5"
+        *ngIf="step() < 5"
         type="submit"
         class="general-btn bg-[#00AEEF] text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
-        [disabled]="isLoading"
+        [disabled]="isLoading()"
       >
         {{
-          isLoading
+          isLoading()
             ? ("pages.medical_policy.form.personal_information.loading"
               | translate)
             : ("pages.medical_policy.form.next_button" | translate)
         }}
       </button>
       <button
-        *ngIf="step >= 1 && step < 5"
+        *ngIf="step() >= 1 && step() < 5"
         type="button"
         class="need-call-btn"
         (click)="needCall()"
-        [disabled]="isNeedCallLoading"
+        [disabled]="isNeedCallLoading()"
       >
         {{
-          isNeedCallLoading
+          isNeedCallLoading()
             ? ("pages.medical_policy.form.personal_information.loading"
               | translate)
             : ("pages.medical_policy.form.birthdate.need_call_button"

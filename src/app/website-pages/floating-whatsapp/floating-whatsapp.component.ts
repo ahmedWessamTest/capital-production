@@ -1,13 +1,14 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
-import { ContactData, UpdatedGenericDataService } from '@core/services/updated-general.service';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { UpdatedGenericDataService } from '@core/services/updated-general.service';
 
 @Component({
   selector: 'app-whatsapp-float',
-
   imports: [],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a
-      href="https://wa.me/{{ contactData?.whatsapp }}"
+      href="https://wa.me/{{ contactData()?.whatsapp }}"
       target="_blank"
       rel="noopener noreferrer"
       class="whatsapp-float start-0"
@@ -52,18 +53,7 @@ import { ContactData, UpdatedGenericDataService } from '@core/services/updated-g
   ],
 })
 export class WhatsappFloatComponent {
-  contactData: ContactData | null = null;
-
-  constructor(
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef
-  ) { }
-
-  ngOnInit(): void {
-    this.genericDataService.getContactData().subscribe(data => {
-      this.contactData = data.contact;
-      console.log(this.contactData);
-      this.cdr.detectChanges();
-    });
-  }
+  private genericDataService = inject(UpdatedGenericDataService);
+  private contactResponse = toSignal(this.genericDataService.getContactData());
+  readonly contactData = computed(() => this.contactResponse()?.contact ?? null);
 }

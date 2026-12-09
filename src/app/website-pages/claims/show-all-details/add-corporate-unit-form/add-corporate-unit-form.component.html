@@ -64,7 +64,7 @@
     <!-- Duplicate phone/email -->
     <p
       class="text-red-500 text-sm mt-1"
-      *ngIf="errorMessages?.phone || errorMessages?.email"
+      *ngIf="errorMessages()?.phone || errorMessages()?.email"
     >
       {{ "pages.add_emp_form.errors.exists" | translate }}
     </p>
@@ -72,10 +72,10 @@
     <!-- Submit -->
     <button
       type="submit"
-      [disabled]="form.invalid || isSubmitting"
+      [disabled]="form.invalid || isSubmitting()"
       class="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition disabled:bg-gray-400"
     >
-      <ng-container *ngIf="!isSubmitting; else loadingTpl">
+      <ng-container *ngIf="!isSubmitting(); else loadingTpl">
         {{ "pages.add_emp_form.submit" | translate }}
       </ng-container>
 

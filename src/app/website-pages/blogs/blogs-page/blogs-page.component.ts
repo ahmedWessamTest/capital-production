@@ -1,9 +1,9 @@
 
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { CarouselComponent, CarouselModule, OwlOptions, SlidesOutputData } from 'ngx-owl-carousel-o';
-import { Subscription, BehaviorSubject, Observable } from 'rxjs';
-import { distinctUntilChanged } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { ArabicBlogsService, ArabicBlog, ArabicBlogsResponse } from '@core/services/blogs/arabic-blogs.service';
@@ -25,7 +25,6 @@ interface BlogItem {
 
 @Component({
   selector: 'app-blog-slider',
-
   animations: [
     trigger('skeletonAnimation', [
       transition(':enter', [
@@ -40,19 +39,24 @@ interface BlogItem {
   imports: [CommonModule, CarouselModule, HeadingComponent, TranslatePipe, RouterLink, DatePipe],
   templateUrl: './blogs-page.component.html',
   styleUrls: ['./blogs-page.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BlogsPageComponent implements OnInit, OnDestroy {
-  private blogItemsSubject = new BehaviorSubject<BlogItem[]>([]);
-  blogItems$ = this.blogItemsSubject.asObservable();
+export class BlogsPageComponent {
+  private languageService = inject(LanguageService);
+  private arabicBlogsService = inject(ArabicBlogsService);
+  private englishBlogsService = inject(EnglishBlogsService);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
-  blogItems: BlogItem[] = [];
-  currentLanguage: string = 'en';
-  isLoading: boolean = true;
-  isLanguageChanging: boolean = false;
-  centeredSlideId: string | null = null; // New property to track centered slide
+  readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
 
-  customOptions: OwlOptions = {
+  readonly blogItems = signal<BlogItem[]>([]);
+  readonly currentLanguage = this.languageService.currentLanguage;
+  readonly isLoading = signal(true);
+  readonly isLanguageChanging = signal(false);
+  readonly centeredSlideId = signal<string | null>(null);
+
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: false,
     touchDrag: false,
@@ -69,78 +73,54 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
       0: { items: 1, nav: true },
       400: { items: 1, nav: true },
       600: { items: 2, nav: true },
-      1000: { items: 3, nav: true }
-    }
-  }
+      1000: { items: 3, nav: true },
+    },
+  };
 
-  private languageSubscription!: Subscription;
-  private blogSubscription!: Subscription;
-  private blogItemsSubscription!: Subscription;
-  private cdr = inject(ChangeDetectorRef);
+  readonly customOptions = computed<OwlOptions>(() => ({
+    ...this.baseOptions,
+    rtl: this.currentLanguage() === 'ar',
+  }));
 
-  @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
-
-  constructor(
-    private languageService: LanguageService,
-    private arabicBlogsService: ArabicBlogsService,
-    private englishBlogsService: EnglishBlogsService,
-    private router: Router
-  ) { }
-
-  ngOnInit(): void {
-    this.blogItemsSubscription = this.blogItems$.subscribe(items => {
-      this.blogItems = items;
-      this.isLoading = false;
-      this.isLanguageChanging = false;
-      this.cdr.markForCheck();
-    });
-
-    this.languageSubscription = this.languageService.currentLanguage$
-      .pipe(distinctUntilChanged())
-      .subscribe(lang => {
-        this.isLanguageChanging = true;
-        this.currentLanguage = lang;
-        this.updateCarouselDirection(lang);
-        this.fetchBlogs();
-        this.cdr.markForCheck();
-      });
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.blogSubscription) {
-      this.blogSubscription.unsubscribe();
-    }
-    if (this.blogItemsSubscription) {
-      this.blogItemsSubscription.unsubscribe();
-    }
-  }
-
-  private fetchBlogs(): void {
-    this.isLoading = true;
-    const observable: Observable<ArabicBlogsResponse | EnglishBlogsResponse> = this.currentLanguage === 'ar'
-      ? this.arabicBlogsService.getArabicBlogs()
-      : this.englishBlogsService.getEnglishBlogs();
-
-    this.blogSubscription?.unsubscribe();
-    this.blogSubscription = observable.subscribe({
-      next: (response) => {
-        const blogs = response.rows.data.slice(0, 6);
-        const blogItems: BlogItem[] = blogs.map(blog => this.transformBlog(blog as ArabicBlog | EnglishBlog));
-        this.blogItemsSubject.next(blogItems);
-      },
-      error: () => {
-        this.isLoading = false;
-        this.isLanguageChanging = false;
-        this.cdr.markForCheck();
+  constructor() {
+    effect(() => {
+      const lang = this.currentLanguage();
+      this.isLanguageChanging.set(true);
+      this.fetchBlogs(lang);
+      const carousel = this.owlCarousel();
+      const items = this.blogItems();
+      if (carousel && items.length > 0) {
+        carousel.to(items[0].id);
       }
     });
   }
 
-  private transformBlog(blog: ArabicBlog | EnglishBlog): BlogItem {
-    const isArabic = this.currentLanguage === 'ar';
+  private fetchBlogs(lang: string): void {
+    this.isLoading.set(true);
+    const observable: Observable<ArabicBlogsResponse | EnglishBlogsResponse> =
+      lang === 'ar'
+        ? this.arabicBlogsService.getArabicBlogs()
+        : this.englishBlogsService.getEnglishBlogs();
+
+    observable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => {
+        const blogs = response.rows.data.slice(0, 6);
+        const items: BlogItem[] = blogs.map((blog) =>
+          this.transformBlog(blog as ArabicBlog | EnglishBlog, lang)
+        );
+        this.blogItems.set(items);
+        this.isLoading.set(false);
+        this.isLanguageChanging.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.isLanguageChanging.set(false);
+      },
+    });
+  }
+
+  private transformBlog(blog: ArabicBlog | EnglishBlog, lang: string): BlogItem {
+    const isArabic = lang === 'ar';
     const dateStr = (blog as ArabicBlog).blog_date || (blog as EnglishBlog).blog_date;
 
     let date: Date | null = null;
@@ -159,27 +139,18 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
       imageSrc: API_CONFIG.BASE_URL_IMAGE + blog.main_image,
       imageAlt: `Blog post titled ${isArabic ? (blog as ArabicBlog).ar_blog_title : (blog as EnglishBlog).en_blog_title}`,
       en_slug: (blog as EnglishBlog).en_slug,
-      ar_slug: (blog as ArabicBlog).ar_slug
+      ar_slug: (blog as ArabicBlog).ar_slug,
     };
   }
 
   navigateToBlog(item: BlogItem): void {
-    this.router.navigate([this.currentLanguage, 'blog', (this.currentLanguage === 'en' ? item.en_slug : item.ar_slug)]);
+    const lang = this.currentLanguage();
+    this.router.navigate([lang, 'blog', lang === 'en' ? item.en_slug : item.ar_slug]);
   }
 
   onTranslated(data: SlidesOutputData): void {
-    const centeredSlide = data.slides?.find(slide => slide.center);
-    this.centeredSlideId = centeredSlide ? centeredSlide.id : null;
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = { ...this.customOptions, rtl: isRtl };
-      if (this.owlCarousel && this.blogItems.length > 0) {
-        this.owlCarousel.to(this.blogItems[0].id);
-      }
-    }
+    const centeredSlide = data.slides?.find((slide) => slide.center);
+    this.centeredSlideId.set(centeredSlide ? centeredSlide.id : null);
   }
 
   getShortMonth(date: any): any {

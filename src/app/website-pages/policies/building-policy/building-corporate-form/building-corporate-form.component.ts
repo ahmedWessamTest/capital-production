@@ -1,6 +1,7 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
@@ -26,30 +27,41 @@ import { formDataToObject } from '@core/utils/form-utils';
     TranslatePipe,
     CustomTranslatePipe,],
   templateUrl: './building-corporate-form.component.html',
-  styleUrl: './building-corporate-form.component.css'
+  styleUrl: './building-corporate-form.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuildingCorporateFormComponent {
-  userDataStatus:Record<string, boolean> = {
-name: false,
-email: false,
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private buildingInsuranceService = inject(BuildingInsuranceService);
+  public translate = inject(TranslateService);
+  private languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private router = inject(Router);
+  private authStorage = inject(AuthStorageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+
+  userDataStatus: Record<string, boolean> = {
+    name: false,
+    email: false,
     phone: false,
   };
   claimForm: FormGroup;
-  step = 0;
-  progress = 16.67;
-  selectedPlan: BuildingInsurance | null = null;
-  leadId: number | null = null;
-  isLoading = false;
-  showPlans = false;
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  isTextContentLoading = true;
-  buildTypes: GovernorateOption[] = [];
-  countries: GovernorateOption[] = [];
-  plans: BuildingInsurance[] = [];
-  category: BuildingCategory | null = null;
-  isNeedCallLoading = false;
-
+  readonly step = signal(0);
+  readonly progress = signal(16.67);
+  readonly selectedPlan = signal<BuildingInsurance | null>(null);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly showPlans = signal(false);
+  readonly isTextContentLoading = signal(true);
+  readonly buildTypes = signal<GovernorateOption[]>([]);
+  readonly countries = signal<GovernorateOption[]>([]);
+  readonly plans = signal<BuildingInsurance[]>([]);
+  readonly category = signal<BuildingCategory | null>(null);
+  readonly isNeedCallLoading = signal(false);
+  readonly currentLanguage = this.languageService.currentLanguage;
 
   steps = [
     { en_title: 'Personal Information', ar_title: 'المعلومات الشخصية', formFields: ['name', 'phone', 'email'] },
@@ -78,7 +90,7 @@ email: false,
     { en_title: 'Payment', ar_title: 'الدفع', formFields: ['paymentType', 'paymentMethod'] }
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -99,19 +111,16 @@ email: false,
     },
   };
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private buildingInsuranceService: BuildingInsuranceService,
-    public translate: TranslateService,
-    private languageService: LanguageService,
-    private alertService: AlertService,
-    private router: Router,
-    private authStorage: AuthStorageService,
-    private cdr: ChangeDetectorRef
-    , private meta: Meta,
-    private title: Title,
-  ) {
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next'],
+    };
+  });
+
+  constructor() {
     this.claimForm = this.fb.group({
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125]\d{8}$/)]],
@@ -126,22 +135,13 @@ email: false,
       needCall: ['No']
     });
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.cdr.markForCheck()
-      this.updateCarouselDirection(lang);
-      this.currentLanguage = lang;
-    });
-
-
-
-    this.alertSubscription = this.alertService.showAlert$.subscribe(show => {
-      if (!show && this.step === 6) {
-        this.showPlans = true;
+    effect(() => {
+      const show = this.alertService.showAlert();
+      if (!show && this.step() === 6) {
+        this.showPlans.set(true);
       }
     });
   }
-
-  currentLanguage: string = 'en';
 fillUserData(userData: UserData | null):void {
 if(userData) {
         const {name, email, phone} = userData as UserData;
@@ -163,7 +163,7 @@ this.userDataStatus = {
       }
 }
   ngOnInit(): void {
-    this.isTextContentLoading = true;
+    this.isTextContentLoading.set(true);
 
     if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
       const userData: UserData | null = this.authService.getUserData();
@@ -174,7 +174,7 @@ this.userDataStatus = {
       if (value && Number(value) > 0) {
         this.fetchPlans(value);
       } else {
-        this.plans = [];
+        this.plans.set([]);
       }
     });
 
@@ -184,17 +184,16 @@ this.userDataStatus = {
 
     this.buildingInsuranceService.fetchBuildingData(value).pipe(
       tap(data => {
-        this.category = data.category;
+        this.category.set(data.category);
         console.log('category:', data);
 
         const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
         const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
-        this.cdr.markForCheck();
-        this.plans = this.buildingInsuranceService.getActiveInsurances();
+        this.plans.set(this.buildingInsuranceService.getActiveInsurances());
         console.log("data types", data.types);
-        this.buildTypes = data.types.map(type => ({
+        this.buildTypes.set(data.types.map(type => ({
           id: type.id,
           name: type.en_title,
           code: type.en_title,
@@ -206,48 +205,27 @@ this.userDataStatus = {
           code: "both",
           en_name: "both",
           ar_name: "كلاهما"
-        });
-        const bothTypeId = this.buildTypes.find(t => t.name === 'both')?.id || null;
+        }));
+        const bothTypeId = this.buildTypes().find(t => t.name === 'both')?.id || null;
         this.claimForm.patchValue({ buildType: bothTypeId });
-        this.countries = data.countries.map(country => ({
+        this.countries.set(data.countries.map(country => ({
           id: country.id,
           name: country.en_title,
           code: country.en_title,
           en_name: country.en_title,
           ar_name: country.ar_title
-        }));
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        })));
+        this.isTextContentLoading.set(false);
       }),
       catchError(err => {
         console.error('Error fetching building data:', err);
         this.alertService.showNotification({
           translationKeys: { message: 'pages.building_policy.errors.data_fetch_failed' }
         });
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        this.isTextContentLoading.set(false);
         return of(null);
       })
     ).subscribe();
-  }
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
-      };
-    }
   }
 
 
@@ -257,15 +235,15 @@ this.userDataStatus = {
     this.claimForm.get('buildType')?.markAsTouched();
     if (type && type.id !== 0) {
       const countries = this.buildingInsuranceService.getCountriesByType(Number(type.id));
-      this.countries = countries.map(country => ({
+      this.countries.set(countries.map(country => ({
         id: country.id,
         name: country.en_title,
         code: country.en_title,
         en_name: country.en_title,
         ar_name: country.ar_title
-      }));
+      })));
     } else {
-      this.countries = [];
+      this.countries.set([]);
     }
     this.claimForm.get('country')?.setValue('');
   }
@@ -280,23 +258,23 @@ this.userDataStatus = {
   }
 
   onPlanSelected(plan: BuildingInsurance) {
-    this.selectedPlan = plan;
-    this.step++;
-    this.progress = 100;
+    this.selectedPlan.set(plan);
+    this.step.update(v => v + 1);
+    this.progress.set(100);
   }
 
   private createFormData(): FormData {
     const formData = new FormData();
     const fields = [
-      { key: 'name', value: this.claimForm.get('name')?.value, include: this.step >= 0 },
-      { key: 'phone', value: this.claimForm.get('phone')?.value, include: this.step >= 0 },
-      { key: 'email', value: this.claimForm.get('email')?.value, include: this.step >= 0 },
-      { key: 'company_name', value: this.claimForm.get('company_name')?.value, include: this.step >= 0 },
-      { key: 'company_address', value: this.claimForm.get('company_address')?.value, include: this.step >= 0 },
-      { key: 'company_building_number', value: this.claimForm.get('company_building_number')?.value, include: this.step >= 0 },
-      { key: 'company_building_total_money', value: this.claimForm.get('company_building_total_money')?.value, include: this.step >= 0 },
-      { key: 'build_type_id', value: this.claimForm.get('buildType')?.value || '', include: this.step >= 0 },
-      { key: 'need_call', value: this.claimForm.get('needCall')?.value || 'No', include: this.step >= 3 }
+      { key: 'name', value: this.claimForm.get('name')?.value, include: this.step() >= 0 },
+      { key: 'phone', value: this.claimForm.get('phone')?.value, include: this.step() >= 0 },
+      { key: 'email', value: this.claimForm.get('email')?.value, include: this.step() >= 0 },
+      { key: 'company_name', value: this.claimForm.get('company_name')?.value, include: this.step() >= 0 },
+      { key: 'company_address', value: this.claimForm.get('company_address')?.value, include: this.step() >= 0 },
+      { key: 'company_building_number', value: this.claimForm.get('company_building_number')?.value, include: this.step() >= 0 },
+      { key: 'company_building_total_money', value: this.claimForm.get('company_building_total_money')?.value, include: this.step() >= 0 },
+      { key: 'build_type_id', value: this.claimForm.get('buildType')?.value || '', include: this.step() >= 0 },
+      { key: 'need_call', value: this.claimForm.get('needCall')?.value || 'No', include: this.step() >= 3 }
     ];
 
     fields.forEach(field => {
@@ -310,12 +288,12 @@ this.userDataStatus = {
   }
 
   needCall() {
-    this.isNeedCallLoading = true;
+    this.isNeedCallLoading.set(true);
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
     const lang = this.translate.currentLang() || 'en';
-    if (this.leadId) {
-      this.buildingInsuranceService.updateBuildingLead(this.leadId, formData).pipe(
+    if (this.leadId()!) {
+      this.buildingInsuranceService.updateBuildingLead(this.leadId()!, formData).pipe(
         tap(() => {
           let messages = [
             this.translate.instant('pages.building_policy.alerts.call_request_success'),
@@ -334,12 +312,12 @@ this.userDataStatus = {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     } else {
       this.buildingInsuranceService.createBuildingLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
+          this.leadId.set(response.data.id);
           let buttonLabel = this.translate.instant('pages.building_policy.alerts.back_button');
           this.alertService.showCallRequest({
             messages: [
@@ -358,13 +336,13 @@ this.userDataStatus = {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     }
   }
 
   nextStep() {
-    const currentStepFields = this.steps[this.step].formFields;
+    const currentStepFields = this.steps[this.step()].formFields;
     currentStepFields.forEach(field => {
       const control = this.claimForm.get(field);
       if (control && !control.disabled) {
@@ -381,10 +359,10 @@ this.userDataStatus = {
       return;
     }
 
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
-    if (this.step === 0 && !this.authService.isAuthenticated()) {
+    if (this.step() === 0 && !this.authService.isAuthenticated()) {
       const formData = this.claimForm.value;
       const registerData = {
         name: formData.name,
@@ -395,7 +373,7 @@ this.userDataStatus = {
       this.authService.register(registerData).pipe(
         catchError((error: HttpErrorResponse) => {
           console.error('Registration error:', error);
-          this.isLoading = false;
+          this.isLoading.set(false);
           let errorMessage = this.translate.instant('pages.home_form.errors.registration_failed');
 
           if ((error.status === 422 || error.status === 400) && error.error?.errors) {
@@ -423,7 +401,7 @@ this.userDataStatus = {
           this.proceedWithNextStep();
         },
         error: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
         }
       });
     } else {
@@ -465,14 +443,14 @@ updateUserData(): void {
 }
   private proceedWithNextStep() {
     const formData = this.createFormData();
-    if (this.step === 0 || !this.leadId) {
+    if (this.step() === 0 || !this.leadId()) {
       this.buildingInsuranceService.createBuildingLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
-          this.step++;
-          this.progress = (this.step + 1) * 16.67;
-          if (this.step === 6) {
-            this.showPlans = false;
+          this.leadId.set(response.data.id);
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 16.67);
+          if (this.step() === 6) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [
                 this.translate.instant('pages.building_policy.alerts.building_request'),
@@ -493,7 +471,7 @@ updateUserData(): void {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide()
           }, 1000)
@@ -501,12 +479,12 @@ updateUserData(): void {
       });
       this.updateUserData();
     } else {
-      this.buildingInsuranceService.updateBuildingLead(this.leadId, formData).pipe(
+      this.buildingInsuranceService.updateBuildingLead(this.leadId()!, formData).pipe(
         tap(() => {
-          this.step++;
-          this.progress = (this.step + 1) * 16.67;
-          if (this.step === 6) {
-            this.showPlans = false;
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 16.67);
+          if (this.step() === 6) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [this.translate.instant('pages.building_policy.alerts.building_request')],
               imagePath: 'assets/common/loading.gif',
@@ -523,7 +501,7 @@ updateUserData(): void {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide()
           }, 1000)
@@ -533,14 +511,14 @@ updateUserData(): void {
   }
 
   pay() {
-    if (!this.selectedPlan || !this.category) {
+    if (!this.selectedPlan() || !this.category()) {
       this.alertService.showNotification({
         translationKeys: { message: 'pages.building_policy.errors.no_plan_selected' }
       });
       return;
     }
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
     this.proceedWithPayment();
   }
@@ -548,14 +526,14 @@ updateUserData(): void {
 
   private proceedWithPayment() {
     const policyData: BuildingCorporatePolicyData = {
-      category_id: String(this.category!.id),
+      category_id: String(this.category()!.id),
       user_id: this.authService.getUserId() || '0',
-      building_insurance_id: String(this.selectedPlan!.id),
+      building_insurance_id: String(this.selectedPlan()!.id),
       name: this.claimForm.get('name')?.value,
       email: this.claimForm.get('email')?.value,
       phone: this.claimForm.get('phone')?.value,
       building_type_id: String(this.claimForm.get('buildType')?.value),
-      building_type: this.buildTypes.find(type => type.id === this.claimForm.get('buildType')?.value)?.name,
+      building_type: this.buildTypes().find(type => type.id === this.claimForm.get('buildType')?.value)?.name,
       company_name: this.claimForm.get('company_name')?.value,
       company_address: this.claimForm.get('company_address')?.value,
       company_building_number: this.claimForm.get('company_building_number')?.value,
@@ -582,14 +560,14 @@ updateUserData(): void {
         this.router.navigate(['/', lang, 'home']);
 
         this.claimForm.reset();
-        this.step = 0;
-        this.buildTypes = [];
-        this.countries = [];
-        this.plans = [];
-        this.category = null;
-        this.progress = 16.67;
-        this.selectedPlan = null;
-        this.leadId = null;
+        this.step.set(0);
+        this.buildTypes.set([]);
+        this.countries.set([]);
+        this.plans.set([]);
+        this.category.set(null);
+        this.progress.set(16.67);
+        this.selectedPlan.set(null);
+        this.leadId.set(null);
       }),
       catchError(err => {
         console.error('Error submitting policy:', err);
@@ -598,7 +576,7 @@ updateUserData(): void {
         });
         return of(null);
       }),
-      tap(() => this.isLoading = false)
+      tap(() => this.isLoading.set(false))
     ).subscribe();
   }
 

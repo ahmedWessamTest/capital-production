@@ -7,7 +7,7 @@
   <div class="data flex flex-col gap-8 flex-1">
     <div
       class="card relative min-w-[280px] md:min-w-[300px]"
-      *ngIf="!isLoading && policyDetails && policyChoices && !error"
+      *ngIf="!isLoading() && policyDetails() && policyChoices() && !error()"
     >
       <!-- Expiry Banner -->
       <div
@@ -28,19 +28,19 @@
           <img
             class="w-full h-full object-cover"
             [src]="
-              policyType === 'medical'
+              policyType() === 'medical'
                 ? '/assets/policies/medical.png'
-                : policyType === 'motor'
+                : policyType() === 'motor'
                 ? '/assets/policies/car.png'
-                : policyType === 'jop'
+                : policyType() === 'jop'
                 ? '/assets/policies/job.webp'
                 : '/assets/policies/building.png'
             "
             [alt]="
-              'pages.show_all_details.images.' + policyType + '_alt' | translate
+              'pages.show_all_details.images.' + policyType() + '_alt' | translate
             "
             [ngClass]="{
-                        'max-w-[125px]':policyType == 'jop'
+                        'max-w-[125px]':policyType() == 'jop'
                       }"
           />
         </div>
@@ -61,15 +61,15 @@
   </div>
 </div>
 
-  <div *ngIf="policyDetails?.end_date" class="expiry">
+  <div *ngIf="policyDetails()?.end_date" class="expiry">
     <div class="label">
       {{ "pages.show_all_details.labels.expiry_date" | translate }}
     </div>
     <div
       class="value truncate"
-      [title]="formatDate(policyDetails?.end_date)"
+      [title]="formatDate(policyDetails()?.end_date)"
     >
-      {{ formatDate(policyDetails?.end_date) }}
+      {{ formatDate(policyDetails()?.end_date) }}
     </div>
   </div>
 </div>
@@ -82,8 +82,8 @@
             '/',
             currentLang$ | async,
             'policies',
-            policyId,
-            policyType,
+            policyId(),
+            policyType(),
             'comments'
           ]"
           class="show-all-comments"
@@ -93,15 +93,15 @@
         >
         <button
           *ngIf="
-            policyDetails?.request_type === 'corporate' &&
-            policyDetails?.category_id !== 3 && policyDetails.active_status === 'confirmed'
+            policyDetails()?.request_type === 'corporate' &&
+            policyDetails()?.category_id !== 3 && policyDetails()?.active_status === 'confirmed'
           "
           [routerLink]="[
             '/',
             currentLang$ | async,
             'policies',
-            policyId,
-            policyType,
+            policyId(),
+            policyType(),
             'corporate-details'
           ]"
           class="show-all-details"
@@ -117,7 +117,7 @@
     </div>
 
     <!-- Skeleton Loader -->
-    <div *ngIf="isLoading" class="card relative animate-pulse">
+    <div *ngIf="isLoading()" class="card relative animate-pulse">
       <div class="status flex justify-between items-center flex-wrap">
         <div class="flex gap-2 items-center">
           <div class="status-dot bg-gray-300 w-4 h-4 rounded-full"></div>
@@ -134,7 +134,7 @@
           <div class="label h-4 w-20 bg-gray-200 rounded"></div>
           <div class="value h-5 w-40 bg-gray-200 rounded"></div>
         </div>
-        <div *ngIf="policyDetails?.end_date" class="expiry">
+        <div *ngIf="policyDetails()?.end_date" class="expiry">
           <div class="label h-4 w-20 bg-gray-200 rounded"></div>
           <div class="value h-5 w-40 bg-gray-200 rounded"></div>
         </div>
@@ -142,7 +142,7 @@
     </div>
 
     <!-- Error Message -->
-    <div *ngIf="error" class="text-red-600 text-center">{{ error }}</div>
+    <div *ngIf="error()" class="text-red-600 text-center">{{ error() }}</div>
   </div>
 
   <!-- Insurance Details -->
@@ -150,7 +150,7 @@
     <div
       class="relative min-w-[280px] md:min-w-[300px] mx-auto p-4 shadow-lg rounded-2xl font-Alexandria sm:p-6 basic max-w-[600px]"
       style="height: auto"
-      *ngIf="!isLoading && policyDetails && policyChoices && !error"
+      *ngIf="!isLoading() && policyDetails() && policyChoices() && !error()"
       [@fadeIn]
     >
       <div>
@@ -165,11 +165,11 @@
           class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4"
         >
           <span class="text-[#5db5df] text-base capitalize">{{
-            policyChoices | customTranslate : "title"
+            policyChoices() | customTranslate : "title"
           }}</span>
           <button class="basic-btn basic-btn-text">
             {{
-              policyChoices.year_money
+              policyChoices()?.year_money
                 ? ("pages.show_all_details.labels.in_year" | translate)
                 : ("pages.show_all_details.labels.in_month" | translate)
             }}
@@ -178,8 +178,8 @@
 
         <!-- <div class="text-xl sm:text-2xl font-bold text-black mb-4">
           {{
-            policyChoices.year_money ||
-              policyChoices.month_money ||
+            policyChoices()?.year_money ||
+              policyChoices()?.month_money ||
               ("pages.show_all_details.na" | translate)
           }}
         </div> -->
@@ -193,7 +193,7 @@
               }}</span>
             </div>
             <span class="text-red-600 text-xs text-right">{{
-              policyChoices.company_name ||
+              policyChoices()?.company_name ||
                 ("pages.show_all_details.na" | translate)
             }}</span>
           </li>
@@ -206,7 +206,7 @@
               }}</span>
             </div>
             <span class="text-red-600 text-xs text-right">{{
-              policyChoices.month_money ||
+              policyChoices()?.month_money ||
                 ("pages.show_all_details.na" | translate)
             }}</span>
           </li>
@@ -214,12 +214,12 @@
           <!-- Dynamic fields based on policy type -->
           <ng-container
             *ngIf="
-              policyType === 'medical' && policyChoices?.medicalchoices?.length
+              policyType() === 'medical' && policyChoices()?.medicalchoices?.length
             "
           >
             <li
   class="flex items-center justify-between"
-  *ngFor="let choice of policyChoices?.medicalchoices"
+  *ngFor="let choice of policyChoices()?.medicalchoices"
 >
   <div class="flex items-center">
     <img class="w-4 h-4" src="plan.svg" alt="" />
@@ -248,11 +248,11 @@
           </ng-container>
 
           <ng-container
-            *ngIf="policyType === 'motor' && policyChoices?.motorchoices?.length"
+            *ngIf="policyType() === 'motor' && policyChoices()?.motorchoices?.length"
           >
             <li
               class="flex items-center justify-between"
-              *ngFor="let choice of policyChoices?.motorchoices"
+              *ngFor="let choice of policyChoices()?.motorchoices"
             >
               <div class="flex items-center">
                 <img class="w-4 h-4" src="plan.svg" alt="" />
@@ -268,12 +268,12 @@
 
           <ng-container
             *ngIf="
-              policyType === 'building' && policyChoices?.buildingchoices?.length
+              policyType() === 'building' && policyChoices()?.buildingchoices?.length
             "
           >
             <li
               class="flex items-center justify-between"
-              *ngFor="let choice of policyChoices?.buildingchoices"
+              *ngFor="let choice of policyChoices()?.buildingchoices"
             >
               <div class="flex items-center">
                 <img class="w-4 h-4" src="plan.svg" alt="" />
@@ -288,11 +288,11 @@
           </ng-container>
 
           <ng-container
-            *ngIf="policyType === 'jop' && policyChoices?.jopchoices?.length"
+            *ngIf="policyType() === 'jop' && policyChoices()?.jopchoices?.length"
           >
             <li
               class="flex items-center justify-between"
-              *ngFor="let choice of policyChoices?.jopchoices"
+              *ngFor="let choice of policyChoices()?.jopchoices"
             >
               <div class="flex items-center">
                 <img class="w-4 h-4" src="plan.svg" alt="" />
@@ -309,12 +309,12 @@
           <!-- Fallback if no choices are available -->
           <li
             *ngIf="
-              (policyType === 'medical' &&
-                !policyChoices.medicalchoices?.length) ||
-              (policyType === 'motor' && !policyChoices.motorchoices?.length) ||
-              (policyType === 'building' &&
-                !policyChoices.buildingchoices?.length) ||
-              (policyType === 'jop' && !policyChoices.jopchoices?.length)
+              (policyType() === 'medical' &&
+                !policyChoices()?.medicalchoices?.length) ||
+              (policyType() === 'motor' && !policyChoices()?.motorchoices?.length) ||
+              (policyType() === 'building' &&
+                !policyChoices()?.buildingchoices?.length) ||
+              (policyType() === 'jop' && !policyChoices()?.jopchoices?.length)
             "
           >
             <span class="text-sm sm:text-base text-gray-500">{{
@@ -327,7 +327,7 @@
 
     <!-- Skeleton Loader for Insurance Details -->
     <div
-      *ngIf="isLoading"
+      *ngIf="isLoading()"
       class="relative min-w-[280px] mx-auto p-4 shadow-lg rounded-2xl font-Alexandria sm:p-6 basic max-w-[600px] animate-pulse"
       style="height: auto"
     >
@@ -352,6 +352,6 @@
     </div>
 
     <!-- Error Message -->
-    <div *ngIf="error" class="text-red-600 text-center">{{ error }}</div>
+    <div *ngIf="error()" class="text-red-600 text-center">{{ error() }}</div>
   </div>
 </div>

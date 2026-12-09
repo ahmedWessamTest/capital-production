@@ -1,32 +1,33 @@
 <div class="relative w-full h-[65px]">
   <div
     class="flex h-full ps-[30px] pe-[15px] items-center border border-gray-300 rounded-[16px] py-2 bg-white focus-within:border-[#1D9BF0] transition-colors"
-    [ngClass]="{ 'border-red-500': !selectedGovernorate && showError }"
+    [ngClass]="{ 'border-red-500': !selectedGovernorate() && showError() }"
   >
     <div class="flex-1 flex items-center">
       <div
-        *ngIf="selectedGovernorate && !isDropdownOpen"
+        *ngIf="selectedGovernorate() as selGov"
+        [class.hidden]="isDropdownOpen()"
         (click)="onSelectedValueClick()"
         class="inline-flex items-center h-full px-3 py-1 rounded-full border text-sm font-medium bg-[#1D9BF0] text-white border-[#1D9BF0] shadow-md cursor-pointer hover:bg-blue-600 transition-colors"
       >
         {{
           translate.currentLang() === "ar"
-            ? selectedGovernorate.ar_name || selectedGovernorate.name
-            : selectedGovernorate.en_name || selectedGovernorate.name
+            ? selGov.ar_name || selGov.name
+            : selGov.en_name || selGov.name
         }}
       </div>
 
       <input
-        *ngIf="!selectedGovernorate || isDropdownOpen"
+        *ngIf="!selectedGovernorate() || isDropdownOpen()"
         type="text"
         class="flex-1 outline-none w-full text-right"
         [ngClass]="{
           'text-right': translate.currentLang() === 'ar',
           'text-left': translate.currentLang() === 'en'
         }"
-        [placeholder]="hasData ? placeholder : 'Loading...'"
-        [value]="searchValue"
-        [disabled]="!hasData"
+        [placeholder]="hasData() ? placeholder() : 'Loading...'"
+        [value]="searchValue()"
+        [disabled]="!hasData()"
         (focus)="onInputFocus()"
         (input)="onInputChange($event)"
         autocomplete="off"
@@ -35,7 +36,7 @@
     </div>
 
     <button
-      *ngIf="selectedGovernorate"
+      *ngIf="selectedGovernorate()"
       (click)="clearSelection()"
       class="ml-2 text-gray-500 hover:text-red-500 transition-colors cursor-pointer"
       type="button"
@@ -46,7 +47,7 @@
     <svg
       (click)="toggleDropdown()"
       class="w-6 h-6 ml-2 text-gray-400 transition-transform cursor-pointer hover:text-gray-600"
-      [class.rotate-180]="isDropdownOpen"
+      [class.rotate-180]="isDropdownOpen()"
       xmlns="http://www.w3.org/2000/svg"
       width="23"
       height="23"
@@ -63,20 +64,20 @@
   </div>
 
   <div
-    *ngIf="isDropdownOpen && hasData"
+    *ngIf="isDropdownOpen() && hasData()"
     class="absolute bg-white border max-w-2xl right-0 rounded-md mt-1 p-2 w-full shadow-lg z-50 max-h-60 overflow-y-auto"
   >
     <div
-      *ngIf="filteredGovernorates.length === 0"
+      *ngIf="filteredGovernorates().length === 0"
       class="text-gray-500 text-center py-2"
     >
       {{ "pages.motor_policy.form.no_results" | translate }}
     </div>
 
     <!-- Display results in grid -->
-    <div *ngIf="filteredGovernorates.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+    <div *ngIf="filteredGovernorates().length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
       <button
-        *ngFor="let gov of filteredGovernorates; trackBy: trackByFn"
+        *ngFor="let gov of filteredGovernorates(); trackBy: trackByFn"
         (click)="selectGovernorate(gov)"
         [class]="getButtonClasses(gov)"
         class="px-3 py-2 cursor-pointer rounded-full border text-sm font-medium transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300"
@@ -92,7 +93,7 @@
   </div>
 
   <div
-    *ngIf="!hasData && isDropdownOpen"
+    *ngIf="!hasData() && isDropdownOpen()"
     class="absolute bg-white border rounded-md mt-1 p-4 w-full shadow-lg z-50"
   >
     <div class="text-gray-500 text-center">

@@ -7,12 +7,16 @@ import {
 } from '@angular/animations';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
   Component,
+  computed,
+  DestroyRef,
   inject,
   OnInit,
   PLATFORM_ID,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
@@ -29,6 +33,7 @@ import { CarouselModule } from "ngx-owl-carousel-o";
   imports: [CommonModule, RouterModule, TranslatePipe, CarouselModule],
   templateUrl: './user-policies.component.html',
   styleUrls: ['./user-policies.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('fadeInOut', [
       state('loading', style({ opacity: 0.7 })),
@@ -39,26 +44,99 @@ import { CarouselModule } from "ngx-owl-carousel-o";
   ],
 })
 export class UserPoliciesComponent implements OnInit {
-  activeTab: 'current' | 'previous' = 'current';
-  policies: UserPoliciesResponse = {
-    user: null,
-    medical: [],
-    motor: [],
-    building: [],
-    jop: [],
-  };
-  isLoading = true;
-  expiringSoonCount = 0;
   private policiesService = inject(PoliciesService);
   private authService = inject(AuthService);
   private platformId = inject(PLATFORM_ID);
   private router = inject(Router);
   private languageService = inject(LanguageService);
   private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
+
+  readonly activeTab = signal<'current' | 'previous'>('current');
+  readonly policies = signal<UserPoliciesResponse>({
+    user: null,
+    medical: [],
+    motor: [],
+    building: [],
+    jop: [],
+  });
+  readonly isLoading = signal(true);
   readonly policyTypes = ['medical', 'motor', 'building', 'jop'] as const;
   currentLang$ = this.languageService.currentLanguage$;
-  private cdr = inject(ChangeDetectorRef);
-  lang: string = 'en';
+  readonly lang = this.languageService.currentLanguage;
+
+  readonly expiringSoonCount = computed(() => {
+    const p = this.policies();
+    return [
+      ...p.medical.filter(
+        (policy) =>
+          this.isExpiringSoon(policy.end_date) &&
+          this.getPolicyStatus('medical', policy) === 'Running'
+      ),
+      ...p.motor.filter(
+        (policy) =>
+          this.isExpiringSoon(policy.end_date) &&
+          this.getPolicyStatus('motor', policy) === 'Running'
+      ),
+      ...p.building.filter(
+        (policy) =>
+          this.isExpiringSoon(policy.end_date) &&
+          this.getPolicyStatus('building', policy) === 'Running'
+      ),
+      ...p.jop.filter(
+        (policy) =>
+          this.isExpiringSoon(policy.end_date) &&
+          this.getPolicyStatus('jop', policy) === 'Running'
+      ),
+    ].length;
+  });
+
+  readonly allPoliciesSorted = computed(() => {
+    const p = this.policies();
+    const tab = this.activeTab();
+    const allPolicies = [
+      ...p.medical.map((item) => ({ ...item, type: 'medical' as const })),
+      ...p.motor.map((item) => ({ ...item, type: 'motor' as const })),
+      ...p.building.map((item) => ({ ...item, type: 'building' as const })),
+      ...p.jop.map((item) => ({ ...item, type: 'jop' as const })),
+    ];
+
+    const filtered = allPolicies.filter((policy) => {
+      const isCanceled = policy.active_status === 'canceled';
+      const isPending = policy.active_status === 'pending';
+      const isRequested = policy.active_status === 'requested';
+      const isConfirmed = policy.active_status === 'confirmed';
+
+      const endDate = this.formatInputDate(policy.end_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (tab === 'current') {
+        return (
+          isPending ||
+          isRequested ||
+          (isConfirmed && endDate !== null && endDate >= today)
+        );
+      } else {
+        return (
+          !isPending &&
+          !isRequested &&
+          (
+            isCanceled ||
+            (endDate !== null && endDate < today) ||
+            (isConfirmed && !endDate)
+          )
+        );
+      }
+    });
+
+    return filtered.sort((a, b) => {
+      const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
+      const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
+      return dateB.getTime() - dateA.getTime();
+    });
+  });
+
   ngOnInit() {
     if (isPlatformBrowser(this.platformId)) {
       if (!this.authService.isAuthenticated()) {
@@ -67,61 +145,31 @@ export class UserPoliciesComponent implements OnInit {
       }
       this.fetchPolicies();
     }
-    this.languageService.currentLanguage$.subscribe((lang) => {
-      this.lang = lang;
-    });
   }
 
   fetchPolicies() {
     const userId = +this.authService.getUserId();
     if (!userId) {
-      this.isLoading = false;
+      this.isLoading.set(false);
       return;
     }
-    this.isLoading = true;
-    this.policiesService.getUserPolicies(userId).subscribe({
-      next: (data) => {
-        this.policies = data;
-
-        this.expiringSoonCount = this.calculateExpiringSoonCount();
-        this.isLoading = false;
-        this.cdr.markForCheck(); // Add this
-      },
-      error: () => {
-        this.isLoading = false;
-        this.cdr.markForCheck(); // Add this
-      },
-    });
-  }
-
-  private calculateExpiringSoonCount(): number {
-
-    return [
-      ...this.policies.medical.filter(
-        (policy) =>
-          this.isExpiringSoon(policy.end_date) &&
-          this.getPolicyStatus('medical', policy) === 'Running'
-      ),
-      ...this.policies.motor.filter(
-        (policy) =>
-          this.isExpiringSoon(policy.end_date) &&
-          this.getPolicyStatus('motor', policy) === 'Running'
-      ),
-      ...this.policies.building.filter(
-        (policy) =>
-          this.isExpiringSoon(policy.end_date) &&
-          this.getPolicyStatus('building', policy) === 'Running'
-      ),
-      ...this.policies.jop.filter(
-        (policy) =>
-          this.isExpiringSoon(policy.end_date) &&
-          this.getPolicyStatus('jop', policy) === 'Running'
-      ),
-    ].length;
+    this.isLoading.set(true);
+    this.policiesService
+      .getUserPolicies(userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.policies.set(data);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+        },
+      });
   }
 
   switchTab(tab: 'current' | 'previous') {
-    this.activeTab = tab;
+    this.activeTab.set(tab);
   }
 
   formatInputDate(date: string | null): Date | null {
@@ -162,57 +210,7 @@ export class UserPoliciesComponent implements OnInit {
   }
 
   getAllPoliciesSorted() {
-    // Combine all policies from all types with their type information
-    const allPolicies = [
-      ...this.policies.medical.map((p) => ({ ...p, type: 'medical' as const })),
-      ...this.policies.motor.map((p) => ({ ...p, type: 'motor' as const })),
-      ...this.policies.building.map((p) => ({
-        ...p,
-        type: 'building' as const,
-      })),
-      ...this.policies.jop.map((p) => ({ ...p, type: 'jop' as const })),
-    ];
-
-    // Filter based on active tab
-    const filtered = allPolicies.filter((policy) => {
-      const isCanceled = policy.active_status === 'canceled';
-      const isPending = policy.active_status === 'pending';
-      const isRequested = policy.active_status === 'requested';
-      const isConfirmed = policy.active_status === 'confirmed';
-
-      const endDate = this.formatInputDate(policy.end_date);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      if (this.activeTab === 'current') {
-        return (
-          isPending ||
-          isRequested ||
-          (isConfirmed && endDate !== null && endDate >= today)
-        );
-      } else {
-        return (
-          // previous ميقبلش requested/pending
-          !isPending &&
-          !isRequested &&
-          (
-            isCanceled ||
-            (endDate !== null && endDate < today) ||
-            (isConfirmed && !endDate)
-          )
-        );
-      }
-    });
-
-
-
-    console.log(filtered);
-
-    return filtered.sort((a, b) => {
-      const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
-      const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
-      return dateB.getTime() - dateA.getTime();
-    });
+    return this.allPoliciesSorted();
   }
 
   getPolicyStatus(

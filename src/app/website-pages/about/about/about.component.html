@@ -2,7 +2,7 @@
   class="p-4 lg:max-h[820px] md:p-12 overflow-x-hidden lg:p-14 bg-[linear-gradient(rgba(239,248,255,0.905),rgba(239,248,255,0.884)),url('assets/about/amin.webp')] bg-no-repeat bg-center bg-cover"
 >
   <div
-    *ngIf="aboutData$ | async as aboutData; else loading"
+    *ngIf="aboutData() as aboutData; else loading"
     class="flex flex-col gap-8 md:flex-row md:gap-12 items-center capitalize"
   >
     <div class="flex-1 relative">
@@ -20,7 +20,7 @@
         class="absolute w-[150px] h-[150px]  sm:w-[200px] sm:h-[200px] xl:w-[350px] xl:h-[350px] bottom-[10px] right-[20px] md:bottom-[10%] md:right-[-7%] rounded-full   text-wrap p-4 flex items-center justify-center text-white text-xl font-extrabold bg-primary-500 shadow-lg text-center leading-snug"
       >
         <span>
-          <ng-container *ngIf="lang === 'ar'; else englishText">
+          <ng-container *ngIf="lang() === 'ar'; else englishText">
             + {{ aboutData.about.years_of_experience }}<br />
             سنوات من<br />الخبرة
           </ng-container>
@@ -36,7 +36,7 @@
     >
       <div class="flex flex-col gap-[35px] w-full">
         <div class="flex flex-col gap-4">
-          <div *ngIf="isHome" class="flex !h-[30px]">
+          <div *ngIf="isHome()" class="flex !h-[30px]">
             <app-heading
               [headingText]="'about' | translate"
               [showStartSvg]="true"
@@ -44,16 +44,16 @@
             ></app-heading>
           </div>
           <div
-            ngClass="{{ lang === 'ar' ? 'text-right' : 'text-left' }}"
+            ngClass="{{ lang() === 'ar' ? 'text-right' : 'text-left' }}"
             class="text-[#5DB5DF] text-2xl mt-8 md:text-35 font-bold"
             title="{{
-              lang === 'ar'
+              lang() === 'ar'
                 ? aboutData.about.ar_main_title
                 : aboutData.about.en_main_title
             }}"
           >
             {{
-              (lang === "ar"
+              (lang() === "ar"
                 ? aboutData.about.ar_main_title
                 : aboutData.about.en_main_title
               ).slice(0, 100)
@@ -61,10 +61,10 @@
           </div>
         </div>
         <div
-          ngClass="{{ lang === 'ar' ? 'text-right' : 'text-left' }}"
+          ngClass="{{ lang() === 'ar' ? 'text-right' : 'text-left' }}"
           class="about-text justify-center parse overflow-y-auto max-h-[350px]"
           [innerHTML]="
-            lang === 'ar'
+            lang() === 'ar'
               ? aboutData.about.ar_main_content
               : aboutData.about.en_main_content
           "
@@ -89,7 +89,7 @@
           </div>
           <div class="small-about-title text-center">
             {{
-              lang === "ar"
+              lang() === "ar"
                 ? aboutData.about.ar_about_first_feature_title
                 : aboutData.about.en_about_first_feature_title
             }}
@@ -97,13 +97,13 @@
           <div
             class="small-about-text h-[150px] overflow-y-auto"
             title="{{
-              lang === 'ar'
+              lang() === 'ar'
                 ? aboutData.about.ar_about_first_feature_text
                 : aboutData.about.en_about_first_feature_text
             }}"
           >
             {{
-              (lang === "ar"
+              (lang() === "ar"
                 ? aboutData.about.ar_about_first_feature_text
                 : aboutData.about.en_about_first_feature_text
               ).slice(0, 100)
@@ -124,7 +124,7 @@
           </div>
           <div class="small-about-title text-center">
             {{
-              lang === "ar"
+              lang() === "ar"
                 ? aboutData.about.ar_about_second_feature_title
                 : aboutData.about.en_about_second_feature_title
             }}
@@ -132,13 +132,13 @@
           <div
             class="small-about-text h-[150px] overflow-y-auto"
             title="{{
-              lang === 'ar'
+              lang() === 'ar'
                 ? aboutData.about.ar_about_second_feature_text
                 : aboutData.about.en_about_second_feature_text
             }}"
           >
             {{
-              (lang === "ar"
+              (lang() === "ar"
                 ? aboutData.about.ar_about_second_feature_text
                 : aboutData.about.en_about_second_feature_text
               ).slice(0, 100)
@@ -190,20 +190,20 @@
   </ng-template>
 </div>
 
-<div *ngIf="!isHome" class="p-4 md:p-12 lg:p-20">
+<div *ngIf="!isHome()" class="p-4 md:p-12 lg:p-20">
   <div
-    *ngIf="aboutData$ | async as aboutData; else loading"
+    *ngIf="aboutData() as aboutData; else loading"
     class="flex flex-col md:flex-row gap-8 flex-wrap"
   >
     <div
       class="px-8 py-6 rounded-[35px] h-[260px]  overflow-y-auto vision flex-1 flex flex-col gap-8 bg-[linear-gradient(rgba(239,248,255,0.905),rgba(239,248,255,0.884)),url('assets/about/vision.jpg')] bg-no-repeat bg-center bg-cover"
     >
       <div class="mission-title">
-        {{ lang === "ar" ? "رؤيتنا" : "Our Vision" }}
+        {{ lang() === "ar" ? "رؤيتنا" : "Our Vision" }}
       </div>
       <div class="mission-text">
         {{
-          lang === "ar" ? aboutData.about.ar_vision : aboutData.about.en_vision
+          lang() === "ar" ? aboutData.about.ar_vision : aboutData.about.en_vision
         }}
       </div>
     </div>
@@ -211,11 +211,11 @@
       class="h-[260px] px-8 py-6 rounded-[35px] overflow-y-auto mission flex-1 flex flex-col gap-8 bg-[linear-gradient(rgba(239,248,255,0.905),rgba(239,248,255,0.884)),url('assets/about/mission.jpg')] bg-no-repeat bg-center bg-cover"
     >
       <div class="mission-title">
-        {{ lang === "ar" ? "مهمتنا" : "Our Mission" }}
+        {{ lang() === "ar" ? "مهمتنا" : "Our Mission" }}
       </div>
       <div class="mission-text">
         {{
-          lang === "ar"
+          lang() === "ar"
             ? aboutData.about.ar_mission
             : aboutData.about.en_mission
         }}
@@ -240,19 +240,19 @@
   </ng-template>
 </div>
 
-<ng-container *ngIf="!isHome">
+<ng-container *ngIf="!isHome()">
   <div class="p-4 md:p-12 lg:p-20">
     <div
-      *ngIf="aboutData$ | async as aboutData; else loading"
+      *ngIf="aboutData() as aboutData; else loading"
       class="flex flex-col lg:flex-row gap-6 sm:gap-8 lg:gap-12 w-full box-bg py-6 sm:py-8 lg:py-12 px-4 sm:px-6 lg:px-7 bg-[linear-gradient(rgba(239,248,255,0.905),rgba(239,248,255,0.884)),url('assets/about/history.jpg')]"
     >
       <div class="flex flex-1 flex-col gap-4 sm:gap-6 lg:gap-4">
         <div class="heading my-1 heading-underline">
-          {{ lang === "ar" ? "تاريخنا" : "Our History" }}
+          {{ lang() === "ar" ? "تاريخنا" : "Our History" }}
         </div>
         <div
           [innerHTML]="
-            (lang === 'ar'
+            (lang() === 'ar'
               ? aboutData.about.ar_history_title
               : aboutData.about.en_history_title
             ).slice(0, 100)
@@ -298,7 +298,7 @@
               {{ counter?.counter_value }}
             </div>
             <div class="history-num-text min-w-[80px] text-nowrap">
-              {{ lang === "ar" ? counter?.ar_name : counter?.en_name }}
+              {{ lang() === "ar" ? counter?.ar_name : counter?.en_name }}
             </div>
           </div>
         </div>
@@ -309,7 +309,7 @@
             class="history h-[350px] overflow-y-auto"
             style="text-align: justify"
             [innerHTML]="
-              lang === 'ar'
+              lang() === 'ar'
                 ? aboutData.about.ar_history_text
                 : aboutData.about.en_history_text
             "

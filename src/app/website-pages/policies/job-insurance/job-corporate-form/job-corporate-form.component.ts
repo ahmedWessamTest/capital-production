@@ -1,10 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
   Component,
-
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
   FormGroup,
@@ -48,26 +53,38 @@ import { formDataToObject } from '@core/utils/form-utils';
     CustomTranslatePipe,
   ],
   templateUrl: './job-corporate-form.component.html',
-  styleUrl: './job-corporate-form.component.css'
+  styleUrl: './job-corporate-form.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobCorporateFormComponent {
-  userDataStatus:Record<string, boolean> = {
-name: false,
-email: false,
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private jopPolicyService = inject(JopPolicyService);
+  public translate = inject(TranslateService);
+  private languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private router = inject(Router);
+  private authStorage = inject(AuthStorageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+
+  userDataStatus: Record<string, boolean> = {
+    name: false,
+    email: false,
     phone: false,
   };
   claimForm: FormGroup;
-  step = 0;
-  progress = 14.3;
-  selectedPlan: JopInsurance | null = null;
-  leadId: number | null = null;
-  isLoading = false;
-  isNeedCallLoading = false;
-  showPlans = false;
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  plans: JopInsurance[] = [];
-  category: JopCategory | null = null;
+  readonly step = signal(0);
+  readonly progress = signal(14.3);
+  readonly selectedPlan = signal<JopInsurance | null>(null);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly isNeedCallLoading = signal(false);
+  readonly showPlans = signal(false);
+  readonly plans = signal<JopInsurance[]>([]);
+  readonly category = signal<JopCategory | null>(null);
+  readonly currentLanguage = this.languageService.currentLanguage;
 
   positionOptions: GovernorateOption[] = [
     {
@@ -225,7 +242,7 @@ email: false,
 
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -247,19 +264,16 @@ email: false,
     rtl: false,
   };
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private jopPolicyService: JopPolicyService,
-    public translate: TranslateService,
-    private languageService: LanguageService,
-    private alertService: AlertService,
-    private router: Router,
-    private authStorage: AuthStorageService,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title
-  ) {
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next'],
+    };
+  });
+
+  constructor() {
     this.claimForm = this.fb.group({
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125]\d{8}$/)]],
@@ -274,7 +288,7 @@ email: false,
         ],
       ],
       jop_title: ['', Validators.required],
-      customJobTitle: [''], 
+      customJobTitle: [''],
       company_name: ['', Validators.required],
       company_employee_number: ['', [Validators.required, Validators.min(1)]],
       company_employee_avg: ['', [Validators.required]],
@@ -285,24 +299,13 @@ email: false,
       needCall: ['No'],
     });
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(
-      (lang) => {
-        this.cdr.markForCheck();
-        this.updateCarouselDirection(lang);
-        this.currentLanguage = lang;
-      }
-    );
-
-
-
-    this.alertSubscription = this.alertService.showAlert$.subscribe((show) => {
-      if (!show && this.step === 7) {
-        this.showPlans = true;
-        console.log("after plan");
+    effect(() => {
+      const show = this.alertService.showAlert();
+      if (!show && this.step() === 7) {
+        this.showPlans.set(true);
       }
     });
   }
-  currentLanguage: string = 'en';
 fillUserData(userData: UserData | null):void {
 if(userData) {
         const {name, email, phone} = userData as UserData;
@@ -333,7 +336,7 @@ this.userDataStatus = {
       if (value && Number(value) > 0) {
         this.fetchPlans(value);
       } else {
-        this.plans = [];
+        this.plans.set([]);
       }
     });
   }
@@ -342,7 +345,7 @@ this.userDataStatus = {
       .getInsurancePolicies(employeeNumber)
       .pipe(
         tap((data) => {
-          this.category = data.category;
+          this.category.set(data.category);
           const metaTitle =
             this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_title
@@ -358,8 +361,7 @@ this.userDataStatus = {
             content: metaDescription,
           });
 
-          this.plans = data.category.jopinsurances;
-          this.cdr.markForCheck();
+          this.plans.set(data.category.jopinsurances);
         }),
         catchError((err) => {
           console.error('Error fetching job data:', err);
@@ -372,26 +374,6 @@ this.userDataStatus = {
         })
       )
       .subscribe();
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next'],
-      };
-    }
   }
 
 
@@ -460,9 +442,9 @@ this.userDataStatus = {
   }
 
   onPlanSelected(plan: JopInsurance) {
-    this.selectedPlan = plan;
-    this.step++;
-    this.progress = 100;
+    this.selectedPlan.set(plan);
+    this.step.update(v => v + 1);
+    this.progress.set(100);
   }
 
   private createFormData(): FormData {
@@ -471,52 +453,52 @@ this.userDataStatus = {
       {
         key: 'name',
         value: this.claimForm.get('name')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'phone',
         value: this.claimForm.get('phone')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'email',
         value: this.claimForm.get('email')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_name',
         value: this.claimForm.get('company_name')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_address',
         value: this.claimForm.get('company_address')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_employee_number',
         value: this.claimForm.get('company_employee_number')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'jop_title',
         value: this.claimForm.get('jop_title')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_employee_avg',
         value: this.claimForm.get('company_employee_avg')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'company_employee_total_money',
         value: this.claimForm.get('company_employee_total_money')?.value,
-        include: this.step >= 0,
+        include: this.step() >= 0,
       },
       {
         key: 'need_call',
         value: this.claimForm.get('needCall')?.value || 'No',
-        include: this.step >= 3,
+        include: this.step() >= 3,
       },
     ];
 
@@ -532,13 +514,13 @@ this.userDataStatus = {
   }
 
   needCall() {
-    this.isNeedCallLoading = true;
+    this.isNeedCallLoading.set(true);
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
     const lang = this.translate.currentLang() || 'en';
-    if (this.leadId) {
+    if (this.leadId()!) {
       this.jopPolicyService
-        .updateLead(this.leadId, formData)
+        .updateLead(this.leadId()!, formData)
         .pipe(
           tap((response) => {
             let buttonLabel = this.translate.instant(
@@ -569,7 +551,7 @@ this.userDataStatus = {
             });
             return of(null);
           }),
-          tap(() => (this.isNeedCallLoading = false))
+          tap(() => (this.isNeedCallLoading.set(false)))
         )
         .subscribe();
     } else {
@@ -605,14 +587,14 @@ this.userDataStatus = {
             });
             return of(null);
           }),
-          tap(() => (this.isNeedCallLoading = false))
+          tap(() => (this.isNeedCallLoading.set(false)))
         )
         .subscribe();
     }
   }
 
   nextStep() {
-    const currentStepFields = this.steps[this.step].formFields;
+    const currentStepFields = this.steps[this.step()].formFields;
     currentStepFields.forEach((field) => {
       const control = this.claimForm.get(field);
       if (control && !control.disabled) {
@@ -621,7 +603,7 @@ this.userDataStatus = {
     });
 
     // Special handling for step 4 (Position/Profession) - validate customJobTitle if "Other" is selected
-    if (this.step === 4 && this.claimForm.get('jop_title')?.value === 'Other') {
+    if (this.step() === 4 && this.claimForm.get('jop_title')?.value === 'Other') {
       const customJobTitleControl = this.claimForm.get('customJobTitle');
       if (customJobTitleControl && !customJobTitleControl.disabled) {
         customJobTitleControl.markAsTouched();
@@ -634,7 +616,7 @@ this.userDataStatus = {
     });
 
     // Additional validation for customJobTitle when "Other" is selected
-    if (this.step === 4 && this.claimForm.get('jop_title')?.value === 'Other') {
+    if (this.step() === 4 && this.claimForm.get('jop_title')?.value === 'Other') {
       const customJobTitleControl = this.claimForm.get('customJobTitle');
       if (customJobTitleControl && !customJobTitleControl.disabled && !customJobTitleControl.valid) {
         return;
@@ -645,10 +627,10 @@ this.userDataStatus = {
       return;
     }
 
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
-    if (this.step === 0 && !this.authService.isAuthenticated()) {
+    if (this.step() === 0 && !this.authService.isAuthenticated()) {
       const formData = this.claimForm.value;
       const registerData = {
         name: formData.name,
@@ -661,7 +643,7 @@ this.userDataStatus = {
         .pipe(
           catchError((error: HttpErrorResponse) => {
             console.error('Registration error:', error);
-            this.isLoading = false;
+            this.isLoading.set(false);
             let errorMessage = this.translate.instant(
               'pages.home_form.errors.registration_failed'
             );
@@ -706,7 +688,7 @@ this.userDataStatus = {
             this.proceedWithNextStep();
           },
           error: () => {
-            this.isLoading = false;
+            this.isLoading.set(false);
           },
         });
     } else {
@@ -748,17 +730,17 @@ updateUserData(): void {
 }
   private proceedWithNextStep() {
     const formData = this.createFormData();
-    if (this.step === 0) {
+    if (this.step() === 0) {
       console.log(formData, 'formDatabefore');
       this.jopPolicyService
         .createLead(formData)
         .pipe(
           tap((response: any) => {
-            this.leadId = response.data.id;
-            this.step++;
-            this.progress = (this.step + 1) * 14.3;
-            if (this.step === 7) {
-              this.showPlans = false;
+            this.leadId.set(response.data.id);
+            this.step.update(v => v + 1);
+            this.progress.set((this.step() + 1) * 14.3);
+            if (this.step() === 7) {
+              this.showPlans.set(false);
               this.alertService.showGeneral({
                 messages: [
                   this.translate.instant(
@@ -788,7 +770,7 @@ updateUserData(): void {
         )
         .subscribe({
           complete: () => {
-            this.isLoading = false;
+            this.isLoading.set(false);
             setTimeout(() => {
               this.alertService.hide();
             }, 1000)
@@ -797,13 +779,13 @@ updateUserData(): void {
         this.updateUserData();
     } else {
       this.jopPolicyService
-        .updateLead(this.leadId!, formData)
+        .updateLead(this.leadId()!, formData)
         .pipe(
           tap(() => {
-            this.step++;
-            this.progress = (this.step + 1) * 14.3;
-            if (this.step === 7) {
-              this.showPlans = false;
+            this.step.update(v => v + 1);
+            this.progress.set((this.step() + 1) * 14.3);
+            if (this.step() === 7) {
+              this.showPlans.set(false);
               this.alertService.showGeneral({
                 messages: [
                   this.translate.instant(
@@ -827,7 +809,7 @@ updateUserData(): void {
         )
         .subscribe({
           complete: () => {
-            this.isLoading = false;
+            this.isLoading.set(false);
             setTimeout(() => {
               this.alertService.hide();
             }, 1000)
@@ -837,7 +819,7 @@ updateUserData(): void {
   }
 
   pay() {
-    if (!this.selectedPlan || !this.category) {
+    if (!this.selectedPlan() || !this.category()) {
       this.alertService.showNotification({
         translationKeys: {
           message: 'pages.building_policy.errors.no_plan_selected',
@@ -845,8 +827,8 @@ updateUserData(): void {
       });
       return;
     }
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
     this.proceedWithPayment();
   }
@@ -858,9 +840,9 @@ updateUserData(): void {
       : this.claimForm.get('jop_title')?.value;
 
     const policyData: JopPolicyDataCorporate = {
-      category_id: String(this.category!.id),
+      category_id: String(this.category()!.id),
       user_id: this.authService.getUserId() || '0',
-      jop_insurance_id: String(this.selectedPlan!.id),
+      jop_insurance_id: String(this.selectedPlan()!.id),
       name: this.claimForm.get('name')?.value,
       email: this.claimForm.get('email')?.value,
       phone: this.claimForm.get('phone')?.value,
@@ -877,9 +859,9 @@ updateUserData(): void {
     };
     const lang = this.translate.currentLang() || 'en';
 
-    if (this.leadId) {
+    if (this.leadId()!) {
       // Handle async operation properly
-      this.jopPolicyService.getLead(this.leadId).subscribe((res: any) => {
+      this.jopPolicyService.getLead(this.leadId()!).subscribe((res: any) => {
         const finalPolicyData = {
           ...policyData,
           jop_main_id: res.data.jop_main_id,
@@ -911,12 +893,12 @@ updateUserData(): void {
               });
               this.router.navigate(['/', lang, 'home']);
               this.claimForm.reset();
-              this.step = 0;
-              this.plans = [];
-              this.category = null;
-              this.progress = 14.3;
-              this.selectedPlan = null;
-              this.leadId = null;
+              this.step.set(0);
+              this.plans.set([]);
+              this.category.set(null);
+              this.progress.set(14.3);
+              this.selectedPlan.set(null);
+              this.leadId.set(null);
             }),
             catchError((err) => {
               console.error('Error submitting policy:', err);
@@ -962,12 +944,12 @@ updateUserData(): void {
             this.router.navigate(['/', lang, 'home']);
 
             this.claimForm.reset();
-            this.step = 0;
-            this.plans = [];
-            this.category = null;
-            this.progress = 14.3;
-            this.selectedPlan = null;
-            this.leadId = null;
+            this.step.set(0);
+            this.plans.set([]);
+            this.category.set(null);
+            this.progress.set(14.3);
+            this.selectedPlan.set(null);
+            this.leadId.set(null);
           }),
           catchError((err) => {
             console.error('Error submitting policy:', err);

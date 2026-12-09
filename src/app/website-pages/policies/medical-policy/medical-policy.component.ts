@@ -1,11 +1,12 @@
 
 
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, QueryList, ViewChildren, AfterViewInit, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, OnInit, ElementRef, AfterViewInit, inject, PLATFORM_ID, signal, viewChild, viewChildren } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { of, Subscription } from 'rxjs';
+import { of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
@@ -35,24 +36,40 @@ import { LeadTypeConfig, LeadTypeSelectorComponent } from "@core/shared/lead-typ
     LeadTypeSelectorComponent
   ],
   templateUrl: './medical-policy.component.html',
-  styleUrls: ['./medical-policy.component.css']
+  styleUrls: ['./medical-policy.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit {
-  showForm = false;
-  step = 0;
-  progress = 20;
-  selectedPlan: MedicalInsurance | null = null;
-  leadId: number | null = null;
-  isLoading = false; // Updated to false initially
-  isTextContentLoading = true; // New property for text loading state
-  isImageLoading = false; // New property for image loading state
-  imageLoaded = false; // New property to track image load status
-  isNeedCallLoading = false;
-  showPlans = false;
-  counters: Counter[] = [];
-  userSelectedLead: 'corporate' | 'individual' = 'individual';
-  leadType: 'corporate' | 'individual' | null = null;
-  showSelectLead: boolean = false
+export class MedicalPolicyComponent implements OnInit, AfterViewInit {
+  private medicalInsuranceService = inject(MedicalInsuranceService);
+  public translate = inject(TranslateService);
+  public languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private genericDataService = inject(UpdatedGenericDataService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+  private platformId = inject(PLATFORM_ID);
+
+  readonly owlCarousel = viewChild<CarouselComponent>('owlCarousel');
+  readonly planCards = viewChildren<ElementRef>('planCard');
+
+  readonly showForm = signal(false);
+  readonly step = signal(0);
+  readonly progress = signal(20);
+  readonly selectedPlan = signal<MedicalInsurance | null>(null);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly isTextContentLoading = signal(true);
+  readonly isImageLoading = signal(false);
+  readonly imageLoaded = signal(false);
+  readonly isNeedCallLoading = signal(false);
+  readonly showPlans = signal(false);
+  readonly counters = signal<Counter[]>([]);
+  readonly userSelectedLead = signal<'corporate' | 'individual'>('individual');
+  readonly leadType = signal<'corporate' | 'individual' | null>(null);
+  readonly showSelectLead = signal(false);
+  readonly currentLanguage = this.languageService.currentLanguage;
+
   leadTypeConfig: LeadTypeConfig = {
     title: 'pages.professional_indemnity.form.lead_type.can_i_know',
     subtitle: 'pages.professional_indemnity.form.lead_type.individual_or_corporate',
@@ -69,15 +86,12 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
       }
     ]
   };
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  private platformId = inject(PLATFORM_ID);
-  plans: MedicalInsurance[] = [];
+  readonly plans = signal<MedicalInsurance[]>([]);
   genders: GovernorateOption[] = [
     { id: 'male', name: 'Male', code: 'MALE', en_name: 'Male', ar_name: 'ذكر' },
     { id: 'female', name: 'Female', code: 'FEMALE', en_name: 'Female', ar_name: 'أنثى' }
   ];
-  category: MedicalCategory | null = null;
+  readonly category = signal<MedicalCategory | null>(null);
 
   steps = [
     { en_title: 'Personal Information', ar_title: 'المعلومات الشخصية', formFields: ['name', 'phone', 'email'] },
@@ -87,7 +101,7 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
     { en_title: 'Payment', ar_title: 'الدفع', formFields: ['paymentType', 'paymentMethod'] }
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -106,108 +120,75 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
       600: { items: 2, nav: false },
       1000: { items: 3, nav: false }
     }
-  }
+  };
+
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next'],
+    };
+  });
+
   today: string;
-  currentLanguage: string = 'en';
 
   goBack() {
     history.back();
   }
-  constructor(
-    private medicalInsuranceService: MedicalInsuranceService,
-    public translate: TranslateService,
-    public languageService: LanguageService,
-    private alertService: AlertService,
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title
-  ) {
+  constructor() {
     this.today = new Date().toISOString().split('T')[0];
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.cdr.markForCheck()
-      this.updateCarouselDirection(lang);
-
-      this.currentLanguage = lang;
-
-    });
-
-    this.alertSubscription = this.alertService.showAlert$.subscribe(show => {
-      if (!show && this.step === 3) {
-        this.showPlans = true;
+    effect(() => {
+      const show = this.alertService.showAlert();
+      if (!show && this.step() === 3) {
+        this.showPlans.set(true);
       }
     });
   }
 
 
   ngOnInit(): void {
-    this.isTextContentLoading = true;
-    this.isImageLoading = false; // Initialize to false to trigger image load immediately
-    this.imageLoaded = false;
+    this.isTextContentLoading.set(true);
+    this.isImageLoading.set(false); // Initialize to false to trigger image load immediately
+    this.imageLoaded.set(false);
     this.genericDataService.getCounters().subscribe(data => {
-      this.counters = data.filter((counter: Counter) => counter.id === 7);
-      this.cdr.markForCheck();
+      this.counters.set(data.filter((counter: Counter) => counter.id === 7));
     });
 
     this.medicalInsuranceService.fetchMedicalData().pipe(
       tap(data => {
-        this.category = data.category;
-        this.plans = this.medicalInsuranceService.getActiveInsurances();
-        this.cdr.markForCheck()
+        this.category.set(data.category);
+        this.plans.set(this.medicalInsuranceService.getActiveInsurances());
 
         const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
         const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
-        this.cdr.markForCheck();
-        this.isTextContentLoading = false;
+        this.isTextContentLoading.set(false);
       }),
       catchError(err => {
         console.error('Error fetching medical data:', err);
         this.alertService.showNotification({
           translationKeys: { message: 'pages.medical_policy.errors.data_fetch_failed' }
         });
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        this.isTextContentLoading.set(false);
         return of(null);
       })
     ).subscribe();
   }
 
   onImageLoad(): void {
-    this.imageLoaded = true;
-    this.isImageLoading = false;
-    this.cdr.markForCheck();
+    this.imageLoaded.set(true);
+    this.isImageLoading.set(false);
   }
 
   onImageError(): void {
-    this.isImageLoading = false;
-    this.imageLoaded = false;
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
     this.alertService.showNotification({
       translationKeys: { message: 'pages.medical_policy.errors.image_load_failed' }
     });
-    this.cdr.markForCheck();
-  }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
-      };
-    }
   }
 
   scrollToForm(): void {
@@ -221,10 +202,6 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
       }
     }, 50);
   }
-
-  @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
-
-  @ViewChildren('planCard') planCards!: QueryList<ElementRef>;
 
   ngAfterViewInit() {
     setTimeout(() => {
@@ -248,10 +225,10 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
   }
 
   onLeadTypeSelected(value: any): void {
-    this.userSelectedLead = value;
+    this.userSelectedLead.set(value);
   }
   selectFrom() {
-    this.leadType = this.userSelectedLead;
-    this.showSelectLead = false;
+    this.leadType.set(this.userSelectedLead());
+    this.showSelectLead.set(false);
   }
 }

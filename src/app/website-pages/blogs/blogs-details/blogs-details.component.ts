@@ -1,5 +1,6 @@
 
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -32,6 +33,7 @@ interface BlogResponse {
   imports: [CommonModule, RouterModule, SafeHtmlComponent, SafeHtmlPipe],
   templateUrl: './blogs-details.component.html',
   styleUrls: ['./blogs-details.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('skeletonAnimation', [
       transition(':enter', [
@@ -42,35 +44,69 @@ interface BlogResponse {
   ],
 })
 export class BlogPostComponent implements OnInit {
-  blog: EnglishBlog | ArabicBlog | null = null;
-  sidebarPosts: SidebarPost[] = [];
-  isLoading = signal(true);
-  API_CONFIG = API_CONFIG.BASE_URL_IMAGE;
-  loadedImages = new Set<number>();
+  private blogsService = inject(EnglishBlogsService);
+  private arabicBlogsService = inject(ArabicBlogsService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  public languageService = inject(LanguageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
-  constructor(
-    private blogsService: EnglishBlogsService,
-    private arabicBlogsService: ArabicBlogsService,
-    private route: ActivatedRoute,
-    private router: Router,
-    public languageService: LanguageService,
-    private meta: Meta,
-    private title: Title
-  ) { }
+  readonly blog = signal<EnglishBlog | ArabicBlog | null>(null);
+  readonly sidebarPosts = signal<SidebarPost[]>([]);
+  readonly isLoading = signal(true);
+  API_CONFIG = API_CONFIG.BASE_URL_IMAGE;
+  readonly loadedImages = signal<Set<number>>(new Set());
+
+  readonly blogTitle = computed(() => {
+    const b = this.blog();
+    if (!b) return '';
+    return this.languageService.currentLanguage() === 'en'
+      ? (b as EnglishBlog).en_blog_title
+      : (b as ArabicBlog).ar_blog_title;
+  });
+
+  readonly blogText = computed(() => {
+    const b = this.blog();
+    if (!b) return '';
+    return this.languageService.currentLanguage() === 'en'
+      ? (b as EnglishBlog).en_blog_text
+      : (b as ArabicBlog).ar_blog_text;
+  });
+
+  readonly firstScriptText = computed(() => {
+    const b = this.blog();
+    if (!b) return '';
+    return this.languageService.currentLanguage() === 'en'
+      ? (b as EnglishBlog).en_first_script_text
+      : (b as ArabicBlog).ar_first_script_text;
+  });
+
+  readonly secondScriptText = computed(() => {
+    const b = this.blog();
+    if (!b) return '';
+    return this.languageService.currentLanguage() === 'en'
+      ? (b as EnglishBlog).en_second_script_text
+      : (b as ArabicBlog).ar_second_script_text;
+  });
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(
-      tap(params => {
-        const slug = params.get('slug');
-        const lang = params.get('lang');
-        if (!slug || !lang || lang !== this.languageService.getCurrentLanguage()) {
-          this.redirectToBlogList();
-          return;
-        }
-        this.loadBlog(slug);
-      })
-    ).subscribe();
+    this.route.paramMap
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        tap((params) => {
+          const slug = params.get('slug');
+          const lang = params.get('lang');
+          if (!slug || !lang || lang !== this.languageService.getCurrentLanguage()) {
+            this.redirectToBlogList();
+            return;
+          }
+          this.loadBlog(slug);
+        })
+      )
+      .subscribe();
   }
 
   loadBlog(slug: string): void {
@@ -99,15 +135,15 @@ export class BlogPostComponent implements OnInit {
           this.redirectToBlogList();
           return;
         }
-        this.blog = response.blog;
+        this.blog.set(response.blog);
 
         // Set SEO meta tags
         const metaTitle = this.languageService.getCurrentLanguage() === 'ar'
-          ? (this.blog as ArabicBlog).ar_meta_title || (this.blog as ArabicBlog).ar_blog_title
-          : (this.blog as EnglishBlog).en_meta_title || (this.blog as EnglishBlog).en_blog_title;
+          ? (response.blog as ArabicBlog).ar_meta_title || (response.blog as ArabicBlog).ar_blog_title
+          : (response.blog as EnglishBlog).en_meta_title || (response.blog as EnglishBlog).en_blog_title;
         const metaText = this.languageService.getCurrentLanguage() === 'ar'
-          ? (this.blog as ArabicBlog).ar_meta_text || ''
-          : (this.blog as EnglishBlog).en_meta_text || '';
+          ? (response.blog as ArabicBlog).ar_meta_text || ''
+          : (response.blog as EnglishBlog).en_meta_text || '';
         const canonicalUrl = this.document.location?.href || '';
         const imageUrl = this.getOptimizedImageUrl(response.blog.main_image);
 
@@ -124,16 +160,18 @@ export class BlogPostComponent implements OnInit {
         this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
         this.meta.updateTag({ rel: 'canonical', href: canonicalUrl });
 
-        this.sidebarPosts = response.blogs
-          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-          .slice(0, 5)
-          .map((blog) => ({
-            id: blog.id,
-            title: this.languageService.getCurrentLanguage() === 'ar' ? (blog as ArabicBlog).ar_blog_title : (blog as EnglishBlog).en_blog_title,
-            date: blog.blog_date ?? new Date().toISOString().split('T')[0],
-            image: blog.main_image,
-            slug: this.languageService.getCurrentLanguage() === 'ar' ? (blog as ArabicBlog).ar_slug : (blog as EnglishBlog).en_slug,
-          }));
+        this.sidebarPosts.set(
+          response.blogs
+            .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+            .slice(0, 5)
+            .map((blog) => ({
+              id: blog.id,
+              title: this.languageService.getCurrentLanguage() === 'ar' ? (blog as ArabicBlog).ar_blog_title : (blog as EnglishBlog).en_blog_title,
+              date: blog.blog_date ?? new Date().toISOString().split('T')[0],
+              image: blog.main_image,
+              slug: this.languageService.getCurrentLanguage() === 'ar' ? (blog as ArabicBlog).ar_slug : (blog as EnglishBlog).en_slug,
+            }))
+        );
         this.isLoading.set(false);
       },
       error: () => this.redirectToBlogList(),
@@ -142,34 +180,6 @@ export class BlogPostComponent implements OnInit {
 
   getOptimizedImageUrl(imagePath: string): string {
     return `${this.API_CONFIG}${imagePath}?w=1200&h=300&fit=crop&q=80`;
-  }
-
-  getBlogTitle(): string {
-    if (!this.blog) return '';
-    return this.languageService.getCurrentLanguage() === 'en'
-      ? (this.blog as EnglishBlog).en_blog_title
-      : (this.blog as ArabicBlog).ar_blog_title;
-  }
-
-  getBlogText(): string {
-    if (!this.blog) return '';
-    return this.languageService.getCurrentLanguage() === 'en'
-      ? (this.blog as EnglishBlog).en_blog_text
-      : (this.blog as ArabicBlog).ar_blog_text;
-  }
-
-  getFirstScriptText(): string {
-    if (!this.blog) return '';
-    return this.languageService.getCurrentLanguage() === 'en'
-      ? (this.blog as EnglishBlog).en_first_script_text
-      : (this.blog as ArabicBlog).ar_first_script_text;
-  }
-
-  getSecondScriptText(): string {
-    if (!this.blog) return '';
-    return this.languageService.getCurrentLanguage() === 'en'
-      ? (this.blog as EnglishBlog).en_second_script_text
-      : (this.blog as ArabicBlog).ar_second_script_text;
   }
 
   redirectToBlogList(): void {
@@ -186,10 +196,14 @@ export class BlogPostComponent implements OnInit {
   }
 
   onImageLoad(postId: number): void {
-    this.loadedImages.add(postId);
+    this.loadedImages.update((set) => {
+      const next = new Set(set);
+      next.add(postId);
+      return next;
+    });
   }
 
   isImageLoaded(postId: number): boolean {
-    return this.loadedImages.has(postId);
+    return this.loadedImages().has(postId);
   }
 }

@@ -816,7 +816,7 @@
 
 
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal, WritableSignal, OnChanges, SimpleChanges, Input } from '@angular/core';
+import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable, BehaviorSubject, map, of, tap, shareReplay, finalize } from 'rxjs';
 import { API_CONFIG } from '@core/conf/api.config';
 import { EnglishBlog } from './blogs/english-blogs.service';
@@ -1172,7 +1172,7 @@ type CacheKey = 'homeData' | 'aboutData' | 'contactData' | 'claimInfo' | 'aboutD
 @Injectable({
   providedIn: 'root',
 })
-export class UpdatedGenericDataService implements OnChanges {
+export class UpdatedGenericDataService {
   private _http = inject(HttpClient);
   private baseUrl = API_CONFIG.BASE_URL;
 
@@ -1231,8 +1231,6 @@ export class UpdatedGenericDataService implements OnChanges {
   private inFlightRequests = new Map<string, Observable<unknown>>();
   private claimInfoCacheMap = new Map<number, { data: ClaimInfo; timestamp: number }>();
   private singleCategoryCache = new Map<number, { data: HomeDataResponse; timestamp: number }>();
-
-  @Input() policyType: 'medical' | 'motor' | 'property' | null = null;
 
   get homeData() {
     return this.homeDataCache;
@@ -1315,12 +1313,6 @@ export class UpdatedGenericDataService implements OnChanges {
 
   private isBrowser(): boolean {
     return typeof window !== 'undefined';
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['policyType'] && this.isBrowser()) {
-      this.getPartners().subscribe();
-    }
   }
 
   fetchAllData(): void {
@@ -1491,14 +1483,7 @@ export class UpdatedGenericDataService implements OnChanges {
   }
 
   private filterPartners(partners: Partner[]): Partner[] {
-    if (!this.policyType) return partners;
-    const categoryIdMap: { [key: string]: number } = {
-      medical: 1,
-      motor: 2,
-      property: 3,
-    };
-    const categoryId = categoryIdMap[this.policyType];
-    return partners.filter(partner => partner.category_id === categoryId);
+    return partners;
   }
 
   invalidateCache(cacheKey: CacheKey): void {

@@ -1,5 +1,16 @@
-// policy-drop-down.component.ts
-import { Component, EventEmitter, Input, Output, ElementRef, OnInit, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
@@ -14,144 +25,133 @@ export interface GovernorateOption {
 
 @Component({
   selector: 'app-policy-drop-down',
-
   imports: [CommonModule, TranslatePipe],
   templateUrl: './policy-drop-down.component.html',
-  styleUrls: ['./policy-drop-down.component.css']
+  styleUrls: ['./policy-drop-down.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PolicyDropDownComponent implements OnInit, OnChanges {
-  @Input() placeholder: string = 'Select Option';
-  @Input() governorates: GovernorateOption[] = [];
-  @Input() displayProperty: string = 'name';
-  @Input() valueProperty: string = 'id';
-  @Input() selectedValue: any = null;
-  @Input() showError: boolean = false;
-  @Output() selected = new EventEmitter<GovernorateOption>();
-  @Output() focused = new EventEmitter<void>(); // New event for focus
+export class PolicyDropDownComponent {
+  private elementRef = inject(ElementRef);
+  public translate = inject(TranslateService);
 
-  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
+  readonly placeholder = input<string>('Select Option');
+  readonly governorates = input<GovernorateOption[]>([]);
+  readonly displayProperty = input<string>('name');
+  readonly valueProperty = input<string>('id');
+  readonly selectedValue = input<any>(null);
+  readonly showError = input<boolean>(false);
 
-  filteredGovernorates: GovernorateOption[] = [];
-  selectedGovernorate: GovernorateOption | null = null;
-  isDropdownOpen = false;
-  searchValue = '';
+  readonly selected = output<GovernorateOption>();
+  readonly focused = output<void>();
 
-  constructor(
-    private elementRef: ElementRef,
-    public translate: TranslateService
-  ) { }
+  readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
-  ngOnInit() {
-    this.initializeData();
-  }
+  readonly filteredGovernorates = linkedSignal<GovernorateOption[]>(() =>
+    this.governorates()?.length ? [...this.governorates()] : []
+  );
 
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['governorates']) {
-      this.initializeData();
-    }
-    if (changes['selectedValue'] && this.selectedValue) {
-      this.setSelectedValue(this.selectedValue);
-    }
-  }
+  readonly selectedGovernorate = linkedSignal<GovernorateOption | null>(() => {
+    const value = this.selectedValue();
+    const govs = this.governorates();
+    if (!value || !govs?.length) return null;
+    const vp = this.valueProperty();
+    return govs.find((gov) => gov[vp] === value || gov.id === value || gov === value) ?? null;
+  });
 
-  private initializeData() {
-    if (this.governorates && this.governorates.length > 0) {
-      this.filteredGovernorates = [...this.governorates];
-      if (this.selectedValue) {
-        this.setSelectedValue(this.selectedValue);
+  readonly isDropdownOpen = signal(false);
+  readonly searchValue = signal('');
+  readonly hasData = computed(() => (this.governorates()?.length ?? 0) > 0);
+
+  constructor() {
+    effect(() => {
+      const gov = this.selectedGovernorate();
+      if (gov && !this.isDropdownOpen()) {
+        this.searchValue.set(this.getDisplayValue(gov));
       }
-    } else {
-      this.filteredGovernorates = [];
-    }
-  }
-
-  private setSelectedValue(value: any) {
-    const selected = this.governorates.find(gov =>
-      gov[this.valueProperty] === value ||
-      gov.id === value ||
-      gov === value
-    );
-    if (selected) {
-      this.selectedGovernorate = selected;
-      this.searchValue = this.getDisplayValue(selected);
-    }
+    });
   }
 
   onDocumentClick(event: Event) {
     if (!this.elementRef.nativeElement.contains(event.target)) {
-      this.isDropdownOpen = false;
-      if (!this.selectedGovernorate && this.searchValue) {
-        this.searchValue = '';
+      this.isDropdownOpen.set(false);
+      if (!this.selectedGovernorate() && this.searchValue()) {
+        this.searchValue.set('');
       }
     }
   }
 
   onEscapeKey(event: KeyboardEvent) {
-    this.isDropdownOpen = false;
-    if (!this.selectedGovernorate && this.searchValue) {
-      this.searchValue = '';
+    this.isDropdownOpen.set(false);
+    if (!this.selectedGovernorate() && this.searchValue()) {
+      this.searchValue.set('');
     }
   }
 
   onSelectedValueClick() {
-    this.isDropdownOpen = true;
-    this.filteredGovernorates = [...this.governorates];
+    this.isDropdownOpen.set(true);
+    this.filteredGovernorates.set([...this.governorates()]);
     setTimeout(() => {
-      if (this.searchInput) {
-        this.searchInput.nativeElement.focus();
-        this.searchValue = '';
+      const inputEl = this.searchInput();
+      if (inputEl) {
+        inputEl.nativeElement.focus();
+        this.searchValue.set('');
       }
     });
   }
 
   toggleDropdown() {
-    this.isDropdownOpen = !this.isDropdownOpen;
-    if (this.isDropdownOpen) {
-      this.filteredGovernorates = [...this.governorates];
-      if (this.selectedGovernorate) {
-        this.searchValue = '';
+    const nextOpen = !this.isDropdownOpen();
+    this.isDropdownOpen.set(nextOpen);
+    if (nextOpen) {
+      this.filteredGovernorates.set([...this.governorates()]);
+      if (this.selectedGovernorate()) {
+        this.searchValue.set('');
       }
       setTimeout(() => {
-        if (this.searchInput) {
-          this.searchInput.nativeElement.focus();
+        const inputEl = this.searchInput();
+        if (inputEl) {
+          inputEl.nativeElement.focus();
         }
       });
     }
   }
 
   onInputFocus() {
-    this.focused.emit(); // Emit focus event
-    this.isDropdownOpen = true;
-    if (!this.searchValue || this.selectedGovernorate) {
-      this.filteredGovernorates = [...this.governorates];
+    this.focused.emit();
+    this.isDropdownOpen.set(true);
+    if (!this.searchValue() || this.selectedGovernorate()) {
+      this.filteredGovernorates.set([...this.governorates()]);
     }
   }
 
   onInputChange(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.searchValue = input.value;
-    if (!this.searchValue) {
-      this.selectedGovernorate = null;
+    const inputEl = event.target as HTMLInputElement;
+    const val = inputEl.value;
+    this.searchValue.set(val);
+    if (!val) {
+      this.selectedGovernorate.set(null);
     }
-    this.filteredGovernorates = this.governorates.filter(gov =>
-      this.getDisplayValue(gov).toLowerCase().includes(this.searchValue.toLowerCase())
+    this.filteredGovernorates.set(
+      this.governorates().filter((gov) =>
+        this.getDisplayValue(gov).toLowerCase().includes(val.toLowerCase())
+      )
     );
-    this.isDropdownOpen = true;
+    this.isDropdownOpen.set(true);
   }
 
   selectGovernorate(governorate: GovernorateOption) {
-    this.selectedGovernorate = governorate;
-    this.searchValue = this.getDisplayValue(governorate);
+    this.selectedGovernorate.set(governorate);
+    this.searchValue.set(this.getDisplayValue(governorate));
     this.selected.emit(governorate);
-    this.isDropdownOpen = false;
+    this.isDropdownOpen.set(false);
   }
 
   clearSelection() {
-    this.selectedGovernorate = null;
-    this.searchValue = '';
-    this.filteredGovernorates = [...this.governorates];
+    this.selectedGovernorate.set(null);
+    this.searchValue.set('');
+    this.filteredGovernorates.set([...this.governorates()]);
     this.selected.emit({} as GovernorateOption);
-    this.isDropdownOpen = false;
+    this.isDropdownOpen.set(false);
   }
 
   getDisplayValue(governorate: GovernorateOption): string {
@@ -161,25 +161,24 @@ export class PolicyDropDownComponent implements OnInit, OnChanges {
   }
 
   getSelectedDisplayValue(): string {
-    return this.searchValue;
+    return this.searchValue();
   }
 
   isSelected(governorate: GovernorateOption): boolean {
-    return this.selectedGovernorate?.[this.valueProperty] === governorate[this.valueProperty];
+    const vp = this.valueProperty();
+    return this.selectedGovernorate()?.[vp] === governorate[vp];
   }
 
   getButtonClasses(governorate: GovernorateOption): string {
-    const baseClasses = 'px-3 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300';
+    const baseClasses =
+      'px-3 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300';
     return this.isSelected(governorate)
       ? `${baseClasses} bg-blue-500 text-white border-blue-500 shadow-md`
       : `${baseClasses} bg-white text-gray-700 border-gray-300 hover:bg-blue-50 hover:border-blue-300`;
   }
 
-  get hasData(): boolean {
-    return this.governorates && this.governorates.length > 0;
-  }
-
   trackByFn(index: number, item: GovernorateOption): any {
-    return item[this.valueProperty] || item.id || index;
+    const vp = this.valueProperty();
+    return item[vp] || item.id || index;
   }
 }

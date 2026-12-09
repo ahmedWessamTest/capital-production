@@ -1,6 +1,7 @@
 import { AuthStorageService } from './../../../core/services/auth/auth-storage.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, OnInit, inject, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { GovernorateOption, PolicyDropDownComponent } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
@@ -35,35 +36,48 @@ import { cloneFormData, formDataToObject } from '@core/utils/form-utils';
     PartnersLogosComponent
   ],
   templateUrl: './motor-policy.component.html',
-  styleUrls: ['./motor-policy.component.css']
+  styleUrls: ['./motor-policy.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MotorPolicyComponent implements OnInit, OnDestroy {
+export class MotorPolicyComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private motorInsuranceService = inject(MotorInsuranceService);
+  public translate = inject(TranslateService);
+  private languageService = inject(LanguageService);
+  private genericDataService = inject(UpdatedGenericDataService);
+  private alertService = inject(AlertService);
+  private router = inject(Router);
+  private authStorage = inject(AuthStorageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
+
   userDataStatus: Record<string, boolean> = {
     name: false,
     email: false,
     phone: false,
   };
   claimForm: FormGroup;
-  showForm = false;
-  step = 0;
-  progress = 14.29;
-  selectedPlan: MotorInsurance | null = null;
-  leadId: number | null = null;
-  isLoading = false;
-  isNeedCallLoading = false;
-  showPlans = false;
-  isTextContentLoading = true;
-  isImageLoading = true;
-  imageLoaded = false;
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
+  readonly showForm = signal(false);
+  readonly step = signal(0);
+  readonly progress = signal(14.29);
+  readonly selectedPlan = signal<MotorInsurance | null>(null);
+  readonly leadId = signal<number | null>(null);
+  readonly isLoading = signal(false);
+  readonly isNeedCallLoading = signal(false);
+  readonly showPlans = signal(false);
+  readonly isTextContentLoading = signal(true);
+  readonly isImageLoading = signal(true);
+  readonly imageLoaded = signal(false);
 
-  carBrands: GovernorateOption[] = [];
-  carModels: GovernorateOption[] = [];
-  carYears: GovernorateOption[] = [];
-  plans: MotorInsurance[] = [];
-  carTypes: GovernorateOption[] = [];
-  category: MotorCategory | null = null;
+  readonly carBrands = signal<GovernorateOption[]>([]);
+  readonly carModels = signal<GovernorateOption[]>([]);
+  readonly carYears = signal<GovernorateOption[]>([]);
+  readonly plans = signal<MotorInsurance[]>([]);
+  readonly carTypes = signal<GovernorateOption[]>([]);
+  readonly category = signal<MotorCategory | null>(null);
+  readonly currentLanguage = this.languageService.currentLanguage;
 
   steps = [
     { en_title: 'Personal Information', ar_title: 'المعلومات الشخصية', formFields: ['name', 'phone', 'email'] },
@@ -76,7 +90,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
     { en_title: 'Payment', ar_title: 'الدفع', formFields: ['paymentType', 'paymentMethod'] }
   ];
 
-  customOptions: OwlOptions = {
+  private readonly baseOptions: OwlOptions = {
     loop: true,
     mouseDrag: true,
     touchDrag: true,
@@ -97,22 +111,19 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
     },
     rtl: false
   };
-  counters: Counter[] = [];
 
-  constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private motorInsuranceService: MotorInsuranceService,
-    public translate: TranslateService,
-    private languageService: LanguageService,
-    private genericDataService: UpdatedGenericDataService,
-    private alertService: AlertService,
-    private router: Router,
-    private authStorage: AuthStorageService,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title,
-  ) {
+  readonly customOptions = computed<OwlOptions>(() => {
+    const isRtl = this.currentLanguage() === 'ar';
+    return {
+      ...this.baseOptions,
+      rtl: isRtl,
+      navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
+    };
+  });
+
+  readonly counters = signal<Counter[]>([]);
+
+  constructor() {
     this.claimForm = this.fb.group({
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(/^01[0125]\d{8}$/)]],
@@ -130,38 +141,12 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
       otherCarModel: ['']
     });
 
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.cdr.markForCheck();
-      this.updateCarouselDirection(lang);
-      this.currentLanguage = lang;
-    });
-
-    this.alertSubscription = this.alertService.showAlert$.subscribe(show => {
-      if (!show && this.step === 6) {
-        this.showPlans = true;
+    effect(() => {
+      const show = this.alertService.showAlert();
+      if (!show && this.step() === 6) {
+        this.showPlans.set(true);
       }
     });
-  }
-  currentLanguage: string = 'en';
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-  private updateCarouselDirection(lang: string): void {
-    const isRtl = lang === 'ar';
-    if (this.customOptions.rtl !== isRtl) {
-      this.customOptions = {
-        ...this.customOptions,
-        rtl: isRtl,
-        navText: isRtl ? ['التالي', 'السابق'] : ['Previous', 'Next']
-      };
-    }
   }
 
   platformId = inject(PLATFORM_ID);
@@ -217,15 +202,15 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
 
     if (brand && brand.id !== 0) {
       const models = this.motorInsuranceService.getModelsByBrand(Number(brand.id));
-      this.carModels = models.map(model => ({
+      this.carModels.set(models.map(model => ({
         id: model.id,
         name: model.en_title,
         code: model.en_title,
         en_name: model.en_title,
         ar_name: model.ar_title
-      })).concat({ id: 0, name: 'Other', code: 'OTHER_MODEL', en_name: 'Other', ar_name: 'أخرى' });
+      })).concat({ id: 0, name: 'Other', code: 'OTHER_MODEL', en_name: 'Other', ar_name: 'أخرى' }));
     } else {
-      this.carModels = [{ id: 0, name: 'Other', code: 'OTHER_MODEL', en_name: 'Other', ar_name: 'أخرى' }];
+      this.carModels.set([{ id: 0, name: 'Other', code: 'OTHER_MODEL', en_name: 'Other', ar_name: 'أخرى' }]);
     }
     this.claimForm.get('carModel')?.setValue('');
   }
@@ -254,14 +239,14 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
   }
 
   onPlanSelected(plan: MotorInsurance) {
-    this.selectedPlan = plan;
-    this.step++;
-    this.progress = 100;
+    this.selectedPlan.set(plan);
+    this.step.update(v => v + 1);
+    this.progress.set(100);
   }
 
   private createFormData(): FormData {
     const formData = new FormData();
-    const currentStep = this.step;
+    const currentStep = this.step();
 
     if (currentStep >= 0) {
       formData.append('name', this.claimForm.get('name')?.value || '');
@@ -272,7 +257,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
     if (currentStep >= 1) {
       const carTypeId = this.claimForm.get('carType')?.value || '';
       formData.append('car_type_id', carTypeId);
-      formData.append('car_type', this.carTypes.find(type => type.id === carTypeId)?.name || 'Other');
+      formData.append('car_type', this.carTypes().find(type => type.id === carTypeId)?.name || 'Other');
     }
 
     if (currentStep >= 2) {
@@ -288,26 +273,26 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
     if (currentStep >= 4) {
       const carBrandValue = this.claimForm.get('carBrand')?.value;
       formData.append('car_brand_id', carBrandValue === 0 ? '10000' : carBrandValue?.toString() || '');
-      formData.append('car_brand', carBrandValue === 15 ? this.claimForm.get('otherCarBrand')?.value || '' : this.carBrands.find(brand => brand.id === carBrandValue)?.name || '');
+      formData.append('car_brand', carBrandValue === 15 ? this.claimForm.get('otherCarBrand')?.value || '' : this.carBrands().find(brand => brand.id === carBrandValue)?.name || '');
       formData.append('payment_method', "Cash");
     }
 
     if (currentStep >= 5) {
       const carModelValue = this.claimForm.get('carModel')?.value;
       formData.append('car_model_id', carModelValue === 0 ? '10000' : carModelValue?.toString() || '');
-      formData.append('car_model', carModelValue === 0 ? this.claimForm.get('otherCarModel')?.value || '' : this.carModels.find(model => model.id === carModelValue)?.name || '');
+      formData.append('car_model', carModelValue === 0 ? this.claimForm.get('otherCarModel')?.value || '' : this.carModels().find(model => model.id === carModelValue)?.name || '');
     }
 
     return formData;
   }
 
   needCall() {
-    this.isNeedCallLoading = true;
+    this.isNeedCallLoading.set(true);
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
     const lang = this.translate.currentLang() || 'en';
-    if (this.leadId) {
-      this.motorInsuranceService.updateMotorLead(this.leadId, formData).pipe(
+    if (this.leadId()!) {
+      this.motorInsuranceService.updateMotorLead(this.leadId()!, formData).pipe(
         tap(() => {
           let messages = [
             this.translate.instant('pages.motor_policy.alerts.call_request_success'),
@@ -326,12 +311,12 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     } else {
       this.motorInsuranceService.createMotorLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
+          this.leadId.set(response.data.id);
           let buttonLabel = this.translate.instant('pages.motor_policy.alerts.back_button');
           console.log(response);
           this.alertService.showCallRequest({
@@ -351,7 +336,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
           });
           return of(null);
         }),
-        tap(() => this.isNeedCallLoading = false)
+        tap(() => this.isNeedCallLoading.set(false))
       ).subscribe();
     }
   }
@@ -386,83 +371,77 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
     }
   }
   ngOnInit(): void {
-    this.isTextContentLoading = true;
-    this.isImageLoading = false;
-    this.imageLoaded = false;
+    this.isTextContentLoading.set(true);
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
 
     if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
       const userData = this.authService.getUserData();
       this.fillUserData(userData);
     }
     this.genericDataService.getCounters().subscribe(data => {
-      this.counters = data.filter((counter: Counter) => counter.id === 6);
-      this.cdr.markForCheck();
-      console.log("counters", this.counters)
+      this.counters.set(data.filter((counter: Counter) => counter.id === 6));
+      console.log("counters", this.counters())
     });
     this.motorInsuranceService.fetchMotorData().pipe(
       tap(data => {
-        this.category = data.category;
+        this.category.set(data.category);
 
         const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
         const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
-        this.cdr.markForCheck();
-        this.plans = this.motorInsuranceService.getActiveInsurances();
-        this.carYears = data.years.map(year => ({
+        this.plans.set(this.motorInsuranceService.getActiveInsurances());
+        this.carYears.set(data.years.map(year => ({
           id: year,
           name: year.toString(),
           code: `YEAR_${year}`,
           ar_name: ''
-        })).concat({ id: 0, name: 'Other', ar_name: 'اخري', code: 'OTHER_YEAR' });
-        this.carBrands = data.brands.map(brand => ({
+        })).concat({ id: 0, name: 'Other', ar_name: 'اخري', code: 'OTHER_YEAR' }));
+        this.carBrands.set(data.brands.map(brand => ({
           id: brand.id,
           name: brand.en_title,
           code: brand.en_title,
           en_name: brand.en_title,
           ar_name: brand.ar_title
-        }));
-        this.carTypes = data.types.map(type => ({
+        })));
+        this.carTypes.set(data.types.map(type => ({
           id: type.id,
           name: type.en_title,
           code: type.en_title,
           en_name: type.en_title,
           ar_name: type.ar_title
-        }));
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        })));
+        this.isTextContentLoading.set(false);
       }),
       catchError(err => {
         console.error('Error fetching motor data:', err);
         this.alertService.showNotification({
           translationKeys: { message: 'pages.motor_policy.errors.data_fetch_failed' }
         });
-        this.isTextContentLoading = false;
-        this.cdr.markForCheck();
+        this.isTextContentLoading.set(false);
         return of(null);
       })
     ).subscribe();
   }
 
   onImageLoad(): void {
-    this.imageLoaded = true;
-    this.isImageLoading = false;
-    this.cdr.markForCheck();
+    this.imageLoaded.set(true);
+    this.isImageLoading.set(false);
   }
 
   onImageError(): void {
-    this.isImageLoading = false;
-    this.imageLoaded = false;
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
     this.alertService.showNotification({
       translationKeys: { message: 'pages.motor_policy.errors.image_load_failed' }
     });
-    this.cdr.markForCheck();
   }
 
   nextStep() {
-    if (this.isLoading) return;
+    if (this.isLoading()) return;
 
-    const currentStepFields = this.steps[this.step].formFields;
+    const currentStepFields = this.steps[this.step()].formFields;
 
     currentStepFields.forEach(field => {
       const control = this.claimForm.get(field);
@@ -473,40 +452,40 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
 
     this.markOtherFieldsAsTouched();
 
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     const isStepValid = this.isCurrentStepValid(currentStepFields);
 
     if (isStepValid) {
-      if (this.step === 0 && !this.authService.isAuthenticated()) {
+      if (this.step() === 0 && !this.authService.isAuthenticated()) {
         this.checkAuthenticationBeforeProceeding().subscribe({
           next: (authSuccess) => {
             if (authSuccess) {
               this.proceedWithNextStep();
             } else {
-              this.isLoading = false;
+              this.isLoading.set(false);
             }
           },
           error: () => {
-            this.isLoading = false;
+            this.isLoading.set(false);
           }
         });
       } else {
         this.proceedWithNextStep();
       }
     } else {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 
   private markOtherFieldsAsTouched(): void {
-    if (this.step === 3 && this.claimForm.get('carYear')?.value === 0) {
+    if (this.step() === 3 && this.claimForm.get('carYear')?.value === 0) {
       this.claimForm.get('otherCarYear')?.markAsTouched();
     }
-    if (this.step === 4 && this.claimForm.get('carBrand')?.value === 15) {
+    if (this.step() === 4 && this.claimForm.get('carBrand')?.value === 15) {
       this.claimForm.get('otherCarBrand')?.markAsTouched();
     }
-    if (this.step === 5 && this.claimForm.get('carModel')?.value === 0) {
+    if (this.step() === 5 && this.claimForm.get('carModel')?.value === 0) {
       this.claimForm.get('otherCarModel')?.markAsTouched();
     }
   }
@@ -519,17 +498,17 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
 
     let otherFieldsValid = true;
 
-    if (this.step === 3 && this.claimForm.get('carYear')?.value === 0) {
+    if (this.step() === 3 && this.claimForm.get('carYear')?.value === 0) {
       const otherYearControl = this.claimForm.get('otherCarYear');
       otherFieldsValid = otherFieldsValid && (otherYearControl?.valid ?? false);
     }
 
-    if (this.step === 4 && this.claimForm.get('carBrand')?.value === 15) {
+    if (this.step() === 4 && this.claimForm.get('carBrand')?.value === 15) {
       const otherBrandControl = this.claimForm.get('otherCarBrand');
       otherFieldsValid = otherFieldsValid && (otherBrandControl?.valid ?? false);
     }
 
-    if (this.step === 5 && this.claimForm.get('carModel')?.value === 0) {
+    if (this.step() === 5 && this.claimForm.get('carModel')?.value === 0) {
       const otherModelControl = this.claimForm.get('otherCarModel');
       otherFieldsValid = otherFieldsValid && (otherModelControl?.valid ?? false);
     }
@@ -571,14 +550,14 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
   }
   private proceedWithNextStep() {
     const formData = this.createFormData();
-    if (this.step === 0 || !this.leadId) {
+    if (this.step() === 0 || !this.leadId()) {
       this.motorInsuranceService.createMotorLead(formData).pipe(
         tap(response => {
-          this.leadId = response.data.id;
-          this.step++;
-          this.progress = (this.step + 1) * 14.29;
-          if (this.step === 6) {
-            this.showPlans = false;
+          this.leadId.set(response.data.id);
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 14.29);
+          if (this.step() === 6) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [
                 this.translate.instant('pages.motor_policy.alerts.building_request'),
@@ -599,7 +578,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide()
           }, 1000)
@@ -607,12 +586,12 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
       });
       this.updateUserData();
     } else {
-      this.motorInsuranceService.updateMotorLead(this.leadId, formData).pipe(
+      this.motorInsuranceService.updateMotorLead(this.leadId()!, formData).pipe(
         tap(() => {
-          this.step++;
-          this.progress = (this.step + 1) * 14.29;
-          if (this.step === 6) {
-            this.showPlans = false;
+          this.step.update(v => v + 1);
+          this.progress.set((this.step() + 1) * 14.29);
+          if (this.step() === 6) {
+            this.showPlans.set(false);
             this.alertService.showGeneral({
               messages: [this.translate.instant('pages.motor_policy.alerts.building_request')],
               imagePath: 'assets/common/loading.gif',
@@ -629,7 +608,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
         })
       ).subscribe({
         complete: () => {
-          this.isLoading = false;
+          this.isLoading.set(false);
           setTimeout(() => {
             this.alertService.hide()
           }, 1000)
@@ -643,19 +622,19 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
   }
 
   public proceedWithPayment() {
-    if (!this.selectedPlan || !this.category) {
+    if (!this.selectedPlan() || !this.category()) {
       this.alertService.showNotification({
         translationKeys: { message: 'pages.motor_policy.errors.no_plan_selected' }
       });
       return;
     }
-    if (this.isLoading) return;
-    this.isLoading = true;
+    if (this.isLoading()) return;
+    this.isLoading.set(true);
 
     const policyData: MotorPolicyData = {
-      category_id: String(this.category.id),
+      category_id: String(this.category()!.id),
       user_id: this.authService.getUserId() || '0',
-      motor_insurance_id: String(this.selectedPlan.id),
+      motor_insurance_id: String(this.selectedPlan()!.id),
       name: this.claimForm.get('name')?.value,
       email: this.claimForm.get('email')?.value,
       phone: this.claimForm.get('phone')?.value,
@@ -664,9 +643,9 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
       car_year: String(this.claimForm.get('carYear')?.value === 0 ? this.claimForm.get('otherCarYear')?.value : this.claimForm.get('carYear')?.value || '0'),
       car_brand_id: String(this.claimForm.get('carBrand')?.value === 15 ? '10000' : this.claimForm.get('carBrand')?.value || '0'),
       car_model_id: String(this.claimForm.get('carModel')?.value === 0 ? '10000' : this.claimForm.get('carModel')?.value || '0'),
-      car_brand: this.claimForm.get('carBrand')?.value === 15 ? this.claimForm.get('otherCarBrand')?.value || 'Other' : this.carBrands.find(brand => brand.id === this.claimForm.get('carBrand')?.value)?.name || 'Other',
-      car_model: this.claimForm.get('carModel')?.value === 0 ? this.claimForm.get('otherCarModel')?.value || 'Other' : this.carModels.find(model => model.id === this.claimForm.get('carModel')?.value)?.name || 'Other',
-      car_type: this.carTypes.find(type => type.id === this.claimForm.get('carType')?.value)?.name || 'Other',
+      car_brand: this.claimForm.get('carBrand')?.value === 15 ? this.claimForm.get('otherCarBrand')?.value || 'Other' : this.carBrands().find(brand => brand.id === this.claimForm.get('carBrand')?.value)?.name || 'Other',
+      car_model: this.claimForm.get('carModel')?.value === 0 ? this.claimForm.get('otherCarModel')?.value || 'Other' : this.carModels().find(model => model.id === this.claimForm.get('carModel')?.value)?.name || 'Other',
+      car_type: this.carTypes().find(type => type.id === this.claimForm.get('carType')?.value)?.name || 'Other',
       payment_method: 'Cash',
       active_status: 'requested'
     };
@@ -687,16 +666,16 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
         this.router.navigate(['/', lang, 'home']);
 
         this.claimForm.reset();
-        this.step = 0;
-        this.carBrands = [];
-        this.carModels = [];
-        this.carYears = [];
-        this.plans = [];
-        this.carTypes = [];
-        this.category = null;
-        this.progress = 14.29;
-        this.selectedPlan = null;
-        this.leadId = null;
+        this.step.set(0);
+        this.carBrands.set([]);
+        this.carModels.set([]);
+        this.carYears.set([]);
+        this.plans.set([]);
+        this.carTypes.set([]);
+        this.category.set(null);
+        this.progress.set(14.29);
+        this.selectedPlan.set(null);
+        this.leadId.set(null);
       }),
       catchError(err => {
         console.error('Error submitting policy:', err);
@@ -705,7 +684,7 @@ export class MotorPolicyComponent implements OnInit, OnDestroy {
         });
         return of(null);
       }),
-      tap(() => this.isLoading = false)
+      tap(() => this.isLoading.set(false))
     ).subscribe();
   }
 

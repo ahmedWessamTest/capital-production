@@ -1,18 +1,19 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
+  OnInit,
   PLATFORM_ID,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { SafeHtmlPipe } from '@core/pipes/safe-html.pipe';
-import {
-  UserData,
-} from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import {
@@ -23,10 +24,8 @@ import {
   UpdatedGenericDataService,
 } from '@core/services/updated-general.service';
 import { AlertService } from '@core/shared/alert/alert.service';
-import {
-} from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { of, Subscription } from 'rxjs';
+import { of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { PartnersLogosComponent } from '../parteners-logos/parteners-logos.component';
 import { JopCategory, JopInsurance } from './res/JobInsurancePolicy';
@@ -48,51 +47,33 @@ import { LeadTypeConfig, LeadTypeSelectorComponent } from "@core/shared/lead-typ
   ],
   templateUrl: './job-insurance.component.html',
   styleUrl: './job-insurance.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class JobInsuranceComponent {
-  showForm = false;
-  showPlans = false;
-  showSelectLead: boolean = false
-  private languageSubscription!: Subscription;
-  private alertSubscription!: Subscription;
-  counters: Counter[] = [];
+export class JobInsuranceComponent implements OnInit {
+  private authService = inject(AuthService);
+  private jopPolicyService = inject(JopPolicyService);
+  public translate = inject(TranslateService);
+  private languageService = inject(LanguageService);
+  private alertService = inject(AlertService);
+  private genericDataService = inject(UpdatedGenericDataService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private destroyRef = inject(DestroyRef);
   platformId = inject(PLATFORM_ID);
-  isTextContentLoading = true;
-  isImageLoading = false;
-  imageLoaded = false;
-  plans: JopInsurance[] = [];
-  category: JopCategory | null = null;
-  leadType: 'corporate' | 'individual' | null = null;
-  userSelectedLead: 'corporate' | 'individual' = 'individual';
 
-  constructor(
-    private authService: AuthService,
-    private jopPolicyService: JopPolicyService,
-    public translate: TranslateService,
-    private languageService: LanguageService,
-    private alertService: AlertService,
-    private genericDataService: UpdatedGenericDataService,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title
-  ) {
+  readonly showForm = signal(false);
+  readonly showPlans = signal(false);
+  readonly showSelectLead = signal(false);
+  readonly counters = signal<Counter[]>([]);
+  readonly isTextContentLoading = signal(true);
+  readonly isImageLoading = signal(false);
+  readonly imageLoaded = signal(false);
+  readonly plans = signal<JopInsurance[]>([]);
+  readonly category = signal<JopCategory | null>(null);
+  readonly leadType = signal<'corporate' | 'individual' | null>(null);
+  readonly userSelectedLead = signal<'corporate' | 'individual'>('individual');
+  readonly currentLanguage = this.languageService.currentLanguage;
 
-
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(
-      (lang) => {
-        this.cdr.markForCheck();
-        this.currentLanguage = lang;
-      }
-    );
-
-    this.genericDataService.getCounters().subscribe((data) => {
-      this.counters = data.filter((counter) => counter.id === 5);
-      this.cdr.markForCheck();
-    });
-
-
-  }
-  currentLanguage: string = 'en';
   leadTypeConfig: LeadTypeConfig = {
     title: 'pages.professional_indemnity.form.lead_type.can_i_know',
     subtitle: 'pages.professional_indemnity.form.lead_type.individual_or_corporate',
@@ -109,21 +90,22 @@ export class JobInsuranceComponent {
       }
     ]
   };
+
   ngOnInit(): void {
-    this.isTextContentLoading = true;
-    this.isImageLoading = false; // Initialize to false to trigger image load immediately
-    this.imageLoaded = false;
+    this.isTextContentLoading.set(true);
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
 
     if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
-      const userData: UserData | null = this.authService.getUserData();
+      this.authService.getUserData();
     }
 
     this.jopPolicyService
       .getInsurancePolicies()
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         tap((data) => {
-          console.log('this.category', data);
-          this.category = data.category;
+          this.category.set(data.category);
 
           const metaTitle =
             this.translate.currentLang() === 'ar'
@@ -133,17 +115,12 @@ export class JobInsuranceComponent {
             this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_description
               : data.category.en_meta_description;
-          console.log(metaTitle)
           this.title.setTitle(metaTitle);
           this.meta.updateTag({
             name: 'description',
             content: metaDescription,
           });
-          this.cdr.markForCheck();
-          // Types are now included in the JopInsurance interface
-
-          this.isTextContentLoading = false;
-          this.cdr.markForCheck();
+          this.isTextContentLoading.set(false);
         }),
         catchError((err) => {
           console.error('Error fetching job data:', err);
@@ -152,46 +129,33 @@ export class JobInsuranceComponent {
               message: 'pages.professional_indemnity.errors.data_fetch_failed',
             },
           });
-          this.isTextContentLoading = false;
-          this.cdr.markForCheck();
+          this.isTextContentLoading.set(false);
           return of(null);
         })
       )
       .subscribe();
 
-    this.genericDataService.getCounters().subscribe((data) => {
-      this.counters = data.filter((counter) => counter.id === 5);
-      this.cdr.markForCheck();
-    });
+    this.genericDataService.getCounters()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((data) => {
+        this.counters.set(data.filter((counter) => counter.id === 5));
+      });
   }
 
   onImageLoad(): void {
-    this.imageLoaded = true;
-    this.isImageLoading = false;
-    this.cdr.markForCheck();
+    this.imageLoaded.set(true);
+    this.isImageLoading.set(false);
   }
 
   onImageError(): void {
-    this.isImageLoading = false;
-    this.imageLoaded = false;
+    this.isImageLoading.set(false);
+    this.imageLoaded.set(false);
     this.alertService.showNotification({
       translationKeys: {
         message: 'pages.professional_indemnity.errors.image_load_failed',
       },
     });
-    this.cdr.markForCheck();
   }
-
-  ngOnDestroy(): void {
-    if (this.languageSubscription) {
-      this.languageSubscription.unsubscribe();
-    }
-    if (this.alertSubscription) {
-      this.alertSubscription.unsubscribe();
-    }
-  }
-
-
 
   scrollToForm(): void {
     setTimeout(() => {
@@ -237,11 +201,13 @@ export class JobInsuranceComponent {
       event.preventDefault();
     }
   }
+
   onLeadTypeSelected(value: any): void {
-    this.userSelectedLead = value;
+    this.userSelectedLead.set(value);
   }
+
   selectFrom() {
-    this.leadType = this.userSelectedLead;
-    this.showSelectLead = false;
+    this.leadType.set(this.userSelectedLead());
+    this.showSelectLead.set(false);
   }
 }

@@ -1,5 +1,5 @@
 <header class="w-full !z-[50] sticky -top-[1px] bg-white">
-  <div class="header-top-bar !z-[2000] bg-sky-900 text-white hidden md:flex items-center" [class.scrolled]="isScrolled"
+  <div class="header-top-bar !z-[2000] bg-sky-900 text-white hidden md:flex items-center" [class.scrolled]="isScrolled()"
     role="banner">
     <div class="container flex flex-row justify-between items-center py-4 h-[84px]">
       <!-- Contact Info -->
@@ -12,9 +12,9 @@
               d="M20.668 0.184082H3.33202C1.49189 0.184082 0 1.67597 0 3.5161V14.4841C0 16.3242 1.49189 17.8161 3.33202 17.8161H20.668C22.5081 17.8161 24 16.3242 24 14.4841V3.5161C24 1.67597 22.5081 0.184082 20.668 0.184082ZM8.35153 12.0807L3.68559 16.0613C3.35648 16.3422 2.86172 16.3032 2.58089 15.9737C2.30002 15.6446 2.33906 15.1499 2.66855 14.869L7.33448 10.8884C7.66355 10.6075 8.15827 10.6466 8.43914 10.9761C8.72002 11.3051 8.68097 11.7999 8.35153 12.0807ZM12 10.5674C11.3759 10.5659 10.7709 10.3585 10.298 9.94946L10.2983 9.94983L10.2968 9.94871C10.2972 9.94908 10.2976 9.94908 10.298 9.94946L3.13884 3.73575C2.81166 3.45179 2.77683 2.95707 3.06038 2.6303C3.3443 2.30311 3.83906 2.26829 4.16578 2.55183L11.3269 8.76708C11.48 8.9033 11.7322 9.00165 12 9.0001C12.2675 9.0009 12.5154 8.90522 12.6769 8.76441L12.6803 8.76136L19.8342 2.55188C20.1609 2.26833 20.6557 2.30316 20.9396 2.63035C21.2231 2.95707 21.1883 3.45183 20.8612 3.7358L13.7001 9.95138C13.2286 10.3561 12.6245 10.5666 12 10.5674ZM21.4194 15.9737C21.1386 16.3032 20.6438 16.3422 20.3148 16.0613L15.6488 12.0807C15.3194 11.7998 15.2804 11.3051 15.5612 10.9761C15.8421 10.6466 16.3368 10.6076 16.6659 10.8884L21.3318 14.869C21.6613 15.1499 21.7003 15.6446 21.4194 15.9737Z"
               fill="#79C7EE" />
           </svg>
-          <span *ngIf="!contactData?.email" class="animate-pulse bg-gray-300 h-4 w-32 rounded"></span>
-          <a [href]="'mailto:' + contactData?.email" class="cursor-pointer hover:underline" *ngIf="contactData?.email"
-            [attr.aria-label]="'Send email to {{ contactData?.email }}'">{{ contactData?.email }}</a>
+          <span *ngIf="!contactData()?.email" class="animate-pulse bg-gray-300 h-4 w-32 rounded"></span>
+          <a [href]="'mailto:' + contactData()?.email" class="cursor-pointer hover:underline" *ngIf="contactData()?.email"
+            [attr.aria-label]="'Send email to {{ contactData()?.email }}'">{{ contactData()?.email }}</a>
         </div>
 
         <!-- Address -->
@@ -35,12 +35,12 @@
               </clipPath>
             </defs>
           </svg>
-          <span *ngIf="!contactData?.en_address && !contactData?.ar_address"
+          <span *ngIf="!contactData()?.en_address && !contactData()?.ar_address"
             class="animate-pulse bg-gray-300 h-4 w-48 rounded"></span>
-          <span *ngIf="contactData?.en_address || contactData?.ar_address">{{
-            currentLanguage === "EN"
-            ? contactData?.en_address
-            : contactData?.ar_address
+          <span *ngIf="contactData()?.en_address || contactData()?.ar_address">{{
+            currentLanguage() === "EN"
+            ? contactData()?.en_address
+            : contactData()?.ar_address
             }}</span>
         </a>
 
@@ -52,16 +52,16 @@
               d="M7.78111 16.1834C10.684 19.0863 14.2197 21.3262 17.1025 21.3262C18.3983 21.3262 19.5333 20.8742 20.4474 19.8698C20.9796 19.2771 21.3113 18.5841 21.3113 17.901C21.3113 17.3988 21.1204 16.9167 20.6382 16.5751L17.5646 14.3854C17.0925 14.064 16.7007 13.9032 16.3392 13.9032C15.8771 13.9032 15.4753 14.1644 15.0132 14.6164L14.3001 15.3195C14.1896 15.43 14.049 15.4803 13.9184 15.4803C13.7577 15.4803 13.617 15.42 13.5066 15.3698C12.8938 15.0383 11.8291 14.1243 10.8347 13.1399C9.85029 12.1555 8.93623 11.0907 8.61481 10.468C8.55455 10.3575 8.50432 10.2168 8.50432 10.0662C8.50432 9.93561 8.54452 9.80503 8.655 9.69454L9.35812 8.9613C9.81013 8.49921 10.0713 8.09743 10.0713 7.63538C10.0713 7.2738 9.91059 6.88204 9.57909 6.40997L7.41948 3.36643C7.06792 2.88428 6.57575 2.67334 6.03335 2.67334C5.37039 2.67334 4.67731 2.97467 4.09471 3.54724C3.12039 4.4814 2.68848 5.63653 2.68848 6.91217C2.68848 9.795 4.88825 13.2905 7.78111 16.1834Z"
               fill="#79C7EE" />
           </svg>
-          <span *ngIf="!contactData?.first_phone" class="animate-pulse bg-gray-300 h-4 w-32 rounded"></span>
-          <a [href]="'tel:' + (contactData?.first_phone | phoneFormat)" class="cursor-pointer hover:underline"
-            *ngIf="contactData?.first_phone" [attr.aria-label]="
-              'Call phone number {{ contactData?.first_phone }}'
-            ">{{ contactData?.first_phone }}</a>
+          <span *ngIf="!contactData()?.first_phone" class="animate-pulse bg-gray-300 h-4 w-32 rounded"></span>
+          <a [href]="'tel:' + (contactData()?.first_phone | phoneFormat)" class="cursor-pointer hover:underline"
+            *ngIf="contactData()?.first_phone" [attr.aria-label]="
+              'Call phone number {{ contactData()?.first_phone }}'
+            ">{{ contactData()?.first_phone }}</a>
         </div>
 
         <!-- Social Media Icons -->
         <div class="flex justify-start items-center gap-4 md:gap-2" aria-label="Social media links">
-          @for (social of socialLinks; track social.key) {
+          @for (social of socialLinks(); track social.key) {
           <a [href]="social.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="social.ariaLabel"
             class="inline-flex items-center justify-center text-white hover:opacity-80 transition-opacity">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#fff"
@@ -88,7 +88,7 @@
       <div class="hidden lg:flex items-center gap-[2vw]">
         <!-- Home -->
         <div class="relative nav-link">
-          <a [routerLink]="['/', currentLanguage.toLowerCase(), 'home']" routerLinkActive="active-link"
+          <a [routerLink]="['/', currentLanguage().toLowerCase(), 'home']" routerLinkActive="active-link"
             [routerLinkActiveOptions]="{ exact: true }"
             class="text-[#154876] text-[1.5vw] font-['Alexandria'] capitalize hover:text-sky-400 transition">
             {{ "home" | translate }}
@@ -97,7 +97,7 @@
 
         <!-- About -->
         <div class="relative nav-link text-center">
-          <a [routerLink]="['/', currentLanguage.toLowerCase(), 'about']" routerLinkActive="active-link"
+          <a [routerLink]="['/', currentLanguage().toLowerCase(), 'about']" routerLinkActive="active-link"
             class="text-sky-900 text-[1.5vw] cursor-pointer font-normal font-['Alexandria'] capitalize hover:text-sky-400 transition">
             {{ "about" | translate }}
           </a>
@@ -119,7 +119,7 @@
             <!-- Motor Insurance -->
             <a [routerLink]="[
                 '/',
-                currentLanguage.toLowerCase(),
+                currentLanguage().toLowerCase(),
                 'motor-insurance'
               ]" class="rounded-t-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
@@ -131,7 +131,7 @@
             <!-- Property Insurance -->
             <a [routerLink]="[
                 '/',
-                currentLanguage.toLowerCase(),
+                currentLanguage().toLowerCase(),
                 'building-insurance'
               ]" class="hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
@@ -143,7 +143,7 @@
             <!-- Medical Insurance -->
             <a [routerLink]="[
                 '/',
-                currentLanguage.toLowerCase(),
+                currentLanguage().toLowerCase(),
                 'medical-insurance'
               ]" class="rounded-b-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer pb-3">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
@@ -155,7 +155,7 @@
             <!-- Job Insurance -->
             <a [routerLink]="[
                 '/',
-                currentLanguage.toLowerCase(),
+                currentLanguage().toLowerCase(),
                 'job-insurance'
               ]" class="rounded-b-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer pb-3">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
@@ -169,8 +169,8 @@
         <!-- Blogs -->
         <div class="relative nav-link" class="text-center cursor-pointer">
           <a [routerLink]="[
-              currentLanguage.toLowerCase(),
-              currentLanguage.toLowerCase() === 'en'
+              currentLanguage().toLowerCase(),
+              currentLanguage().toLowerCase() === 'en'
                 ? 'english-blogs'
                 : 'arabic-blogs'
             ]" routerLinkActive="active-link"
@@ -181,7 +181,7 @@
 
         <!-- Contact Us -->
         <div class="relative nav-link" class="text-center">
-          <a [routerLink]="['/', currentLanguage.toLowerCase(), 'contact']" routerLinkActive="active-link"
+          <a [routerLink]="['/', currentLanguage().toLowerCase(), 'contact']" routerLinkActive="active-link"
             class="text-sky-900 text-[1.5vw] font-normal font-['Alexandria'] capitalize hover:text-sky-400 transition">
             {{ "contact" | translate }}
           </a>
@@ -193,14 +193,14 @@
         <!-- Language Selector -->
         <div class="flex items-center gap-4">
           <!-- Claims Button -->
-          <a [routerLink]="['/', currentLanguage.toLowerCase(), 'claims-info']">
+          <a [routerLink]="['/', currentLanguage().toLowerCase(), 'claims-info']">
             <button
               class="hidden md:block bg-primary-500 cursor-pointer text-white text-[14px] md:text-[1.25vw] font-semibold font-['Alexandria'] capitalize px-6 py-3 rounded-[50px] shadow-[0_4px_4px_rgba(0,0,0,0.25)] hover:bg-sky-500 transition">
               {{ "claims" | translate }}
             </button>
           </a>
 
-          <a *ngIf="aboutDownload" [href]="aboutDownload" target="_blank" rel="noopener noreferrer">
+          <a *ngIf="aboutDownload()" [href]="aboutDownload()" target="_blank" rel="noopener noreferrer">
             <button
               class="hidden md:block cursor-pointer border-1 border-primary-500 text-primary-500 text-[1.25vw] font-semibold font-['Alexandria'] capitalize px-6 py-3 rounded-[50px] hover:bg-primary-500 hover:text-white transition">
               {{ "winch_request" | translate }}
@@ -210,10 +210,10 @@
 
         <!-- language  -->
         <div class="relative" #languageDropdown>
-          <button (click)="selectLanguage(currentLanguage)"
+          <button (click)="selectLanguage(currentLanguage())"
             class="text-sky-900 cursor-pointer lg:text-2xl font-normal font-['Alexandria'] capitalize hover:text-sky-400 transition flex items-center gap-1">
-            {{ currentLanguage == "EN" ? "AR" : "EN" }}
-            <!-- <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform" [class.rotate-180]="isLanguageMenuOpen">
+            {{ currentLanguage() == "EN" ? "AR" : "EN" }}
+            <!-- <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform" [class.rotate-180]="isLanguageMenuOpen()">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg> -->
           </button>
@@ -238,13 +238,13 @@
 
           <div
             class="absolute w-[180px] end-0 top-[150%] z-[1000] mt-2 bg-neutral-200 rounded-2xl shadow-lg transition-all duration-300 ease-in-out"
-            [class.opacity-0]="!isProfileMenuOpen" [class.opacity-100]="isProfileMenuOpen"
-            [class.invisible]="!isProfileMenuOpen" [class.visible]="isProfileMenuOpen"
-            [class.translate-y-[-10px]]="!isProfileMenuOpen" [class.translate-y-0]="isProfileMenuOpen"
+            [class.opacity-0]="!isProfileMenuOpen()" [class.opacity-100]="isProfileMenuOpen()"
+            [class.invisible]="!isProfileMenuOpen()" [class.visible]="isProfileMenuOpen()"
+            [class.translate-y-[-10px]]="!isProfileMenuOpen()" [class.translate-y-0]="isProfileMenuOpen()"
             *ngIf="authService.isAuthenticated()">
             <!--  -->
             <div class="hover:bg-neutral-300 text-black hover:text-sky-400 transition cursor-pointer"
-              routerLink="['/', currentLanguage.toLowerCase(), 'profile']" (click)="selectProfileOption('profile')">
+              routerLink="['/', currentLanguage().toLowerCase(), 'profile']" (click)="selectProfileOption('profile')">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
                 <div>
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -270,7 +270,7 @@
               </div>
             </div>
             <div class="rounded-t-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer"
-              routerLink="['/', currentLanguage.toLowerCase(), 'policies']"
+              routerLink="['/', currentLanguage().toLowerCase(), 'policies']"
               (click)="selectProfileOption('my-policies')">
               <div class="flex items-center px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
                 <div>
@@ -284,13 +284,13 @@
                   <span>
                     {{ "my_policies" | translate }}
                   </span>
-                  <span *ngIf="expiringPoliciesCount > 0" class="text-red-600 text-[12px] w- h-12 rounded-full">{{
-                    expiringPoliciesCount }}</span>
+                  <span *ngIf="expiringPoliciesCount() > 0" class="text-red-600 text-[12px] w- h-12 rounded-full">{{
+                    expiringPoliciesCount() }}</span>
                 </div>
               </div>
             </div>
             <div class="hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer"
-              routerLink="['/', currentLanguage.toLowerCase(), 'claims']" (click)="selectProfileOption('my-claims')">
+              routerLink="['/', currentLanguage().toLowerCase(), 'claims']" (click)="selectProfileOption('my-claims')">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
                 <div>
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -303,7 +303,7 @@
               </div>
             </div>
             <div class="rounded-b-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer pb-3"
-              [routerLink]="['/', currentLanguage.toLowerCase(), 'login']" (click)="selectProfileOption('notification')"
+              [routerLink]="['/', currentLanguage().toLowerCase(), 'login']" (click)="selectProfileOption('notification')"
               role="link" tabindex="0">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
                 <div>
@@ -320,7 +320,7 @@
               </div>
             </div>
             <div class="rounded-b-2xl hover:bg-neutral-300 hover:text-sky-400 transition cursor-pointer pb-3"
-              [routerLink]="['/', currentLanguage.toLowerCase(), 'login']" (click)="selectProfileOption('logout')"
+              [routerLink]="['/', currentLanguage().toLowerCase(), 'login']" (click)="selectProfileOption('logout')"
               role="link" tabindex="0">
               <div class="flex items-center gap-2 px-4 py-2 text-base font-normal font-['Alexandria'] capitalize">
                 <div>
@@ -339,7 +339,7 @@
           </div>
         </div>
         } @else {
-        <a [routerLink]="['/', currentLanguage.toLowerCase(), 'login']"
+        <a [routerLink]="['/', currentLanguage().toLowerCase(), 'login']"
           class="text-sky-900 cursor-pointer lg:text-2xl font-normal font-['Alexandria'] capitalize hover:text-sky-400 transition"
           aria-label="Toggle Profile Menu">
           <div class="relative group nav-link">
@@ -353,8 +353,8 @@
         }
         <div class="lg:hidden">
           <button (click)="toggleMobileMenu()" class="text-sky-900 focus:outline-none p-2 cursor-pointer"
-            [class.text-sky-400]="isMobileMenuOpen">
-            <svg *ngIf="!isMobileMenuOpen" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+            [class.text-sky-400]="isMobileMenuOpen()">
+            <svg *ngIf="!isMobileMenuOpen()" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" x2="20" y1="12" y2="12"></line>
               <line x1="4" x2="20" y1="6" y2="6"></line>
@@ -366,7 +366,7 @@
     </div>
 
     <!-- Mobile Menu Overlay (Only for small screens) -->
-    <div *ngIf="isMobileMenuOpen" class="fixed inset-0 z-50 lg:hidden flex">
+    <div *ngIf="isMobileMenuOpen()" class="fixed inset-0 z-50 lg:hidden flex">
       <div class="w-md flex h-[100vh] fill-height overflow-y-auto bg-white flex-col shadow-2xl"
         (click)="$event.stopPropagation()">
         <div class="flex items-center justify-between p-4 border-b">
@@ -382,13 +382,13 @@
 
         <div class="py-4 overflow-y-auto">
           <div class="space-y-1 px-4">
-            <a [routerLink]="['/', currentLanguage.toLowerCase(), 'home']" routerLinkActive="mobile-active-link"
+            <a [routerLink]="['/', currentLanguage().toLowerCase(), 'home']" routerLinkActive="mobile-active-link"
               (click)="closeMobileMenu()"
               class="block px-3 py-3 text-base font-medium text-sky-900 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
               {{ "home" | translate }}
             </a>
 
-            <a [routerLink]="['/', currentLanguage.toLowerCase(), 'about']" routerLinkActive="mobile-active-link"
+            <a [routerLink]="['/', currentLanguage().toLowerCase(), 'about']" routerLinkActive="mobile-active-link"
               (click)="closeMobileMenu()"
               class="block px-3 py-3 text-base font-medium text-sky-900 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
               {{ "about" | translate }}
@@ -400,15 +400,15 @@
                 <span>{{ "insurance" | translate }}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                  class="transition-transform" [class.rotate-180]="isMobileInsuranceOpen">
+                  class="transition-transform" [class.rotate-180]="isMobileInsuranceOpen()">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </button>
 
-              <div *ngIf="isMobileInsuranceOpen" class="ml-4 space-y-1 border-l-2 border-sky-200 pl-4">
+              <div *ngIf="isMobileInsuranceOpen()" class="ml-4 space-y-1 border-l-2 border-sky-200 pl-4">
                 <a (click)="selectOption('motor'); closeMobileMenu()" [routerLink]="[
                     '/',
-                    currentLanguage.toLowerCase(),
+                    currentLanguage().toLowerCase(),
                     'motor-insurance'
                   ]"
                   class="w-full flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
@@ -417,7 +417,7 @@
                 </a>
                 <a (click)="selectOption('property'); closeMobileMenu()" [routerLink]="[
                     '/',
-                    currentLanguage.toLowerCase(),
+                    currentLanguage().toLowerCase(),
                     'building-insurance'
                   ]"
                   class="w-full flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
@@ -426,7 +426,7 @@
                 </a>
                 <a (click)="selectOption('medical'); closeMobileMenu()" [routerLink]="[
                     '/',
-                    currentLanguage.toLowerCase(),
+                    currentLanguage().toLowerCase(),
                     'medical-insurance'
                   ]"
                   class="w-full flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
@@ -435,7 +435,7 @@
                 </a>
                 <a (click)="selectOption('medical'); closeMobileMenu()" [routerLink]="[
                     '/',
-                    currentLanguage.toLowerCase(),
+                    currentLanguage().toLowerCase(),
                     'job-insurance'
                   ]"
                   class="w-full flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
@@ -446,8 +446,8 @@
             </div>
 
             <a [routerLink]="[
-                currentLanguage.toLowerCase(),
-                currentLanguage.toLowerCase() === 'en'
+                currentLanguage().toLowerCase(),
+                currentLanguage().toLowerCase() === 'en'
                   ? 'english-blogs'
                   : 'arabic-blogs'
               ]" class="cursor-pointer" routerLinkActive="mobile-active-link" (click)="closeMobileMenu()"
@@ -455,7 +455,7 @@
               {{ "blogs" | translate }}
             </a>
 
-            <a [routerLink]="['/', currentLanguage.toLowerCase(), 'contact']" routerLinkActive="mobile-active-link"
+            <a [routerLink]="['/', currentLanguage().toLowerCase(), 'contact']" routerLinkActive="mobile-active-link"
               (click)="closeMobileMenu()"
               class="block px-3 py-3 text-base font-medium text-sky-900 hover:text-sky-400 hover:bg-sky-50 rounded-lg transition">
               {{ "contact" | translate }}
@@ -467,12 +467,12 @@
                 <span> {{ "profile" | translate }} </span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                  class="transition-transform" [class.rotate-180]="isMobileProfileOpen">
+                  class="transition-transform" [class.rotate-180]="isMobileProfileOpen()">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </button>
 
-              <div *ngIf="isMobileProfileOpen" class="ml-4 space-y-1 border-l-2 border-sky-200 pl-4">
+              <div *ngIf="isMobileProfileOpen()" class="ml-4 space-y-1 border-l-2 border-sky-200 pl-4">
                 <button (click)="
                     selectProfileOption('my-policies'); closeMobileMenu()
                   "
@@ -505,13 +505,13 @@
           <div class="flex items-center justify-center space-x-4">
             <span class="text-[14px] text-gray-600">{{ "language" | translate }}:</span>
             <button (click)="selectLanguage2('EN')" class="px-2 py-1 text-xs rounded transition cursor-pointer"
-              [class.bg-sky-400]="currentLanguage === 'EN'" [class.text-white]="currentLanguage === 'EN'"
-              [class.text-sky-900]="currentLanguage !== 'EN'" [class.hover:bg-sky-100]="currentLanguage !== 'EN'">
+              [class.bg-sky-400]="currentLanguage() === 'EN'" [class.text-white]="currentLanguage() === 'EN'"
+              [class.text-sky-900]="currentLanguage() !== 'EN'" [class.hover:bg-sky-100]="currentLanguage() !== 'EN'">
               EN
             </button>
             <button (click)="selectLanguage2('ar')" class="px-2 py-1 text-xs rounded transition cursor-pointer"
-              [class.bg-sky-400]="currentLanguage === 'ar'" [class.text-white]="currentLanguage === 'ar'"
-              [class.text-sky-900]="currentLanguage !== 'ar'" [class.hover:bg-sky-100]="currentLanguage !== 'ar'">
+              [class.bg-sky-400]="currentLanguage() === 'ar'" [class.text-white]="currentLanguage() === 'ar'"
+              [class.text-sky-900]="currentLanguage() !== 'ar'" [class.hover:bg-sky-100]="currentLanguage() !== 'ar'">
               AR
             </button>
           </div>

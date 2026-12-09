@@ -1,15 +1,14 @@
-import { Component, Input, SecurityContext, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, SecurityContext, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { FilterHtmlPipe } from '@core/pipes/filter-html.pipe';
 
 @Component({
   selector: 'app-safe-html',
-
   imports: [FilterHtmlPipe],
   template: `
     <div
       class="safe-html-content prose max-w-none"
-      [innerHTML]="htmlContent | filterHtml"
+      [innerHTML]="htmlContent() | filterHtml"
     ></div>
   `,
   styles: `
@@ -23,21 +22,14 @@ import { FilterHtmlPipe } from '@core/pipes/filter-html.pipe';
   host: {
     ngSkipHydration: 'true',
   },
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SafeHtmlComponent {
   private readonly sanitizer = inject(DomSanitizer);
-  private _content = '';
-  htmlContent = '';
 
-  @Input() trusted = false;
-
-  @Input() set content(value: string) {
-    this._content = value || '';
-    this.htmlContent =
-      this.sanitizer.sanitize(SecurityContext.HTML, this._content) || '';
-  }
-
-  get content(): string {
-    return this._content;
-  }
+  readonly trusted = input<boolean>(false);
+  readonly content = input<string>('');
+  readonly htmlContent = computed(
+    () => this.sanitizer.sanitize(SecurityContext.HTML, this.content() || '') || ''
+  );
 }

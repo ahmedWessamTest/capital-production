@@ -1,9 +1,9 @@
 
-import { Component, HostListener, OnInit, OnDestroy, ChangeDetectorRef, Inject, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth/auth.service';
 import { NotificationService } from '@core/services/policies/notification.service';
@@ -28,23 +28,32 @@ interface SocialLink {
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css'],
-
-  imports: [CommonModule, TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe]
+  imports: [CommonModule, TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NavbarComponent implements OnInit, OnDestroy {
-  isDropdownOpen = false;
+export class NavbarComponent implements OnInit {
+  private router = inject(Router);
+  public languageService = inject(LanguageService);
+  public authService = inject(AuthService);
+  private notificationService = inject(NotificationService);
+  private genericDataService = inject(UpdatedGenericDataService);
+  private platformId = inject(PLATFORM_ID);
+  private destroyRef = inject(DestroyRef);
 
-  isMenuOpen = false;
-  isLanguageMenuOpen = false;
-  isProfileMenuOpen = false;
-  isMobileMenuOpen = false;
-  isTabletMenuOpen = false;
-  isMobileInsuranceOpen = false;
-  isMobileProfileOpen = false;
-  isScrolled = false;
-  currentLanguage = 'EN';
-  contactData: ContactData | null = null;
-  socialLinks: SocialLink[] = [];
+  readonly isDropdownOpen = signal(false);
+  readonly isMenuOpen = signal(false);
+  readonly isLanguageMenuOpen = signal(false);
+  readonly isProfileMenuOpen = signal(false);
+  readonly isMobileMenuOpen = signal(false);
+  readonly isTabletMenuOpen = signal(false);
+  readonly isMobileInsuranceOpen = signal(false);
+  readonly isMobileProfileOpen = signal(false);
+  readonly isScrolled = signal(false);
+  readonly currentLanguage = computed(() => this.languageService.currentLanguage().toUpperCase());
+  readonly contactData = computed(() => this.genericDataService.contactData()?.contact ?? null);
+  readonly aboutDownload = computed(() => this.genericDataService.aboutDownload()?.elwinsh_link ?? null);
+  readonly expiringPoliciesCount = signal(0);
+  readonly pendingClaimsCount = signal(0);
 
   private readonly socialMediaConfig: SocialMediaConfigItem[] = [
     {
@@ -74,11 +83,26 @@ export class NavbarComponent implements OnInit, OnDestroy {
       path: 'M6 2H18C20.2091 2 22 3.79086 22 6V18C22 20.2091 20.2091 22 18 22H6C3.79086 22 2 20.2091 2 18V6C2 3.79086 3.79086 2 6 2ZM12.05 5.9C8.74 5.9 6.05 8.59 6.05 11.9C6.05 13.08 6.39 14.18 6.98 15.11L6.18 18.02L9.17 17.24C10.06 17.73 11.03 17.99 12.05 17.99C15.36 17.99 18.05 15.3 18.05 11.99C18.05 8.68 15.36 5.9 12.05 5.9ZM12.05 16.95C11.12 16.95 10.22 16.7 9.43 16.23L9.24 16.12L7.47 16.58L7.94 14.86L7.82 14.66C7.31 13.84 7.04 12.89 7.04 11.9C7.04 9.14 9.29 6.89 12.05 6.89C14.81 6.89 17.06 9.14 17.06 11.9C17.06 14.66 14.81 16.95 12.05 16.95ZM14.8 13.15C14.65 13.07 13.91 12.71 13.77 12.66C13.63 12.61 13.53 12.58 13.43 12.73C13.33 12.88 13.04 13.22 12.95 13.32C12.86 13.42 12.78 13.43 12.63 13.36C12.48 13.28 12 13.13 11.43 12.62C10.99 12.23 10.69 11.74 10.6 11.59C10.51 11.44 10.59 11.36 10.67 11.29C10.74 11.22 10.82 11.11 10.9 11.02C10.97 10.93 11 10.87 11.05 10.77C11.1 10.67 11.07 10.58 11.04 10.51C11 10.43 10.7 9.69 10.57 9.39C10.45 9.1 10.32 9.14 10.23 9.13C10.14 9.13 10.04 9.12 9.94 9.12C9.84 9.12 9.68 9.16 9.54 9.31C9.4 9.46 9.01 9.83 9.01 10.57C9.01 11.31 9.55 12.02 9.63 12.12C9.7 12.22 10.69 13.74 12.2 14.39C12.56 14.55 12.84 14.64 13.06 14.71C13.42 14.82 13.75 14.81 14.01 14.77C14.3 14.73 14.9 14.41 15.02 14.06C15.14 13.71 15.14 13.41 15.11 13.35C15.07 13.29 14.95 13.22 14.8 13.15Z'
     }
   ];
-  expiringPoliciesCount: number = 0;
-  pendingClaimsCount: number = 0;
-  private contactDataSubscription: Subscription = new Subscription();
-  private languageSubscription: Subscription = new Subscription();
-  aboutDownload: any;
+  readonly socialLinks = computed<SocialLink[]>(() => {
+    const contact = this.contactData();
+    if (!contact) return [];
+
+    return this.socialMediaConfig
+      .filter((item) => Boolean(contact[item.key]))
+      .map((item) => {
+        const value = contact[item.key];
+        const url =
+          item.urlPrefix && !value.startsWith('http')
+            ? `${item.urlPrefix}${value}`
+            : value;
+        return {
+          key: item.key,
+          url,
+          ariaLabel: item.ariaLabel,
+          path: item.path,
+        };
+      });
+  });
 
   // Enhanced scroll handling to prevent flickering
   private lastScrollY = 0;
@@ -90,99 +114,43 @@ export class NavbarComponent implements OnInit, OnDestroy {
   private isTransitioning = false; // Prevent state changes during transitions
   private stateChangeDelay = 100; // Delay before allowing next state change
 
-  constructor(
-    private router: Router,
-    public languageService: LanguageService,
-    public authService: AuthService,
-    private notificationService: NotificationService,
-    private cdr: ChangeDetectorRef,
-    private genericDataService: UpdatedGenericDataService,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) { }
-
   ngOnInit(): void {
-    // Initialize scroll position only in browser
     if (isPlatformBrowser(this.platformId)) {
       this.initializeScrollState();
     }
 
-    // Language subscription
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.currentLanguage = lang.toUpperCase();
-      this.cdr.detectChanges();
-    });
+    this.genericDataService
+      .getContactData()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (isPlatformBrowser(this.platformId) && data?.contact) {
+            localStorage.setItem('contactData', JSON.stringify(data.contact));
+          }
+        },
+        error: (err) => console.error('Contact data fetch error:', err),
+      });
 
-    // Contact data subscription
-    this.contactDataSubscription = this.genericDataService.contactData$.subscribe(data => {
-      console.log('Received contactData:', data); // Debug log
-      if (data && data.contact) {
-        this.contactData = data.contact;
-        this.updateSocialLinks();
-        console.log(this.contactData);
-        console.log(this.contactData);
-        this.cdr.detectChanges();
-      }
-      if (isPlatformBrowser(this.platformId)) {
-        localStorage.setItem('contactData', JSON.stringify(this.contactData));
-        console.log("data", this.contactData);
-      }
-    });
+    this.notificationService
+      .checkExpiringPoliciesOnInit()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((count) => {
+        this.expiringPoliciesCount.set(count);
+      });
 
-    // Fetch contact data if not already loaded
-    this.genericDataService.getContactData().subscribe({
-      error: err => console.error('Contact data fetch error:', err) // Debug error
-    });
-
-    // Get number of policies expiring soon
-    this.notificationService.checkExpiringPoliciesOnInit().subscribe(count => {
-      this.expiringPoliciesCount = count;
-      this.cdr.detectChanges();
-    });
-
-    this.genericDataService.getAboutDownload().subscribe(data => {
-      this.aboutDownload = data;
-
-      if (isPlatformBrowser(this.platformId)) {
-        localStorage.setItem('aboutDownload', JSON.stringify(this.aboutDownload));
-        console.log("data", this.aboutDownload);
-      }
-      this.aboutDownload = data.elwinsh_link;
-      console.log("winch", this.aboutDownload)
-      this.cdr.detectChanges();
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.languageSubscription.unsubscribe();
-    this.contactDataSubscription.unsubscribe();
-  }
-
-  private updateSocialLinks(): void {
-    if (!this.contactData) {
-      this.socialLinks = [];
-      return;
-    }
-
-    this.socialLinks = this.socialMediaConfig
-      .filter(item => Boolean(this.contactData?.[item.key]))
-      .map(item => {
-        const value = this.contactData![item.key];
-        const url = item.urlPrefix && !value.startsWith('http')
-          ? `${item.urlPrefix}${value}`
-          : value;
-        return {
-          key: item.key,
-          url,
-          ariaLabel: item.ariaLabel,
-          path: item.path
-        };
+    this.genericDataService
+      .getAboutDownload()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((data) => {
+        if (isPlatformBrowser(this.platformId)) {
+          localStorage.setItem('aboutDownload', JSON.stringify(data));
+        }
       });
   }
 
   private initializeScrollState(): void {
     this.lastScrollY = this.getCurrentScrollY();
-    this.isScrolled = this.lastScrollY > this.hideThreshold;
-    this.cdr.detectChanges();
+    this.isScrolled.set(this.lastScrollY > this.hideThreshold);
   }
 
   private getCurrentScrollY(): number {
@@ -214,34 +182,27 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.scrollDirection = newDirection;
     }
 
-    const wasScrolled = this.isScrolled;
+    const wasScrolled = this.isScrolled();
     let shouldUpdateState = false;
 
-    // Logic for hiding navbar (scrolling down)
-    if (this.scrollDirection === 'down' && currentScrollY > this.hideThreshold && !this.isScrolled) {
-      this.isScrolled = true;
+    if (this.scrollDirection === 'down' && currentScrollY > this.hideThreshold && !this.isScrolled()) {
+      this.isScrolled.set(true);
       shouldUpdateState = true;
-    }
-    // Logic for showing navbar (scrolling up or at top)
-    else if ((this.scrollDirection === 'up' && currentScrollY < this.lastScrollY - this.showThreshold) || currentScrollY <= 50) {
-      if (this.isScrolled) {
-        this.isScrolled = false;
+    } else if ((this.scrollDirection === 'up' && currentScrollY < this.lastScrollY - this.showThreshold) || currentScrollY <= 50) {
+      if (this.isScrolled()) {
+        this.isScrolled.set(false);
         shouldUpdateState = true;
       }
     }
 
-    // Always show when at the very top
-    if (currentScrollY <= 10 && this.isScrolled) {
-      this.isScrolled = false;
+    if (currentScrollY <= 10 && this.isScrolled()) {
+      this.isScrolled.set(false);
       shouldUpdateState = true;
     }
 
-    // Only update if state actually changed
-    if (shouldUpdateState && wasScrolled !== this.isScrolled) {
+    if (shouldUpdateState && wasScrolled !== this.isScrolled()) {
       this.isTransitioning = true;
-      this.cdr.detectChanges();
 
-      // Allow next state change after delay
       setTimeout(() => {
         this.isTransitioning = false;
       }, this.stateChangeDelay);
@@ -262,20 +223,19 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Reset scroll state method
   resetScrollState(): void {
-    this.isScrolled = false;
+    this.isScrolled.set(false);
     this.lastScrollY = 0;
     this.scrollDirection = 'none';
     this.isTransitioning = false;
-    this.cdr.detectChanges();
   }
 
   getAddress(): string {
-    if (!this.contactData) return '';
-    return this.currentLanguage === 'en'
-      ? this.contactData.en_address
-      : this.contactData.ar_address;
+    const contact = this.contactData();
+    if (!contact) return '';
+    return this.currentLanguage() === 'EN'
+      ? contact.en_address
+      : contact.ar_address;
   }
 
   callPhone(phoneNumber: string | undefined): void {
@@ -294,41 +254,40 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   selectLanguage(lang: string): void {
     const langCode = lang.toLowerCase();
-    console.log(langCode);
     this.languageService.changeLanguage(langCode === 'en' ? 'ar' : 'en', this.router.url);
-    this.isLanguageMenuOpen = false;
+    this.isLanguageMenuOpen.set(false);
   }
 
   toggleMenu(event: Event): void {
     event.preventDefault();
-    this.isMenuOpen = !this.isMenuOpen;
-    this.isLanguageMenuOpen = false;
-    this.isProfileMenuOpen = false;
+    this.isMenuOpen.update((open) => !open);
+    this.isLanguageMenuOpen.set(false);
+    this.isProfileMenuOpen.set(false);
   }
 
   selectLanguage2(lang: string): void {
     const langCode = lang.toLowerCase();
     this.languageService.changeLanguage(langCode, this.router.url);
-    this.isLanguageMenuOpen = false;
+    this.isLanguageMenuOpen.set(false);
   }
 
   toggleLanguageMenu(event: Event): void {
     event.stopPropagation();
-    this.isLanguageMenuOpen = !this.isLanguageMenuOpen;
-    this.isMenuOpen = false;
-    this.isProfileMenuOpen = false;
+    this.isLanguageMenuOpen.update((open) => !open);
+    this.isMenuOpen.set(false);
+    this.isProfileMenuOpen.set(false);
   }
 
   toggleProfileMenu(event: Event): void {
     event.stopPropagation();
-    this.isProfileMenuOpen = !this.isProfileMenuOpen;
-    this.isMenuOpen = false;
-    this.isLanguageMenuOpen = false;
+    this.isProfileMenuOpen.update((open) => !open);
+    this.isMenuOpen.set(false);
+    this.isLanguageMenuOpen.set(false);
   }
 
   selectOption(option: string): void {
-    this.isMenuOpen = false;
-    this.isTabletMenuOpen = false;
+    this.isMenuOpen.set(false);
+    this.isTabletMenuOpen.set(false);
   }
 
   getEncodedAddress(): string {
@@ -337,7 +296,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   selectProfileOption(option: string): void {
-    const lang = this.currentLanguage.toLowerCase();
+    const lang = this.currentLanguage().toLowerCase();
     switch (option) {
       case 'my-policies':
         this.router.navigate([`/${lang}/policies`]);
@@ -352,47 +311,47 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.authService.logout().subscribe(() => {
           this.router.navigate([`/${lang}/login`]);
         });
-        break
-      case "notification":
+        break;
+      case 'notification':
         this.router.navigate([`/${lang}/notifications`]);
         break;
     }
-    this.isProfileMenuOpen = false;
-    this.isMobileProfileOpen = false;
+    this.isProfileMenuOpen.set(false);
+    this.isMobileProfileOpen.set(false);
     this.closeMobileMenu();
   }
 
   toggleMobileMenu(): void {
-    this.isMobileMenuOpen = !this.isMobileMenuOpen;
-    this.isMobileInsuranceOpen = false;
-    this.isMobileProfileOpen = false;
+    this.isMobileMenuOpen.update((open) => !open);
+    this.isMobileInsuranceOpen.set(false);
+    this.isMobileProfileOpen.set(false);
   }
 
   closeMobileMenu(): void {
-    this.isMobileMenuOpen = false;
-    this.isMobileInsuranceOpen = false;
-    this.isMobileProfileOpen = false;
+    this.isMobileMenuOpen.set(false);
+    this.isMobileInsuranceOpen.set(false);
+    this.isMobileProfileOpen.set(false);
   }
 
   toggleTabletMenu(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.isTabletMenuOpen = !this.isTabletMenuOpen;
+    this.isTabletMenuOpen.update((open) => !open);
   }
 
   redirect(): void {
-    const lang = this.currentLanguage.toLowerCase();
+    const lang = this.currentLanguage().toLowerCase();
     this.router.navigate([`/${lang}/${lang === 'en' ? 'english-blogs' : 'arabic-blogs'}`]);
   }
 
   toggleMobileInsuranceMenu(): void {
-    this.isMobileInsuranceOpen = !this.isMobileInsuranceOpen;
-    this.isMobileProfileOpen = false;
+    this.isMobileInsuranceOpen.update((open) => !open);
+    this.isMobileProfileOpen.set(false);
   }
 
   toggleMobileProfileMenu(): void {
-    this.isMobileProfileOpen = !this.isMobileProfileOpen;
-    this.isMobileInsuranceOpen = false;
+    this.isMobileProfileOpen.update((open) => !open);
+    this.isMobileInsuranceOpen.set(false);
   }
 
   @HostListener('document:click', ['$event'])
@@ -401,12 +360,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
       if (!event.target.closest('.nav-link.group') &&
         !event.target.closest('.language-dropdown-container') &&
         !event.target.closest('.profile-dropdown-container')) {
-        this.isMenuOpen = false;
-        this.isLanguageMenuOpen = false;
-        this.isProfileMenuOpen = false;
+        this.isMenuOpen.set(false);
+        this.isLanguageMenuOpen.set(false);
+        this.isProfileMenuOpen.set(false);
       }
       if (!event.target.closest('.mobile-nav-link')) {
-        this.isTabletMenuOpen = false;
+        this.isTabletMenuOpen.set(false);
       }
     }
   }
@@ -414,12 +373,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (isPlatformBrowser(this.platformId)) {
-      if (this.isMobileMenuOpen) {
+      if (this.isMobileMenuOpen()) {
         this.closeMobileMenu();
       }
-      this.isMenuOpen = false;
-      this.isLanguageMenuOpen = false;
-      this.isProfileMenuOpen = false;
+      this.isMenuOpen.set(false);
+      this.isLanguageMenuOpen.set(false);
+      this.isProfileMenuOpen.set(false);
     }
   }
 

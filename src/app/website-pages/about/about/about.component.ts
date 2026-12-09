@@ -1,8 +1,7 @@
-import { Component, OnInit, OnDestroy, Input, SimpleChanges, OnChanges, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { Observable, Subject, combineLatest } from 'rxjs'; // Import combineLatest
-import { takeUntil } from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { AboutDataResponse, UpdatedGenericDataService, Feature } from '@core/services/updated-general.service';
+import { UpdatedGenericDataService } from '@core/services/updated-general.service';
 import { LanguageService } from '@core/services/language.service';
 import { API_CONFIG } from '@core/conf/api.config';
 import { HeadingComponent } from "@core/shared/heading/heading.component";
@@ -15,52 +14,42 @@ import { Router } from '@angular/router';
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.css'],
   imports: [CommonModule, HeadingComponent, TranslatePipe],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AboutComponent implements OnInit, OnDestroy {
-  aboutData$: Observable<AboutDataResponse | null>;
-  isArabic: boolean = false;
-  @Input() isHome: boolean = false;
+export class AboutComponent implements OnInit {
+  private genericDataService = inject(UpdatedGenericDataService);
+  private languageService = inject(LanguageService);
+  private meta = inject(Meta);
+  private title = inject(Title);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  readonly isHome = input<boolean>(false);
+  readonly aboutData = this.genericDataService.aboutData;
+  readonly lang = this.languageService.currentLanguage;
+  readonly isArabic = this.languageService.isRtl;
   baseImageUrl: string = API_CONFIG.BASE_URL_IMAGE;
-  private destroy$ = new Subject<void>();
-  lang: string = 'en';
 
-  constructor(
-    private genericDataService: UpdatedGenericDataService,
-    private languageService: LanguageService,
-    private cdr: ChangeDetectorRef,
-    private meta: Meta,
-    private title: Title,
-    private router: Router
-  ) {
-    this.aboutData$ = this.genericDataService.aboutData$;
-
+  constructor() {
+    effect(() => {
+      const data = this.aboutData();
+      const arabic = this.isArabic();
+      if (data && !this.isHome() && this.router.url.includes('/about')) {
+        const metaTitle = arabic ? data.about.ar_meta_title : data.about.en_meta_title;
+        const metaDescription = arabic ? data.about.ar_meta_description : data.about.en_meta_description;
+        this.title.setTitle(metaTitle);
+        this.meta.updateTag({ name: 'description', content: metaDescription });
+      }
+    });
   }
 
   ngOnInit(): void {
-    // Combine language and about data to update meta tags dynamically
-    combineLatest([this.languageService.currentLanguage$, this.genericDataService.getAboutData()])
-      .pipe(takeUntil(this.destroy$))
+    this.genericDataService
+      .getAboutData()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ([language, data]) => {
-          this.lang = language;
-          this.isArabic = language === 'ar';
-          this.cdr.markForCheck();
-          // Only update meta tags if on the /about route and not on homepage
-          if (data && !this.isHome && this.router.url.includes('/about')) {
-            const metaTitle = this.isArabic ? data.about.ar_meta_title : data.about.en_meta_title;
-            const metaDescription = this.isArabic ? data.about.ar_meta_description : data.about.en_meta_description;
-            this.title.setTitle(metaTitle);
-            this.meta.updateTag({ name: 'description', content: metaDescription });
-          }
-        },
-        error: (err) => console.error('Error in language or about data subscription:', err)
+        error: (err) => console.error('Error in about data subscription:', err),
       });
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   onImageLoad(event: Event): void {

@@ -2,7 +2,7 @@
     <!-- Start SVG Group (visible if showStartSvg is true) -->
     <!-- This group contains two left-pointing arrows, with the first one slightly overlapping the second. -->
     <!-- The 'me-[10px]' class on the second SVG ensures a 10px gap between the SVG group and the heading text. -->
-    <div *ngIf="showStartSvg" class="flex items-center svg-pulse-animation">
+    <div *ngIf="showStartSvg()" class="flex items-center svg-pulse-animation">
       <svg
         class="-me-4"
         xmlns="http://www.w3.org/2000/svg"
@@ -37,14 +37,14 @@
   
     <!-- Heading Text -->
     <!-- The h2 tag is used for semantic correctness and accessibility. -->
-    <div [ngClass]="className" class="text-primary-500 text-[16px] font-bold  capitalize md:text-35 text-center text-skew-animation">
-      {{ headingText }}
+    <div [ngClass]="className()" class="text-primary-500 text-[16px] font-bold  capitalize md:text-35 text-center text-skew-animation">
+      {{ headingText() }}
     </div>
   
     <!-- End SVG Group (visible if showEndSvg is true) -->
     <!-- This group contains two right-pointing arrows, with the first one slightly overlapping the second. -->
     <!-- The 'ms-[10px]' class on the first SVG ensures a 10px gap between the heading text and the SVG group. -->
-    <div *ngIf="showEndSvg" class="flex items-center  svg-pulse-animation">
+    <div *ngIf="showEndSvg()" class="flex items-center  svg-pulse-animation">
       <svg
         class="ms-4"
         width="24"

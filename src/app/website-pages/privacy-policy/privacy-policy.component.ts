@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { Observable, Subject, of } from 'rxjs';
-import { distinctUntilChanged, shareReplay, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { LanguageService } from '@core/services/language.service';
@@ -26,12 +26,25 @@ interface PrivacyPolicyResponse {
   templateUrl: './privacy-policy.component.html',
   styleUrls: ['./privacy-policy.component.css'],
   imports: [CommonModule, SafeHtmlPipe],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PrivacyPolicyComponent implements OnInit, OnDestroy {
-  privacyPolicy$: Observable<PrivacyPolicyResponse | null>;
-  isArabic: boolean = false;
-  content: string = ''
+export class PrivacyPolicyComponent {
+  private http = inject(HttpClient);
+  private languageService = inject(LanguageService);
+
+  readonly isArabic = this.languageService.isRtl;
+  readonly privacyPolicy = toSignal(
+    this.languageService.currentLanguage$.pipe(
+      distinctUntilChanged(),
+      switchMap((language) =>
+        this.http.get<PrivacyPolicyResponse>(
+          `${API_CONFIG.BASE_URL}privacy-policy?lang=${language}`
+        )
+      )
+    ),
+    { initialValue: null }
+  );
+  readonly content = computed(() => (this.isArabic() ? this.ar_content : this.en_content));
   en_content = `
     <p><strong>Effective Date:</strong> April 15, 2024</p>
 
@@ -160,35 +173,4 @@ export class PrivacyPolicyComponent implements OnInit, OnDestroy {
   <a href="mailto:bonder@digitalbondmena.com">bonder@digitalbondmena.com</a>
 </p>
 `
-  private destroy$ = new Subject<void>();
-  constructor(
-    private http: HttpClient,
-    private languageService: LanguageService,
-    private cd: ChangeDetectorRef
-  ) {
-    this.privacyPolicy$ = of(null);
-  }
-
-  ngOnInit(): void {
-    this.privacyPolicy$ = this.languageService.currentLanguage$.pipe(
-      distinctUntilChanged(),
-      tap((language) => {
-        this.isArabic = language === 'ar';
-        this.content = this.isArabic ? this.ar_content : this.en_content;
-        this.cd.markForCheck();
-      }),
-      switchMap((language) =>
-        this.http.get<PrivacyPolicyResponse>(
-          `${API_CONFIG.BASE_URL}privacy-policy?lang=${language}`
-        )
-      ),
-      shareReplay(1),
-      takeUntil(this.destroy$)
-    );
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
 }

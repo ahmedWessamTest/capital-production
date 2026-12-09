@@ -62,7 +62,7 @@
             </div>
           </div>
           <div class="card-title">{{ 'pages.contact.EMAIL'   | translate }}</div>
-          <a class="card-title--subtext" [href]="'mailto:'+contactData?.contact?.email" *ngIf="contactData?.contact">{{ contactData?.contact?.email }}</a>
+          <a class="card-title--subtext" [href]="'mailto:'+contactData()?.contact?.email" *ngIf="contactData()?.contact">{{ contactData()?.contact?.email }}</a>
         </div>
         <div class="card">
           <div class="card-icon-wrapper">
@@ -75,10 +75,10 @@
             </div>
           </div>
           <div class="card-title">{{ 'pages.contact.PHONE' | translate }}</div>
-          <a class="card-title--subtext" [href]="'tel:'+(contactData?.contact?.first_phone! | phoneFormat)" *ngIf="contactData?.contact">{{ contactData?.contact?.first_phone }}</a>
-          <a class="card-title--subtext" [href]="'tel:'+(contactData?.contact?.second_phone! | phoneFormat)"  *ngIf="contactData?.contact">{{ contactData?.contact?.second_phone }}</a>
-          <a class="card-title--subtext" [href]="'tel:'+(contactData?.contact?.third_phone! | phoneFormat)"  *ngIf="contactData?.contact">{{ contactData?.contact?.third_phone }}</a>
-          <a class="card-title--subtext" [href]="'tel:'+(contactData?.contact?.fourth_phone! | phoneFormat)"  *ngIf="contactData?.contact">{{ contactData?.contact?.fourth_phone }}</a>
+          <a class="card-title--subtext" [href]="'tel:'+(contactData()?.contact?.first_phone! | phoneFormat)" *ngIf="contactData()?.contact">{{ contactData()?.contact?.first_phone }}</a>
+          <a class="card-title--subtext" [href]="'tel:'+(contactData()?.contact?.second_phone! | phoneFormat)"  *ngIf="contactData()?.contact">{{ contactData()?.contact?.second_phone }}</a>
+          <a class="card-title--subtext" [href]="'tel:'+(contactData()?.contact?.third_phone! | phoneFormat)"  *ngIf="contactData()?.contact">{{ contactData()?.contact?.third_phone }}</a>
+          <a class="card-title--subtext" [href]="'tel:'+(contactData()?.contact?.fourth_phone! | phoneFormat)"  *ngIf="contactData()?.contact">{{ contactData()?.contact?.fourth_phone }}</a>
         </div>
         <div class="card">
           <div class="card-icon-wrapper">
@@ -96,7 +96,7 @@
             </div>
           </div>
           <div class="card-title">{{ 'pages.contact.OUR_LOCATION' | translate }}</div>
-          <a target="_blank" rel="noopener noreferrer" [href]="'https://www.google.com/maps/search/?api=1&query='+encodeAddress(contactData?.contact?.en_address!)" class="card-title--subtext" *ngIf="contactData?.contact">{{ this.translate.currentLang() === 'en' ? contactData?.contact?.en_address : contactData?.contact?.ar_address }}</a>
+          <a target="_blank" rel="noopener noreferrer" [href]="'https://www.google.com/maps/search/?api=1&query='+encodeAddress(contactData()?.contact?.en_address!)" class="card-title--subtext" *ngIf="contactData()?.contact">{{ this.translate.currentLang() === 'en' ? contactData()?.contact?.en_address : contactData()?.contact?.ar_address }}</a>
         </div>
       </div>
     }
