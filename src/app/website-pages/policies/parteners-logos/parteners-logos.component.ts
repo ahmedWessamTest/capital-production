@@ -25,7 +25,7 @@ import { LanguageService } from '../../../core/services/language.service';
   imports: [CarouselModule, CommonModule],
   templateUrl: './parteners-logos.component.html',
   styleUrls: ['./parteners-logos.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
 })
 export class PartnersLogosComponent implements OnInit, OnDestroy {
   @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;

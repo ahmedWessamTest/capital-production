@@ -22,7 +22,7 @@ interface InsuranceCard {
   imports: [CommonModule, CarouselModule, RouterLink, HeadingComponent, TranslatePipe],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
 
   animations: [
     trigger('activeSlide', [

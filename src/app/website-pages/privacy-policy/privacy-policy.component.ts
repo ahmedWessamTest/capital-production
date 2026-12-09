@@ -26,13 +26,13 @@ interface PrivacyPolicyResponse {
   templateUrl: './privacy-policy.component.html',
   styleUrls: ['./privacy-policy.component.css'],
   imports: [CommonModule, SafeHtmlPipe],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
 })
 export class PrivacyPolicyComponent implements OnInit, OnDestroy {
   privacyPolicy$: Observable<PrivacyPolicyResponse | null>;
   isArabic: boolean = false;
-  content:string = ''
-   en_content = `
+  content: string = ''
+  en_content = `
     <p><strong>Effective Date:</strong> April 15, 2024</p>
 
     <h3>Introduction</h3>
@@ -167,22 +167,22 @@ export class PrivacyPolicyComponent implements OnInit, OnDestroy {
     private cd: ChangeDetectorRef
   ) {
     this.privacyPolicy$ = this.http.get<PrivacyPolicyResponse>(`${API_CONFIG.BASE_URL}privacy-policy`);
-    
+
   }
 
   ngOnInit(): void {
     this.languageService.currentLanguage$
-    .pipe(takeUntil(this.destroy$))
-    .subscribe((language) => {
-      console.log(language);
-      this.isArabic = language === 'ar';
-      this.content = this.isArabic ? this.ar_content : this.en_content;
-      this.cd.markForCheck();
-      this.privacyPolicy$ = this.http.get<PrivacyPolicyResponse>(
-        `${API_CONFIG.BASE_URL}privacy-policy?lang=${language}`
-      )
-    });
-    
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((language) => {
+        console.log(language);
+        this.isArabic = language === 'ar';
+        this.content = this.isArabic ? this.ar_content : this.en_content;
+        this.cd.markForCheck();
+        this.privacyPolicy$ = this.http.get<PrivacyPolicyResponse>(
+          `${API_CONFIG.BASE_URL}privacy-policy?lang=${language}`
+        )
+      });
+
   }
 
   ngOnDestroy(): void {

@@ -28,7 +28,7 @@ interface BlogResponse {
 @Component({
   selector: 'app-blog-post',
 
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
   imports: [CommonModule, RouterModule, SafeHtmlComponent, SafeHtmlPipe],
   templateUrl: './blogs-details.component.html',
   styleUrls: ['./blogs-details.component.css'],

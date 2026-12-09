@@ -16,7 +16,7 @@ import { Slider, UpdatedGenericDataService } from '@core/services/updated-genera
   imports: [CommonModule, CarouselModule, NgOptimizedImage],
   templateUrl: './hero-section.component.html',
   styleUrls: ['./hero-section.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
   animations: [
     trigger('slideContent', [
       state('in', style({ opacity: 1, transform: 'translateY(0) translateX(0)' })),
