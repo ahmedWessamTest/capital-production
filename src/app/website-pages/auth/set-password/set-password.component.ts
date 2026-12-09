@@ -1,7 +1,7 @@
 import { Component, inject, signal, PLATFORM_ID } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AlertService } from '../../../core/shared/alert/alert.service';
@@ -10,7 +10,7 @@ import {  CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
 @Component({
   selector: 'app-set-password',
-  imports: [CommonModule, TranslateModule, ReactiveFormsModule ],
+  imports: [CommonModule, TranslatePipe, ReactiveFormsModule ],
   templateUrl: './set-password.component.html',
   styleUrl: './set-password.component.css',
   animations: [

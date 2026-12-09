@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { API_CONFIG } from '@core/conf/api.config';
 import { UpdatedGenericDataService } from '@core/services/updated-general.service';
-import { TranslateModule } from '@ngx-translate/core';
 import {
   CarouselComponent,
   CarouselModule,
@@ -22,8 +21,8 @@ import { LanguageService } from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-partners-logos',
-  standalone: true,
-  imports: [CarouselModule, CommonModule, TranslateModule],
+
+  imports: [CarouselModule, CommonModule],
   templateUrl: './parteners-logos.component.html',
   styleUrls: ['./parteners-logos.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,7 +81,7 @@ export class PartnersLogosComponent implements OnInit, OnDestroy {
     private languageService: LanguageService,
     private cdr: ChangeDetectorRef,
     private dataService: UpdatedGenericDataService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     // اللغة

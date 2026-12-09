@@ -1,4 +1,4 @@
-<div class="   mb-5 bg-white my-5 relative" [dir]="translate.currentLang === 'ar' ? 'rtl' : 'ltr'">
+<div class="   mb-5 bg-white my-5 relative" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
   <div class="mx-5 md:mx-10 lg:mx-20 overflow-hidden pt-8 pb-0 relative flex flex-col md:flex-row gap-4 mb-12 bg-gradient-to-br from-[#F2F2F2] from-[15.48%] via-[#DBEFFD] via-[63.88%] to-[#DBEFFD] rounded-lg shadow-lg justify-evenly">
     <img *ngIf="showForm" (click)="showForm = !showForm" class="absolute z-10 w-[40px] h-[40px] top-[10px] start-[10px] cursor-pointer hover:scale-120 transition-all duration-300" src="assets/common/back.svg" alt="" [class.rotate-180]="currentLanguage === 'ar'">
     <!-- Text content with separate loading state -->
@@ -54,20 +54,20 @@
       [ngStyle]="{ opacity: showForm ? 1 : 0 }"
       src="assets/common/gradient.png"
       class="absolute bottom-0 z-0 transition-opacity duration-300"
-      [ngClass]="{'-left-10': translate.currentLang === 'en', '-right-10': translate.currentLang === 'ar'}"
+      [ngClass]="{'-left-10': translate.currentLang() === 'en', '-right-10': translate.currentLang() === 'ar'}"
       alt="{{ 'pages.motor_policy.gradient_image_alt' | translate }}"
     />
 </div>
 
   <div *ngIf="showForm" class=" pb-20 mx-5 md:mx-10 lg:mx-20 min-h-[500px] relative z-1" id="policy-form">
-    <img loading="eager" fetchpriority="high" src="assets/policies/bg.png" alt="{{ 'pages.motor_policy.background_image_alt' | translate }}" class="absolute object-contain bottom-0 h-[450px] w-[350px]" [ngClass]="{'-right-20': translate.currentLang === 'en', '-left-20': translate.currentLang === 'ar'}" style="z-index: -2;">
+    <img loading="eager" fetchpriority="high" src="assets/policies/bg.png" alt="{{ 'pages.motor_policy.background_image_alt' | translate }}" class="absolute object-contain bottom-0 h-[450px] w-[350px]" [ngClass]="{'-right-20': translate.currentLang() === 'en', '-left-20': translate.currentLang() === 'ar'}" style="z-index: -2;">
     <div class="absolute inset-0 bg-transparent opacity-50" style="z-index: 3;"></div>
     <div class="relative z-10 p-4">
       <div *ngIf="step < 6" class="flex flex-col sm:flex-row items-center gap-4">
         <div class="w-[78px] h-[78px] sm:w-[64px] sm:h-[64px] md:w-[78px] md:h-[78px]">
           <img src="assets/ai/ai-avatar.jpg" alt="{{ 'pages.motor_policy.ai_avatar_alt' | translate }}" class="w-full h-full object-cover rounded-full">
         </div>
-        <div class="flex flex-col gap-2" [ngClass]="{'sm:text-left': translate.currentLang === 'en'}">
+        <div class="flex flex-col gap-2" [ngClass]="{'sm:text-left': translate.currentLang() === 'en'}">
           <p class="text-[#000] font-Alexandria text-[16px] sm:text-[18px] md:text-[20px] font-normal leading-[24px] sm:leading-[30px]">
             {{ 'pages.motor_policy.ai_greeting' | translate }}
           </p>
@@ -81,8 +81,8 @@
         <div class="w-full sm:flex-1 h-[20px] md:h-[23px] bg-[#EDF9FF] rounded-full overflow-hidden">
           <div class="h-full bg-[#00AEEF] rounded-full transition-all duration-300" [style.width.%]="progress"></div>
         </div>
-        <p class="text-[#37A6DE] text-center sm:text-right font-Alexandria text-[16px] sm:text-[18px] font-normal leading-6 sm:leading-[30px] whitespace-nowrap" [ngClass]="{'sm:text-left': translate.currentLang === 'en'}">
-          {{ steps[step][translate.currentLang === 'ar' ? 'ar_title' : 'en_title'] }}
+        <p class="text-[#37A6DE] text-center sm:text-right font-Alexandria text-[16px] sm:text-[18px] font-normal leading-6 sm:leading-[30px] whitespace-nowrap" [ngClass]="{'sm:text-left': translate.currentLang() === 'en'}">
+          {{ steps[step][translate.currentLang() === 'ar' ? 'ar_title' : 'en_title'] }}
         </p>
       </div>
 
@@ -122,13 +122,13 @@
                 type="text"
                 (input)="restrictToLetters($event)"
                 class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [ngClass]="{'text-right': translate.currentLang === 'ar', 'text-left': translate.currentLang === 'en'}"
+                [ngClass]="{'text-right': translate.currentLang() === 'ar', 'text-left': translate.currentLang() === 'en'}"
                 [placeholder]="'pages.motor_policy.form.personal_information.name_placeholder' | translate"
                 (paste)="preventPaste($event)"
               />
               <div class="error-container flex justify-between">
                 @if (claimForm.get('name')?.touched && claimForm.get('name')?.invalid) {
-                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.name_required' | translate }}</span>
+                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.name_required' | translate }}</span>
                 }
               </div>
             </div>
@@ -137,14 +137,14 @@
                 formControlName="phone"
                 type="tel"
                 class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [ngClass]="{'text-right': translate.currentLang === 'ar', 'text-left': translate.currentLang === 'en'}"
+                [ngClass]="{'text-right': translate.currentLang() === 'ar', 'text-left': translate.currentLang() === 'en'}"
                 [placeholder]="'pages.motor_policy.form.personal_information.phone_placeholder' | translate"
                 (paste)="preventPaste($event)"
                 (keydown)="preventNonNumeric($event)"
               />
               <div class="error-container flex justify-between">
                 @if (claimForm.get('phone')?.touched && claimForm.get('phone')?.invalid) {
-                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.phone_required' | translate }}</span>
+                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.phone_required' | translate }}</span>
                 }
               </div>
             </div>
@@ -153,16 +153,16 @@
                 formControlName="email"
                 type="email"
                 class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                [ngClass]="{'text-right': translate.currentLang === 'ar', 'text-left': translate.currentLang === 'en'}"
+                [ngClass]="{'text-right': translate.currentLang() === 'ar', 'text-left': translate.currentLang() === 'en'}"
                 [placeholder]="'pages.motor_policy.form.personal_information.email_placeholder' | translate"
                 (paste)="preventPaste($event)"
               />
               <div class="error-container flex justify-between">
                 @if (claimForm.get('email')?.touched && claimForm.get('email')?.invalid) {
                   @if (claimForm.get('email')?.hasError('required')) {
-                    <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.email_required' | translate }}</span>
+                    <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.email_required' | translate }}</span>
                   } @else if (claimForm.get('email')?.hasError('email') || claimForm.get('email')?.hasError('pattern')) {
-                    <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.email_invalid' | translate }}</span>
+                    <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.personal_information.errors.email_invalid' | translate }}</span>
                   }
                 }
               </div>
@@ -209,7 +209,7 @@
           </div>
           <div class="error-container flex justify-between">
             @if (claimForm.get('carType')?.touched && claimForm.get('carType')?.invalid) {
-              <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_type.errors.car_type_required' | translate }}</span>
+              <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_type.errors.car_type_required' | translate }}</span>
             }
           </div>
         </div>
@@ -247,7 +247,7 @@
               formControlName="carPrice"
               type="number"
               class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              [ngClass]="{'text-right': translate.currentLang === 'ar', 'text-left': translate.currentLang === 'en'}"
+              [ngClass]="{'text-right': translate.currentLang() === 'ar', 'text-left': translate.currentLang() === 'en'}"
               [placeholder]="'pages.motor_policy.form.car_price.placeholder' | translate"
               (paste)="preventPaste($event)"
               (keydown)="preventNonNumeric($event)"
@@ -256,9 +256,9 @@
             <div class="error-container flex justify-between">
               @if (claimForm.get('carPrice')?.touched && claimForm.get('carPrice')?.invalid) {
                 @if (claimForm.get('carPrice')?.hasError('required')) {
-                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_price.errors.car_price_required' | translate }}</span>
+                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_price.errors.car_price_required' | translate }}</span>
                 } @else if (claimForm.get('carPrice')?.hasError('min')) {
-                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_price.errors.car_price_min' | translate }}</span>
+                  <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_price.errors.car_price_min' | translate }}</span>
                 }
               }
             </div>
@@ -297,8 +297,8 @@
         type="number"
         class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
         [ngClass]="{
-          'text-right': translate.currentLang === 'ar', 
-          'text-left': translate.currentLang === 'en',
+          'text-right': translate.currentLang() === 'ar', 
+          'text-left': translate.currentLang() === 'en',
           'border-red-500': claimForm.get('otherCarYear')?.invalid && claimForm.get('otherCarYear')?.touched
         }"
         [placeholder]="'pages.motor_policy.form.other_year_placeholder' | translate"
@@ -310,15 +310,15 @@
     
     <div class="error-container flex justify-between">
       @if (claimForm.get('carYear')?.touched && claimForm.get('carYear')?.invalid) {
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_year.errors.car_year_required' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_year.errors.car_year_required' | translate }}</span>
       }
       @if (claimForm.get('carYear')?.value === 0 && claimForm.get('otherCarYear')?.invalid && claimForm.get('otherCarYear')?.touched) {
         @if (claimForm.get('otherCarYear')?.hasError('required')) {
-          <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.other_year_required' | translate }}</span>
+          <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.other_year_required' | translate }}</span>
         } @else if (claimForm.get('otherCarYear')?.hasError('min')) {
-          <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.other_year_min' | translate }}</span>
+          <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.other_year_min' | translate }}</span>
         } @else if (claimForm.get('otherCarYear')?.hasError('maxYear')) {
-          <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.other_year_max' | translate }}</span>
+          <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.other_year_max' | translate }}</span>
         }
       }
     </div>
@@ -357,8 +357,8 @@
         type="text"
         class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
         [ngClass]="{
-          'text-right': translate.currentLang === 'ar', 
-          'text-left': translate.currentLang === 'en',
+          'text-right': translate.currentLang() === 'ar', 
+          'text-left': translate.currentLang() === 'en',
           'border-red-500': claimForm.get('otherCarBrand')?.invalid && claimForm.get('otherCarBrand')?.touched
         }"
         [placeholder]="'pages.motor_policy.form.other_brand_placeholder' | translate"
@@ -366,13 +366,13 @@
     </div>
     <div class="error-container flex justify-between">
       @if (claimForm.get('carBrand')?.touched && claimForm.get('carBrand')?.invalid) {
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_brand.errors.car_brand_required' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_brand.errors.car_brand_required' | translate }}</span>
       }
       @if (claimForm.controls['otherCarBrand'].hasError('required') && claimForm.get('otherCarBrand')?.touched){
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.other_brand_required' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.other_brand_required' | translate }}</span>
       }
       @if(claimForm.controls['otherCarBrand'].hasError('arabicNotAllowed')){
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.no_arabic' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.no_arabic' | translate }}</span>
 
       }
       
@@ -412,8 +412,8 @@
         type="text"
         class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
         [ngClass]="{
-          'text-right': translate.currentLang === 'ar', 
-          'text-left': translate.currentLang === 'en',
+          'text-right': translate.currentLang() === 'ar', 
+          'text-left': translate.currentLang() === 'en',
           'border-red-500': claimForm.get('otherCarModel')?.invalid && claimForm.get('otherCarModel')?.touched
         }"
         [placeholder]="'pages.motor_policy.form.other_model_placeholder' | translate"
@@ -422,10 +422,10 @@
     
     <div class="error-container flex justify-between">
       @if (claimForm.get('carModel')?.touched && claimForm.get('carModel')?.invalid) {
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.car_model.errors.car_model_required' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.car_model.errors.car_model_required' | translate }}</span>
       }
       @if (claimForm.get('carModel')?.value === 0 && claimForm.get('otherCarModel')?.invalid && claimForm.get('otherCarModel')?.touched) {
-        <span class="error-message" [ngClass]="{'order-2': translate.currentLang === 'ar'}">{{ 'pages.motor_policy.form.other_model_required' | translate }}</span>
+        <span class="error-message" [ngClass]="{'order-2': translate.currentLang() === 'ar'}">{{ 'pages.motor_policy.form.other_model_required' | translate }}</span>
       }
     </div>
   </div>
@@ -554,7 +554,7 @@
                           <span *ngIf="isValidUrl(choice.en_description)">
                             <a
                               [href]="choice.en_description"
-                              target="_blank"
+                              target="_blank" rel="noopener noreferrer"
                               class="text-red-600 underline"
                             >
                               <img
@@ -714,7 +714,7 @@
                                   >
                                     <a
                                       [href]="choice.en_description"
-                                      target="_blank"
+                                      target="_blank" rel="noopener noreferrer"
                                       class="text-red-600 underline"
                                     >
                                       <img
@@ -833,7 +833,7 @@
                   <ng-container *ngIf="choice.en_description !== 'not found' && choice.en_description; else notFound">
                     <span class="text-red-600 text-xs text-right">
                       <span *ngIf="isValidUrl(choice.en_description)">
-                        <a [href]="choice.en_description" target="_blank" class="text-red-600 underline">
+                        <a [href]="choice.en_description" target="_blank" rel="noopener noreferrer" class="text-red-600 underline">
                           <img *ngIf="choice.en_description.includes('.png') || choice.en_description.includes('.jpg')" [src]="choice.en_description" [alt]="choice | customTranslate: 'title'" class="w-12 h-12 inline-block">
                           <span *ngIf="!choice.en_description.includes('.png') && !choice.en_description.includes('.jpg')">Link</span>
                         </a>

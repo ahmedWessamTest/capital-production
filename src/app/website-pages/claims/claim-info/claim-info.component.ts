@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { LanguageService } from '@core/services/language.service'; // adjust path as needed
 import {
@@ -6,15 +6,15 @@ import {
   Feature,
   UpdatedGenericDataService,
 } from '@core/services/updated-general.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { HomeFormComponent } from '../../home/home-form/home-form.component';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-claim-info',
-  standalone: true,
-  imports: [TranslateModule, HomeFormComponent,RouterLink],
+
+  imports: [TranslatePipe, HomeFormComponent, RouterLink],
   templateUrl: './claim-info.component.html',
   styleUrl: './claim-info.component.css',
 })
@@ -29,6 +29,7 @@ export class ClaimInfoComponent implements OnInit, OnDestroy {
   private titleService = inject(Title);
   private metaService = inject(Meta);
   private languageService = inject(LanguageService);
+  private cdr = inject(ChangeDetectorRef);
 
   ngOnInit(): void {
     this.loadClaimInfo();
@@ -37,6 +38,7 @@ export class ClaimInfoComponent implements OnInit, OnDestroy {
     this.langSub = this.languageService.currentLanguage$.subscribe((lang) => {
       this.currentLang = lang;
       this.updateMetaTags();
+      this.cdr.markForCheck();
     });
   }
 
@@ -48,9 +50,11 @@ export class ClaimInfoComponent implements OnInit, OnDestroy {
     this.generalService.getClaimInfoOnce(1).subscribe((data) => {
       this.claimInfo = data;
       this.updateMetaTags();
+      this.cdr.markForCheck();
     });
     this.generalService.getFeatures().subscribe((data) => {
       this.features = data;
+      this.cdr.markForCheck();
     });
   }
 

@@ -1,4 +1,4 @@
-// import { TranslateModule } from '@ngx-translate/core';
+// import { TranslatePipe } from '@ngx-translate/core';
 // import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges } from '@angular/core';
 // import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 // import { CommonModule } from '@angular/common';
@@ -7,8 +7,8 @@
 // import { Subscription } from 'rxjs';
 // @Component({
 //   selector: 'app-clients',
-//   standalone: true,
-//   imports: [CarouselModule, CommonModule, HeadingComponent,TranslateModule],
+//   
+//   imports: [CarouselModule, CommonModule, HeadingComponent,TranslatePipe],
 //   templateUrl: './clients.component.html',
 //   styleUrls: ['./clients.component.css']
 // })
@@ -105,8 +105,8 @@
 //   }
 // }
 
-import { TranslateModule } from '@ngx-translate/core';
-import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { CommonModule } from '@angular/common';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
@@ -115,8 +115,8 @@ import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-clients',
-  standalone: true,
-  imports: [CarouselModule, CommonModule, HeadingComponent, TranslateModule],
+
+  imports: [CarouselModule, CommonModule, HeadingComponent, TranslatePipe],
   templateUrl: './clients.component.html',
   styleUrls: ['./clients.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -128,6 +128,7 @@ export class ClientsComponent implements OnInit, OnDestroy, OnChanges {
 
   isRtl: boolean = false;
   private languageSubscription!: Subscription;
+  private cdr = inject(ChangeDetectorRef);
   isImageLoaded: { [key: string]: boolean } = {};
 
   clientsList: { name: string; image: string; alt: string }[] = [];
@@ -155,7 +156,7 @@ export class ClientsComponent implements OnInit, OnDestroy, OnChanges {
     }
   };
 
-  constructor(private languageService: LanguageService) {}
+  constructor(private languageService: LanguageService) { }
 
   ngOnInit(): void {
     this.updateClientsList();
@@ -165,6 +166,7 @@ export class ClientsComponent implements OnInit, OnDestroy, OnChanges {
       if (this.owlCarousel && this.clientsList.length > 0) {
         this.owlCarousel.to(this.clientsList[0].name);
       }
+      this.cdr.markForCheck();
     });
     this.initializeImageLoadStates();
   }
@@ -186,8 +188,8 @@ export class ClientsComponent implements OnInit, OnDestroy, OnChanges {
     this.clientsList = this.clients.length > 0
       ? this.clients
       : [
-          { name: 'Client 2', image: '/assets/clients/6.png', alt: 'Client 2 Company Logo' },
-        ];
+        { name: 'Client 2', image: '/assets/clients/6.png', alt: 'Client 2 Company Logo' },
+      ];
   }
 
   private initializeImageLoadStates(): void {
@@ -215,8 +217,8 @@ export class ClientsComponent implements OnInit, OnDestroy, OnChanges {
     this.owlCarousel.next();
   }
   onImageError(clientName: string, event: Event): void {
-  const target = event.target as HTMLImageElement;
-  target.src = 'logo.webp';
-  this.isImageLoaded[clientName] = true;
-}
+    const target = event.target as HTMLImageElement;
+    target.src = 'logo.webp';
+    this.isImageLoaded[clientName] = true;
+  }
 }

@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#1976d2">
 
   <!-- Fonts Preload -->
-  <link rel="preload" href="/assets/font/Alexandria-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="/assets/font/Alexandria/static/Alexandria-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
 
   <!-- Favicon and Icons -->
   <link rel="icon" type="image/webp" href="assets/logo/logo.webp">
@@ -52,7 +52,9 @@
   </script>
 <script>
   (function() {
-    const lang = localStorage.getItem('language') || 'ar';
+    var raw = null;
+    try { raw = localStorage.getItem('language'); } catch (e) {}
+    var lang = raw === 'en' ? 'en' : 'ar';
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   })();

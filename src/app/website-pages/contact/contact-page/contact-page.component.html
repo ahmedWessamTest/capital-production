@@ -96,7 +96,7 @@
             </div>
           </div>
           <div class="card-title">{{ 'pages.contact.OUR_LOCATION' | translate }}</div>
-          <a target="_blank" rel="noopener" [href]="'https://www.google.com/maps/search/?api=1&query='+encodeAddress(contactData?.contact?.en_address!)" class="card-title--subtext" *ngIf="contactData?.contact">{{ this.translate.currentLang === 'en' ? contactData?.contact?.en_address : contactData?.contact?.ar_address }}</a>
+          <a target="_blank" rel="noopener noreferrer" [href]="'https://www.google.com/maps/search/?api=1&query='+encodeAddress(contactData?.contact?.en_address!)" class="card-title--subtext" *ngIf="contactData?.contact">{{ this.translate.currentLang() === 'en' ? contactData?.contact?.en_address : contactData?.contact?.ar_address }}</a>
         </div>
       </div>
     }
@@ -169,7 +169,7 @@
                   <span class="error-message">{{ 'pages.contact.FULL_NAME_MINLENGTH_ERROR' | translate }}</span>
                 } @else if (contactForm.get('name')?.hasError('pattern')) {
                   <span class="error-message">
-                    {{ translate.currentLang === 'ar' ? 'الاسم يجب أن يحتوي على حروف فقط' : 'Name must contain only letters' }}
+                    {{ translate.currentLang() === 'ar' ? 'الاسم يجب أن يحتوي على حروف فقط' : 'Name must contain only letters' }}
                   </span>
                 }
               }

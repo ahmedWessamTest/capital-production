@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, Inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { LanguageService } from '@core/services/language.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
@@ -11,8 +11,8 @@ import { ChangeDetectorRef } from '@angular/core';
 import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
 @Component({
   selector: 'app-footer',
-  standalone: true,
-  imports: [RouterModule, CommonModule, TranslateModule, PhoneFormatPipe],
+
+  imports: [RouterModule, CommonModule, TranslatePipe, PhoneFormatPipe],
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.css']
 })
@@ -91,7 +91,7 @@ export class FooterComponent implements OnInit, OnDestroy {
             { name: 'Twitter', url: data.contact.twitter, icon: '/assets/footer/x.svg' },
             { name: 'LinkedIn', url: data.contact.linkedin, icon: '/assets/footer/lin.svg' }
           ];
-          
+
           this.isLoading = false; // API data loaded, hide skeleton
         }
       })
@@ -107,7 +107,7 @@ export class FooterComponent implements OnInit, OnDestroy {
       })
     );
 
-    
+
   }
 
   ngOnDestroy(): void {

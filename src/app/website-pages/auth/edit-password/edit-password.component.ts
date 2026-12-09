@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ProfileService } from '@core/services/profile/profile.service'; // Adjust path as needed
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
@@ -11,8 +11,8 @@ import { take } from 'rxjs'; // Import take operator
 
 @Component({
   selector: 'app-edit-password-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TranslateModule],
+
+  imports: [CommonModule, ReactiveFormsModule, TranslatePipe],
   templateUrl: './edit-password.component.html',
   styleUrl: './edit-password.component.css',
   animations: [
@@ -138,10 +138,10 @@ export class EditPasswordPageComponent implements OnInit {
         this.triggerShakeAnimation();
         this.clearMessagesAfterDelay();
       },
-      complete:()=>{
-        setTimeout(()=>{
+      complete: () => {
+        setTimeout(() => {
           this._alertService.hide();
-        },2000)
+        }, 2000)
       }
     });
   }

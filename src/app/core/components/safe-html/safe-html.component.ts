@@ -4,10 +4,14 @@ import { FilterHtmlPipe } from '@core/pipes/filter-html.pipe';
 
 @Component({
   selector: 'app-safe-html',
-  standalone: true,
+
   imports: [FilterHtmlPipe],
   template: `
-<div class="safe-html-content prose  max-w-none " [innerHTML]="htmlContent | filterHtml"></div>  `,
+    <div
+      class="safe-html-content prose max-w-none"
+      [innerHTML]="htmlContent | filterHtml"
+    ></div>
+  `,
   styles: `
     :host {
       display: contents;
@@ -21,28 +25,19 @@ import { FilterHtmlPipe } from '@core/pipes/filter-html.pipe';
   },
 })
 export class SafeHtmlComponent {
+  private readonly sanitizer = inject(DomSanitizer);
+  private _content = '';
+  htmlContent = '';
+
+  @Input() trusted = false;
+
   @Input() set content(value: string) {
-    // Store the original content
-    this._content = value;
-
-    // Process the content through sanitizer first
-    if (this.trusted) {
-      // Skip security check for trusted content
-      this.htmlContent = value;
-    } else {
-      this.htmlContent =
-        this.sanitizer.sanitize(SecurityContext.HTML, value) || '';
-    }
+    this._content = value || '';
+    this.htmlContent =
+      this.sanitizer.sanitize(SecurityContext.HTML, this._content) || '';
   }
-
-  @Input() trusted = true;
 
   get content(): string {
     return this._content;
   }
-
-  private _content = '';
-  htmlContent = '';
-
-  private sanitizer = inject(DomSanitizer);
 }

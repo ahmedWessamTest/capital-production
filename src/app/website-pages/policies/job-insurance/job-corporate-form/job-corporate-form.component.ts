@@ -30,7 +30,7 @@ import {
   GovernorateOption,
   PolicyDropDownComponent,
 } from '@core/shared/policy-drop-down/policy-drop-down.component';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Observable, of, Subscription } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
@@ -43,7 +43,7 @@ import { formDataToObject } from '@core/utils/form-utils';
     ReactiveFormsModule,
     PolicyDropDownComponent,
     CarouselModule,
-    TranslateModule,
+    TranslatePipe,
     CustomTranslatePipe,
   ],
   templateUrl: './job-corporate-form.component.html',
@@ -343,11 +343,11 @@ this.userDataStatus = {
         tap((data) => {
           this.category = data.category;
           const metaTitle =
-            this.translate.currentLang === 'ar'
+            this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_title
               : data.category.en_meta_title;
           const metaDescription =
-            this.translate.currentLang === 'ar'
+            this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_description
               : data.category.en_meta_description;
 
@@ -554,7 +554,7 @@ this.userDataStatus = {
     this.isNeedCallLoading = true;
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
     if (this.leadId) {
       this.jopPolicyService
         .updateLead(this.leadId, formData)
@@ -673,7 +673,6 @@ this.userDataStatus = {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        password: 'defaultPassword123',
       };
 
       this.authService
@@ -895,7 +894,7 @@ updateUserData(): void {
       payment_method: 'Cash',
       active_status: 'requested',
     };
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
 
     if (this.leadId) {
       // Handle async operation properly

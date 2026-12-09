@@ -1,7 +1,7 @@
 
 import { Component, HostListener, ViewChild, OnInit, OnDestroy, AfterViewInit, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, PLATFORM_ID, Inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { CommonModule,NgOptimizedImage } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { Subscription, Subject } from 'rxjs';
@@ -12,7 +12,7 @@ import { Slider, UpdatedGenericDataService } from '@core/services/updated-genera
 
 @Component({
   selector: 'app-hero-section',
-  standalone: true,
+
   imports: [CommonModule, CarouselModule, NgOptimizedImage],
   templateUrl: './hero-section.component.html',
   styleUrls: ['./hero-section.component.css'],
@@ -48,8 +48,8 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
   @ViewChild('owlCar') owlCar!: CarouselComponent;
   @Input() sliders: Slider[] = [];
 
-  slides = signal<{ id: string; image: string; alt: string; en_title: string; ar_title: string; en_description: string; ar_description: string; en_buttonText: string; ar_buttonText: string }[]>([]) ;
-  currentLanguage = signal<string>('en') ;
+  slides = signal<{ id: string; image: string; alt: string; en_title: string; ar_title: string; en_description: string; ar_description: string; en_buttonText: string; ar_buttonText: string }[]>([]);
+  currentLanguage = signal<string>('en');
   private readonly IMAGE_URL: string = API_CONFIG.BASE_URL_IMAGE;
   isLoading = signal<boolean>(true);
   private rafId = signal<number>(0);
@@ -100,17 +100,17 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit, O
       this.cdr.markForCheck();
     });
   }
-aboutDownload: any;
+  aboutDownload: any;
   ngOnInit(): void {
     this.calculateSliderHeight();
-    
+
     this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
-      this.currentLanguage.set(lang) ;
+      this.currentLanguage.set(lang);
       this.updateCarouselDirection(lang);
       this.cdr.markForCheck();
     });
 
-    if(isPlatformBrowser(this.platformId)){
+    if (isPlatformBrowser(this.platformId)) {
       this.aboutDownload = JSON.parse(localStorage.getItem('aboutDownload') || '[]').android_download_link;
     }
     if (this.sliders && this.sliders.length > 0) {
@@ -165,7 +165,7 @@ aboutDownload: any;
           callback();
           this.rafId.set(0);
         })
-      ) 
+      )
     } else {
       callback();
     }
@@ -183,10 +183,10 @@ aboutDownload: any;
         ar_description: slider.ar_description,
         en_buttonText: 'Download The App',
         ar_buttonText: 'تحميل التطبيق'
-      }))) 
-      
+      })))
+
     } else {
-      this.slides.set([]) ;
+      this.slides.set([]);
     }
   }
 
@@ -241,7 +241,7 @@ aboutDownload: any;
 
   moveToSlide(carousel: CarouselComponent, id: string): void {
     if (this.isLoading()) return;
-    
+
     this.isAnimating = true;
     carousel.to(id);
     this.triggerContentAnimation();

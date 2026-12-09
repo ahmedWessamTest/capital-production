@@ -138,12 +138,26 @@ export class AuthService {
       .post<AuthResponse>(`${this.baseUrl}${API_CONFIG.AUTH.SET_PASS}`, formData);
   }
 
+  private generateTemporaryPassword(): string {
+    const chars =
+      'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+    const bytes = new Uint8Array(16);
+    if (typeof globalThis.crypto?.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+  }
+
   register(data: IRegister): Observable<AuthResponse> {
     const formData = new FormData();
     formData.append('name', data.name);
     formData.append('email', data.email);
     formData.append('phone', data.phone);
-    formData.append('password', 'defaultPassword123'); // Add password to match HomeFormComponent
+    formData.append('password', this.generateTemporaryPassword());
 
     return this._http
       .post<AuthResponse>(`${this.baseUrl}${API_CONFIG.AUTH.REGISTER}`, formData)

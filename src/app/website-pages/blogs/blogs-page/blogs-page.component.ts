@@ -1,5 +1,5 @@
 
-import { Component, OnInit, OnDestroy, ViewChild, LOCALE_ID, REQUEST } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { CarouselComponent, CarouselModule, OwlOptions, SlidesOutputData } from 'ngx-owl-carousel-o';
 import { Subscription, BehaviorSubject, Observable } from 'rxjs';
@@ -8,7 +8,7 @@ import { HeadingComponent } from '@core/shared/heading/heading.component';
 import { ArabicBlogsService, ArabicBlog, ArabicBlogsResponse } from '@core/services/blogs/arabic-blogs.service';
 import { EnglishBlogsService, EnglishBlog, EnglishBlogsResponse } from '@core/services/blogs/english-blogs.service';
 import { API_CONFIG } from '@core/conf/api.config';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { Router, RouterLink } from '@angular/router';
 import { Request } from 'express';
@@ -25,7 +25,7 @@ interface BlogItem {
 
 @Component({
   selector: 'app-blog-slider',
-  standalone: true,
+
   animations: [
     trigger('skeletonAnimation', [
       transition(':enter', [
@@ -37,10 +37,10 @@ interface BlogItem {
       ]),
     ]),
   ],
-  imports: [CommonModule, CarouselModule, HeadingComponent, TranslateModule,RouterLink,DatePipe],
+  imports: [CommonModule, CarouselModule, HeadingComponent, TranslatePipe, RouterLink, DatePipe],
   templateUrl: './blogs-page.component.html',
   styleUrls: ['./blogs-page.component.css'],
-  
+
 })
 export class BlogsPageComponent implements OnInit, OnDestroy {
   private blogItemsSubject = new BehaviorSubject<BlogItem[]>([]);
@@ -75,6 +75,7 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
 
   private languageSubscription!: Subscription;
   private blogSubscription!: Subscription;
+  private cdr = inject(ChangeDetectorRef);
 
   @ViewChild('owlCarousel') owlCarousel!: CarouselComponent;
 
@@ -83,7 +84,7 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
     private arabicBlogsService: ArabicBlogsService,
     private englishBlogsService: EnglishBlogsService,
     private router: Router
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
@@ -91,13 +92,15 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
       this.currentLanguage = lang;
       this.updateCarouselDirection(lang);
       this.fetchBlogs();
+      this.cdr.markForCheck();
     });
 
     this.blogItems$.subscribe(items => {
-      
+
       this.blogItems = items;
       this.isLoading = false;
       this.isLanguageChanging = false;
+      this.cdr.markForCheck();
     });
 
     this.fetchBlogs();
@@ -128,6 +131,7 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
       error: () => {
         this.isLoading = false;
         this.isLanguageChanging = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -175,9 +179,9 @@ export class BlogsPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  getShortMonth(date: any):any {
+  getShortMonth(date: any): any {
     const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  const d = new Date(date);
-  return months[d.getMonth()];
-}
+    const d = new Date(date);
+    return months[d.getMonth()];
+  }
 }

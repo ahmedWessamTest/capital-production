@@ -1,11 +1,11 @@
 import { LanguageService } from './../../../core/services/language.service';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Router, RouterLink } from '@angular/router';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import { HeadingComponent } from "../../../core/shared/heading/heading.component";
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 interface InsuranceCard {
   id: string;
   title: string;
@@ -18,8 +18,8 @@ interface InsuranceCard {
 }
 @Component({
   selector: 'app-categories',
-  standalone: true,
-  imports: [CommonModule, CarouselModule, RouterLink, HeadingComponent, TranslateModule],
+
+  imports: [CommonModule, CarouselModule, RouterLink, HeadingComponent, TranslatePipe],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,9 +91,11 @@ export class CategoriesComponent {
     }
   ];
   lang: string = '';
+  private cdr = inject(ChangeDetectorRef);
   constructor(private LanguageService: LanguageService) {
     this.LanguageService.currentLanguage$.subscribe(lang => {
       this.lang = lang;
+      this.cdr.markForCheck();
     });
   }
 

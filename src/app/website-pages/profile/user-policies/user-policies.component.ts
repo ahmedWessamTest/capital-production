@@ -20,13 +20,13 @@ import {
   PoliciesService,
   UserPoliciesResponse,
 } from '@core/services/profile/user-policies.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CarouselModule } from "ngx-owl-carousel-o";
 
 @Component({
   selector: 'app-user-policies',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, CarouselModule],
+
+  imports: [CommonModule, RouterModule, TranslatePipe, CarouselModule],
   templateUrl: './user-policies.component.html',
   styleUrls: ['./user-policies.component.css'],
   animations: [
@@ -82,7 +82,7 @@ export class UserPoliciesComponent implements OnInit {
     this.policiesService.getUserPolicies(userId).subscribe({
       next: (data) => {
         this.policies = data;
-        
+
         this.expiringSoonCount = this.calculateExpiringSoonCount();
         this.isLoading = false;
         this.cdr.markForCheck(); // Add this
@@ -95,7 +95,7 @@ export class UserPoliciesComponent implements OnInit {
   }
 
   private calculateExpiringSoonCount(): number {
-    
+
     return [
       ...this.policies.medical.filter(
         (policy) =>
@@ -151,7 +151,7 @@ export class UserPoliciesComponent implements OnInit {
     return `${formattedDay}, ${formattedMonth} ${formattedYear}`;
   }
 
-  isExpiringSoon(date: string | null): boolean {    
+  isExpiringSoon(date: string | null): boolean {
     const endDate = this.formatInputDate(date);
     if (!endDate) return false;
     const today = new Date();
@@ -175,44 +175,44 @@ export class UserPoliciesComponent implements OnInit {
 
     // Filter based on active tab
     const filtered = allPolicies.filter((policy) => {
-  const isCanceled = policy.active_status === 'canceled';
-  const isPending = policy.active_status === 'pending';
-  const isRequested = policy.active_status === 'requested';
-  const isConfirmed = policy.active_status === 'confirmed';
+      const isCanceled = policy.active_status === 'canceled';
+      const isPending = policy.active_status === 'pending';
+      const isRequested = policy.active_status === 'requested';
+      const isConfirmed = policy.active_status === 'confirmed';
 
-  const endDate = this.formatInputDate(policy.end_date);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+      const endDate = this.formatInputDate(policy.end_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
-  if (this.activeTab === 'current') {
-    return (
-      isPending ||
-      isRequested ||
-      (isConfirmed && endDate !== null && endDate >= today)
-    );
-  } else {
-    return (
-      // previous ميقبلش requested/pending
-      !isPending &&
-      !isRequested &&
-      (
-        isCanceled ||
-        (endDate !== null && endDate < today) ||
-        (isConfirmed && !endDate)
-      )
-    );
-  }
-});
+      if (this.activeTab === 'current') {
+        return (
+          isPending ||
+          isRequested ||
+          (isConfirmed && endDate !== null && endDate >= today)
+        );
+      } else {
+        return (
+          // previous ميقبلش requested/pending
+          !isPending &&
+          !isRequested &&
+          (
+            isCanceled ||
+            (endDate !== null && endDate < today) ||
+            (isConfirmed && !endDate)
+          )
+        );
+      }
+    });
 
 
 
-console.log(filtered);
+    console.log(filtered);
 
-     return filtered.sort((a, b) => {
-    const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
-    const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
-    return dateB.getTime() - dateA.getTime();
-  });
+    return filtered.sort((a, b) => {
+      const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
+      const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
+      return dateB.getTime() - dateA.getTime();
+    });
   }
 
   getPolicyStatus(
@@ -233,7 +233,7 @@ console.log(filtered);
       return this.translate.instant('pages.user_policies.status.pending');
     if (isRequested)
       return this.translate.instant('pages.user_policies.status.requested');
-    if(isConfirmed) this.translate.instant('pages.user_policies.status.confirmed');
+    if (isConfirmed) this.translate.instant('pages.user_policies.status.confirmed');
     if (!endDate || endDate < today)
       return this.translate.instant('pages.user_policies.status.expired');
     return this.translate.instant('pages.user_policies.status.running');

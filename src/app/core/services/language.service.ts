@@ -1,18 +1,20 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Title } from '@angular/platform-browser';
 import { NgxSpinnerService } from 'ngx-spinner';
+import { normalizeLanguage } from '@core/i18n/translate-browser.loader';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class LanguageService {
-  private currentLanguageSubject = new BehaviorSubject<string>('en');
+  private currentLanguageSubject = new BehaviorSubject<string>('ar');
   public currentLanguage$ = this.currentLanguageSubject.asObservable();
+  private readonly document = inject(DOCUMENT);
 
   constructor(
     private translate: TranslateService,
@@ -20,19 +22,28 @@ export class LanguageService {
     private route: ActivatedRoute,
     private title: Title,
     private spinner: NgxSpinnerService,
-    @Inject(PLATFORM_ID) private platformId: Object
+    @Inject(PLATFORM_ID) private platformId: object
   ) {
     this.handleRouterEvents();
   }
 
   private handleRouterEvents(): void {
     this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
+      .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
         const url = this.router.url;
         const segments = url.split('/');
-        const routeLang = segments[1] || 'en';
-        
+        const rawSegment = segments[1];
+
+        if (rawSegment && rawSegment !== 'ar' && rawSegment !== 'en') {
+          const fallbackLang = this.getSavedOrDefaultLang();
+          this.router.navigate(['/', fallbackLang, 'home'], {
+            replaceUrl: true,
+          });
+          return;
+        }
+
+        const routeLang = normalizeLanguage(rawSegment || 'ar');
         this.setLanguage(routeLang);
 
         let currentRoute = this.route.root;
@@ -42,40 +53,50 @@ export class LanguageService {
         const titleKey = currentRoute.snapshot.data['titleKey'];
         if (titleKey) {
           this.translate.get(titleKey).subscribe((translatedTitle) => {
-            const finalTitle = translatedTitle.toUpperCase();
-            this.title.setTitle(finalTitle);
+            if (typeof translatedTitle === 'string') {
+              this.title.setTitle(translatedTitle.toUpperCase());
+            }
           });
         }
       });
   }
 
+  private getSavedOrDefaultLang(): 'ar' | 'en' {
+    if (isPlatformBrowser(this.platformId)) {
+      return normalizeLanguage(localStorage.getItem('language'));
+    }
+    return 'ar';
+  }
+
   setLanguage(lang: string): void {
-    if (this.translate.currentLang !== lang) {
+    const safeLang = normalizeLanguage(lang);
+
+    if (this.translate.currentLang() !== safeLang) {
       if (isPlatformBrowser(this.platformId)) {
-        this.spinner.show("spinner");
+        this.spinner.show('spinner');
       }
-      this.translate.use(lang).subscribe(() => {
-        this.currentLanguageSubject.next(lang);
+      this.translate.use(safeLang).subscribe(() => {
+        this.currentLanguageSubject.next(safeLang);
         if (isPlatformBrowser(this.platformId)) {
-          localStorage.setItem('language', lang);
-          this.setDocumentDirection(lang);
-          this.spinner.hide("spinner");
+          localStorage.setItem('language', safeLang);
+          this.spinner.hide('spinner');
         }
+        this.setDocumentDirection(safeLang);
       });
     } else {
-      this.currentLanguageSubject.next(lang);
-      if (isPlatformBrowser(this.platformId)) {
-        this.setDocumentDirection(lang);
-      }
+      this.currentLanguageSubject.next(safeLang);
+      this.setDocumentDirection(safeLang);
     }
   }
 
-  private setDocumentDirection(lang: string): void {
-    if (isPlatformBrowser(this.platformId)) {
-      const direction = lang === 'ar' ? 'rtl' : 'ltr';
-      document.documentElement.setAttribute('dir', direction);
-      document.documentElement.setAttribute('lang', lang);
-      document.body.setAttribute('dir', direction);
+  private setDocumentDirection(lang: 'ar' | 'en'): void {
+    const direction = lang === 'ar' ? 'rtl' : 'ltr';
+    if (this.document?.documentElement) {
+      this.document.documentElement.setAttribute('dir', direction);
+      this.document.documentElement.setAttribute('lang', lang);
+    }
+    if (this.document?.body) {
+      this.document.body.setAttribute('dir', direction);
     }
   }
 
@@ -88,23 +109,31 @@ export class LanguageService {
   }
 
   changeLanguage(lang: string, currentUrl: string): void {
+    const safeLang = normalizeLanguage(lang);
     if (isPlatformBrowser(this.platformId)) {
-      this.spinner.show("spinner");
+      this.spinner.show('spinner');
     }
     const segments = currentUrl.split('/');
     if (segments.length > 1) {
-      segments[1] = lang;
-      if (segments.includes('blog') || segments.includes('english-blogs') || segments.includes('arabic-blogs')) {
+      segments[1] = safeLang;
+      if (
+        segments.includes('blog') ||
+        segments.includes('english-blogs') ||
+        segments.includes('arabic-blogs')
+      ) {
         segments.splice(2);
-        segments.push(lang === 'en' ? 'english-blogs' : 'arabic-blogs');
+        segments.push(safeLang === 'en' ? 'english-blogs' : 'arabic-blogs');
       }
     } else {
-      segments.push(lang, lang === 'en' ? 'english-blogs' : 'arabic-blogs');
+      segments.push(
+        safeLang,
+        safeLang === 'en' ? 'english-blogs' : 'arabic-blogs'
+      );
     }
     this.router.navigateByUrl(segments.join('/'));
     if (isPlatformBrowser(this.platformId)) {
       setTimeout(() => {
-        this.spinner.hide("spinner");
+        this.spinner.hide('spinner');
       }, 1500);
     }
   }

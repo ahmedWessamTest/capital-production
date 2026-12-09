@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#1976d2">
 
   <!-- Fonts Preload -->
-  <link rel="preload" href="/assets/font/Alexandria-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
+  <link rel="preload" href="/assets/font/Alexandria/static/Alexandria-Regular.ttf" as="font" type="font/ttf" crossorigin="anonymous">
 
   <!-- Favicon and Icons -->
   <link rel="icon" type="image/webp" href="assets/logo/logo.webp">
@@ -52,12 +52,14 @@
   </script>
 <script>
   (function() {
-    const lang = localStorage.getItem('language') || 'ar';
+    var raw = null;
+    try { raw = localStorage.getItem('language'); } catch (e) {}
+    var lang = raw === 'en' ? 'en' : 'ar';
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   })();
 </script>
-<link rel="stylesheet" href="styles-OMXTSINZ.css"></head>
+<link rel="stylesheet" href="styles-AQ3H5BM6.css"></head>
 
 <body dir="rtl"><script type="text/javascript" id="ng-event-dispatch-contract">(()=>{function p(t,n,r,o,e,i,f,m){return{eventType:t,event:n,targetElement:r,eic:o,timeStamp:e,eia:i,eirp:f,eiack:m}}function u(t){let n=[],r=e=>{n.push(e)};return{c:t,q:n,et:[],etc:[],d:r,h:e=>{r(p(e.type,e,e.target,t,Date.now()))}}}function s(t,n,r){for(let o=0;o<n.length;o++){let e=n[o];(r?t.etc:t.et).push(e),t.c.addEventListener(e,t.h,r)}}function c(t,n,r,o,e=window){let i=u(t);e._ejsas||(e._ejsas={}),e._ejsas[n]=i,s(i,r),s(i,o,!0)}window.__jsaction_bootstrap=c;})();
 </script>
@@ -70,5 +72,5 @@
       <p>Explore our Capital Insurance Brokerage Website </p>
     </div>
   </noscript>
-<link rel="modulepreload" href="chunk-BXJOGMUJ.js"><link rel="modulepreload" href="chunk-2WX7Z4WJ.js"><link rel="modulepreload" href="chunk-ET7L743M.js"><link rel="modulepreload" href="chunk-A2MYGIBE.js"><link rel="modulepreload" href="chunk-D42SF4DH.js"><link rel="modulepreload" href="chunk-B3KDKMMQ.js"><link rel="modulepreload" href="chunk-Q7ELS562.js"><link rel="modulepreload" href="chunk-VXJ7YOQG.js"><link rel="modulepreload" href="chunk-T5O5XP2J.js"><link rel="modulepreload" href="chunk-K4O642BQ.js"><script src="polyfills-B6TNHZQ6.js" type="module"></script><script src="main-4FEAIA4X.js" type="module"></script></body>
+<script src="main-3J3M2TYN.js" type="module"></script></body>
 </html>

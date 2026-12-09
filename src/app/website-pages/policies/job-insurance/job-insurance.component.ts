@@ -25,7 +25,7 @@ import {
 import { AlertService } from '@core/shared/alert/alert.service';
 import {
 } from '@core/shared/policy-drop-down/policy-drop-down.component';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { of, Subscription } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { PartnersLogosComponent } from '../parteners-logos/parteners-logos.component';
@@ -39,7 +39,7 @@ import { LeadTypeConfig, LeadTypeSelectorComponent } from "@core/shared/lead-typ
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    TranslateModule,
+    TranslatePipe,
     SafeHtmlPipe,
     PartnersLogosComponent,
     JobIndividualFormComponent,
@@ -126,11 +126,11 @@ export class JobInsuranceComponent {
           this.category = data.category;
 
           const metaTitle =
-            this.translate.currentLang === 'ar'
+            this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_title
               : data.category.en_meta_title;
           const metaDescription =
-            this.translate.currentLang === 'ar'
+            this.translate.currentLang() === 'ar'
               ? data.category.ar_meta_description
               : data.category.en_meta_description;
           console.log(metaTitle)

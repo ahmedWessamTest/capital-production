@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ProfileService, UserProfileData, UpdateProfilePayload } from '@core/services/profile/profile.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
@@ -11,8 +11,8 @@ import { AlertService } from '@core/shared/alert/alert.service';
 
 @Component({
   selector: 'app-profile-page',
-  standalone: true,
-  imports: [CommonModule, TranslateModule, ReactiveFormsModule, RouterLink, AsyncPipe],
+
+  imports: [CommonModule, TranslatePipe, ReactiveFormsModule, RouterLink, AsyncPipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
   animations: [
@@ -88,7 +88,7 @@ export class ProfileComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this._profileService.getUserData().subscribe({
-      next: (response) => {        
+      next: (response) => {
         this.userData = response.user;
         this.profileForm.patchValue({
           name: this.userData.name,
@@ -110,45 +110,45 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  onProfileSubmit(): void {}
-  onDeactivate():void {
+  onProfileSubmit(): void { }
+  onDeactivate(): void {
     this._alertService.showConfirmation({
       messages: [this._translateService.instant("pages.profile.deactivate_alert.deactivate_this_account")],
       confirmText: this._translateService.instant("pages.profile.deactivate_alert.deactivate_btn"),
       cancelText: this._translateService.instant('common.cancel'),
       imagePath: "common/after-remove.webp",
-      dangerBtn:true,
+      dangerBtn: true,
       onConfirm: () => {
         this.deactivateUser();
       }
     })
   }
   deactivateUser(): void {
-      this.isDeactivating.set(true);
-      this.errorMessage.set(null);
-      this.successMessage.set(null);
-      this._profileService.deactivateUser({ deactive_status: 0 }).subscribe({
-        next: (response) => {
-          this.successMessage.set(this._translateService.instant('pages.profile.success.deactivate'));
-          this.isDeactivating.set(false);
-          this._authService.logout();
-          let lang = '';
-          this.currentLang$.subscribe((next) => (lang = next));
-          this._router.navigate(['/', lang, 'login']);
-          this.clearMessagesAfterDelay();
-        },
-        error: (error) => {
-          console.error('Error deactivating account:', error);
-          this._alertService.showNotification({
-            title: this._translateService.instant('pages.profile.errors.deactivate-failed'),
-            message: this._translateService.instant('pages.profile.errors.deactivate-failed'),
-          });
-          this.isDeactivating.set(false);
-          this.triggerShakeAnimation();
-          this.clearMessagesAfterDelay();
-        },
-      });
-    
+    this.isDeactivating.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    this._profileService.deactivateUser({ deactive_status: 0 }).subscribe({
+      next: (response) => {
+        this.successMessage.set(this._translateService.instant('pages.profile.success.deactivate'));
+        this.isDeactivating.set(false);
+        this._authService.logout();
+        let lang = '';
+        this.currentLang$.subscribe((next) => (lang = next));
+        this._router.navigate(['/', lang, 'login']);
+        this.clearMessagesAfterDelay();
+      },
+      error: (error) => {
+        console.error('Error deactivating account:', error);
+        this._alertService.showNotification({
+          title: this._translateService.instant('pages.profile.errors.deactivate-failed'),
+          message: this._translateService.instant('pages.profile.errors.deactivate-failed'),
+        });
+        this.isDeactivating.set(false);
+        this.triggerShakeAnimation();
+        this.clearMessagesAfterDelay();
+      },
+    });
+
   }
   onDelete() {
     this._alertService.showConfirmation({
@@ -156,24 +156,24 @@ export class ProfileComponent implements OnInit {
       confirmText: this._translateService.instant("pages.profile.delete_alert.delete_btn"),
       cancelText: this._translateService.instant('common.cancel'),
       imagePath: "common/after-remove.webp",
-      dangerBtn:true,
+      dangerBtn: true,
       onConfirm: () => {
         this.deleteUser();
       }
     })
   }
   deleteUser(): void {
-      this._profileService.deleteUser().pipe().subscribe({
-        next: (res) => {
-          this.isDeactivating.set(false);
-          this._authService.logout();
-          let lang = '';
-          this.currentLang$.subscribe((next) => (lang = next));
-          this._router.navigate(['/', lang, 'login']);
-          this.clearMessagesAfterDelay();
-        }
-      });
-    }
+    this._profileService.deleteUser().pipe().subscribe({
+      next: (res) => {
+        this.isDeactivating.set(false);
+        this._authService.logout();
+        let lang = '';
+        this.currentLang$.subscribe((next) => (lang = next));
+        this._router.navigate(['/', lang, 'login']);
+        this.clearMessagesAfterDelay();
+      }
+    });
+  }
   onNameFocus() {
     this.profileForm.get('name')?.markAsTouched();
   }

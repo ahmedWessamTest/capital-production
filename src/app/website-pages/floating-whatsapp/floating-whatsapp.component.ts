@@ -3,7 +3,7 @@ import { ContactData, UpdatedGenericDataService } from '@core/services/updated-g
 
 @Component({
   selector: 'app-whatsapp-float',
-  standalone: true,
+
   imports: [],
   template: `
     <a
@@ -57,7 +57,7 @@ export class WhatsappFloatComponent {
   constructor(
     private genericDataService: UpdatedGenericDataService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.genericDataService.getContactData().subscribe(data => {

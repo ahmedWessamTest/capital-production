@@ -38,7 +38,7 @@
           </div>
           <div class="flex gap-1 justify-center lg:justify-start">
             <ng-container *ngIf="aboutDownload?.ios_download_link; else noIosLink">
-              <a [href]="aboutDownload.ios_download_link" target="_blank">
+              <a [href]="aboutDownload.ios_download_link" target="_blank" rel="noopener noreferrer">
                 <img
                   loading="lazy"
                   src="assets/footer/apple.png"
@@ -51,7 +51,7 @@
             <ng-container
               *ngIf="aboutDownload?.android_download_link; else noAndroidLink"
             >
-              <a [href]="aboutDownload.android_download_link" target="_blank">
+              <a [href]="aboutDownload.android_download_link" target="_blank" rel="noopener noreferrer">
                 <img
                   loading="lazy"
                   src="assets/footer/google.png"
@@ -124,7 +124,7 @@
                 [href]="social.url"
                 [attr.aria-label]="social.name"
                 class="hover:shadow-2xl w-8 h-8"
-                target="_blank"
+                target="_blank" rel="noopener noreferrer"
               >
                 <img
                   loading="lazy"
@@ -200,7 +200,7 @@
                 ? footerData.contact.ar_address
                 : footerData.contact.en_address
             }}"
-            target="_blank"
+            target="_blank" rel="noopener noreferrer"
             class="mt-1 text-xl flex gap-2"
           >
             <img
@@ -365,7 +365,7 @@
       {{ lang === "ar" ? "بواسطة" : "By" }}
     </div>
     <ng-container *ngIf="!isLoading">
-      <a href="https://digitalbondmena.com/" target="_blank">
+      <a href="https://digitalbondmena.com/" target="_blank" rel="noopener noreferrer">
         <img
           loading="lazy"
           src="assets/footer/digital-bond.png"

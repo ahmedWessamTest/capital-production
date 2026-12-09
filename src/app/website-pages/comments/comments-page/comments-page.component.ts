@@ -2,6 +2,7 @@ import { animate, style, transition, trigger } from '@angular/animations';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
@@ -26,7 +27,7 @@ import {
   PolicyComment,
   PolicyCommentsResponse,
 } from '@core/services/profile/user-policies.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface Comment {
   id: number;
@@ -39,8 +40,8 @@ interface Comment {
 
 @Component({
   selector: 'app-comments-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslateModule],
+
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslatePipe],
   templateUrl: './comments-page.component.html',
   styleUrls: ['./comments-page.component.css'],
   animations: [
@@ -60,11 +61,12 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
   private authStorage = inject(AuthStorageService);
   private platformId = inject(PLATFORM_ID);
   private translate = inject(TranslateService);
+  private cdr = inject(ChangeDetectorRef);
 
   @ViewChild('commentsContainer') commentsContainer!: ElementRef;
 
   policyId: number | null = null;
-  policyType: 'medical' | 'motor' | 'building' | 'jop' | 'job' |  null = null;
+  policyType: 'medical' | 'motor' | 'building' | 'jop' | 'job' | null = null;
   comments: Comment[] = [];
   commentForm: FormGroup;
   isLoading = true;
@@ -87,6 +89,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.currentLang$.subscribe((lang) => {
       this.isRTL = lang === 'ar';
+      this.cdr.markForCheck();
     });
     this.route.paramMap.subscribe((params) => {
       const id = params.get('policyId');
@@ -95,22 +98,23 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
         | 'motor'
         | 'building'
         | 'jop'
-        |'job'
+        | 'job'
         | null;
       if (
         id &&
         type &&
-        ['medical', 'motor', 'building', 'jop','job'].includes(type)
+        ['medical', 'motor', 'building', 'jop', 'job'].includes(type)
       ) {
         this.policyId = +id;
-        this.policyType = type === 'job'?'jop':type;
-        
+        this.policyType = type === 'job' ? 'jop' : type;
+
         this.fetchComments();
       } else {
         this.error = this.translate.instant(
           'pages.comments.errors.invalid_policy'
         );
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -150,6 +154,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
             };
           }
           this.isLoading = false;
+          this.cdr.markForCheck();
           this.scrollToBottom();
         },
         error: (err) => {
@@ -157,6 +162,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
             'pages.comments.errors.load_comments'
           );
           this.isLoading = false;
+          this.cdr.markForCheck();
           console.error('Error fetching comments:', err);
         },
       });
@@ -246,7 +252,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
 
     const payload: CreatePolicyCommentPayload = {
       user_id: userData.id,
-      user_role: userData.role as 'user' | 'ad++2201222min',
+      user_role: userData.role as 'user' | 'admin',
       user_name: userData.name,
       comment: this.commentForm.get('message')?.value.trim(),
       reciver_id: this.receiver.id,
@@ -261,17 +267,17 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
     const createCommentObservable =
       this.policyType === 'medical'
         ? this.policiesService.createMedicalPolicyComment(
-            this.policyId,
-            payload
-          )
+          this.policyId,
+          payload
+        )
         : this.policyType === 'motor'
-        ? this.policiesService.createMotorPolicyComment(this.policyId, payload)
-        : this.policyType === 'jop'
-        ? this.policiesService.createJopPolicyComment(this.policyId, payload)
-        : this.policiesService.createBuildingPolicyComment(
-            this.policyId,
-            payload
-          );
+          ? this.policiesService.createMotorPolicyComment(this.policyId, payload)
+          : this.policyType === 'jop'
+            ? this.policiesService.createJopPolicyComment(this.policyId, payload)
+            : this.policiesService.createBuildingPolicyComment(
+              this.policyId,
+              payload
+            );
 
     createCommentObservable.subscribe({
       next: (event) => {
@@ -288,6 +294,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
           if (fileInput) fileInput.value = '';
 
           this.isSubmitting = false;
+          this.cdr.markForCheck();
           this.fetchComments();
         }
       },
@@ -296,6 +303,7 @@ export class CommentsPageComponent implements OnInit, OnDestroy {
           'pages.comments.errors.submit_comment'
         );
         this.isSubmitting = false;
+        this.cdr.markForCheck();
         console.error('Error submitting comment:', err);
       },
     });

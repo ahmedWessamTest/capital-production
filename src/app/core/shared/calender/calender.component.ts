@@ -15,7 +15,7 @@ interface Day {
   templateUrl: './calender.component.html',
   styleUrls: ['./calender.component.css'],
   imports: [CommonModule],
-  standalone: true,
+
   animations: [
     trigger('calendarAnimation', [
       state('void', style({ opacity: 0, transform: 'translateY(-10px)' })),
@@ -54,7 +54,7 @@ export class CalendarInputComponent implements OnInit {
   ];
   weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  constructor(private elementRef: ElementRef) {}
+  constructor(private elementRef: ElementRef) { }
 
   ngOnInit(): void {
     this.initializeCalendar();
@@ -101,8 +101,8 @@ export class CalendarInputComponent implements OnInit {
     for (let day = 1; day <= lastDate; day++) {
       const isActive = this.selectedDate
         ? this.selectedDate.getDate() === day &&
-          this.selectedDate.getMonth() === this.month &&
-          this.selectedDate.getFullYear() === this.year
+        this.selectedDate.getMonth() === this.month &&
+        this.selectedDate.getFullYear() === this.year
         : false;
       this.daysInMonth.push({ day, inactive: false, active: isActive, highlight: false, inRange: false });
     }

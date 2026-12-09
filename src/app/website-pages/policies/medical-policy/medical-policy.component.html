@@ -1,6 +1,6 @@
 <div
   class="bg-white my-5 relative"
-  [dir]="translate.currentLang === 'ar' ? 'rtl' : 'ltr'"
+  [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'"
 >
   <div
     class="mx-5 md:mx-10 lg:mx-20 overflow-hidden pt-12 pb-0 relative flex flex-col md:flex-row gap-4 mb-12 bg-gradient-to-br from-[#F2F2F2] from-[15.48%] via-[#DBEFFD] via-[63.88%] to-[#DBEFFD] rounded-lg shadow-lg"
@@ -62,7 +62,7 @@
           >
             {{ "pages.medical_policy.claim_data_button" | translate }}
           </button>
-          <a [href]="category?.network_link" target="_blank">
+          <a [href]="category?.network_link" target="_blank" rel="noopener noreferrer">
             <button
               *ngIf="!showForm"
               class="network-link cursor-pointer py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
@@ -113,8 +113,8 @@
       src="assets/common/gradient.png"
       class="absolute bottom-0 z-0 transition-opacity duration-300"
       [ngClass]="{
-        '-left-10': translate.currentLang === 'en',
-        '-right-10': translate.currentLang === 'ar'
+        '-left-10': translate.currentLang() === 'en',
+        '-right-10': translate.currentLang() === 'ar'
       }"
       alt="{{ 'pages.medical_policy.gradient_image_alt' | translate }}"
     />
@@ -131,8 +131,8 @@
     alt="{{ 'pages.building_policy.background_image_alt' | translate }}"
     class="absolute object-contain bottom-0 h-[700px] w-[400px]"
     [ngClass]="{
-      '-right-20': translate.currentLang === 'en',
-      '-left-20': translate.currentLang === 'ar'
+      '-right-20': translate.currentLang() === 'en',
+      '-left-20': translate.currentLang() === 'ar'
     }"
     style="z-index: -2"
   />

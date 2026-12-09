@@ -20,12 +20,12 @@ import {
   ClaimsService,
   UserClaimsResponse,
 } from '@core/services/profile/user-claims.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-user-claims',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+
+  imports: [CommonModule, RouterModule, TranslatePipe],
   templateUrl: './user-claims.component.html',
   styleUrls: ['./user-claims.component.css'],
   animations: [
@@ -161,7 +161,7 @@ export class UserClaimsComponent implements OnInit {
       const isOpen =
         claim.status === 'pending' ||
         claim.status === 'requested'
-        return this.activeTab === 'open'
+      return this.activeTab === 'open'
         ? isOpen
         : claim.status === 'confirmed' || claim.status === 'canceled' || claim.status === 'expired';
     });

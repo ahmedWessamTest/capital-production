@@ -1,17 +1,23 @@
 import { isPlatformBrowser } from '@angular/common';
-import { PLATFORM_ID, Pipe, PipeTransform, inject } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import {
+  PLATFORM_ID,
+  Pipe,
+  PipeTransform,
+  SecurityContext,
+  inject,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import DOMPurify from 'dompurify';
 
 @Pipe({
   name: 'filterHtml',
-  standalone: true,
+
 })
 export class FilterHtmlPipe implements PipeTransform {
-  private sanitizer = inject(DomSanitizer);
-  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  // Allowed tags and attributes
-  private allowedTags: string[] = [
+  private readonly allowedTags: string[] = [
     'p',
     'div',
     'span',
@@ -27,14 +33,15 @@ export class FilterHtmlPipe implements PipeTransform {
     'a',
     'img',
     'table',
+    'thead',
+    'tbody',
     'tr',
     'td',
     'th',
     'br',
   ];
 
-  // Tags to replace with paragraphs - to maintain consistent structure
-  private tagsToReplace: string[] = [
+  private readonly tagsToReplace: string[] = [
     'div',
     'section',
     'article',
@@ -42,17 +49,7 @@ export class FilterHtmlPipe implements PipeTransform {
     'footer',
   ];
 
-  // Tags to completely remove
-  private tagsToRemove: string[] = [
-    'script',
-    'style',
-    'iframe',
-    'object',
-    'embed',
-  ];
-
-  // Tags to unwrap (keep content but remove the tag)
-  private tagsToUnwrap: string[] = [
+  private readonly tagsToUnwrap: string[] = [
     'strong',
     'b',
     'em',
@@ -63,7 +60,7 @@ export class FilterHtmlPipe implements PipeTransform {
     'pre',
   ];
 
-  private allowedAttributes: string[] = [
+  private readonly allowedAttributes: string[] = [
     'src',
     'alt',
     'width',
@@ -71,92 +68,53 @@ export class FilterHtmlPipe implements PipeTransform {
     'href',
     'title',
     'target',
+    'rel',
+    'class',
   ];
 
-  transform(value: string | null | undefined): SafeHtml {
+  transform(value: string | null | undefined): string {
     if (!value) {
-      return this.sanitizer.bypassSecurityTrustHtml('');
+      return '';
     }
 
-    // Use the same cleaning approach for both server and client
-    // This helps avoid hydration mismatches
-    const cleanedHtml = this.cleanHtml(value);
-    return this.sanitizer.bypassSecurityTrustHtml(cleanedHtml);
+    const normalizedHtml = this.normalizeStructure(value);
+    const purified = this.isBrowser
+      ? DOMPurify.sanitize(normalizedHtml, {
+        ALLOWED_TAGS: this.allowedTags,
+        ALLOWED_ATTR: this.allowedAttributes,
+        ALLOW_DATA_ATTR: false,
+      })
+      : normalizedHtml;
+
+    return this.sanitizer.sanitize(SecurityContext.HTML, purified) || '';
   }
 
-  private cleanHtml(html: string): string {
-    // Step 1: Remove all HTML comments
-    html = html.replace(/<!--[\s\S]*?-->/g, '');
+  private normalizeStructure(html: string): string {
+    let processed = html.replace(/<!--[\s\S]*?-->/g, '');
 
-    // Step 2: Remove tags that should be completely removed
-    for (const tag of this.tagsToRemove) {
-      const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi');
-      html = html.replace(regex, '');
-    }
-
-    // Step 3: Convert specific tags into paragraphs (helps with consistent structure)
     for (const tag of this.tagsToReplace) {
-      const openRegex = new RegExp(`<${tag}[^>]*>`, 'gi');
+      const openRegex = new RegExp(`<${tag}\\b[^>]*>`, 'gi');
       const closeRegex = new RegExp(`<\\/${tag}>`, 'gi');
-      html = html.replace(openRegex, '<p>');
-      html = html.replace(closeRegex, '</p>');
+      processed = processed.replace(openRegex, '<p>');
+      processed = processed.replace(closeRegex, '</p>');
     }
 
-    // Step 4: Unwrap tags (keep content but remove the tag)
     for (const tag of this.tagsToUnwrap) {
-      const openRegex = new RegExp(`<${tag}[^>]*>`, 'gi');
+      const openRegex = new RegExp(`<${tag}\\b[^>]*>`, 'gi');
       const closeRegex = new RegExp(`<\\/${tag}>`, 'gi');
-      html = html.replace(openRegex, '');
-      html = html.replace(closeRegex, '');
+      processed = processed.replace(openRegex, '');
+      processed = processed.replace(closeRegex, '');
     }
 
-    // Step 5: Remove disallowed tags
-    const allowedTagsPattern = this.allowedTags.join('|');
-    const tagRegex = new RegExp(
-      `<(?!\\/?(${allowedTagsPattern})\\b)[^>]+>`,
-      'gi'
-    );
-    html = html.replace(tagRegex, '');
-
-    // Step 6: Remove all attributes except allowed ones
-    html = this.processAttributes(html);
-
-    // Step 7: Ensure all paragraphs are properly closed (important for hydration)
-    html = this.ensureClosedTags(html);
-
-    // Step 8: Add extra wrapper to help with hydration issues
-    html = `<div class="safe-html-wrapper">${html}</div>`;
-
-    return html;
-  }
-
-  private processAttributes(html: string): string {
-    // Extract all tags
-    const tagRegex = /<[^>]+>/g;
-    return html.replace(tagRegex, (tag) => {
-      // Skip closing tags
-      if (tag.match(/^<\//)) return tag;
-
-      // For each tag, remove all attributes except allowed ones
-      for (const attr of this.allowedAttributes) {
-        const attrRegex = new RegExp(`\\s${attr}=["'][^"']*["']`, 'gi');
-        tag = tag.replace(attrRegex, (match) => {
-          return match.toLowerCase();
-        });
-      }
-
-      // Remove all other attributes
-      return tag.replace(/\s\w+=(["'])[^"']*\1/g, '');
-    });
+    processed = this.ensureClosedTags(processed);
+    return `<div class="safe-html-wrapper">${processed}</div>`;
   }
 
   private ensureClosedTags(html: string): string {
-    // Check and fix unclosed paragraph tags
     let processedHtml = html;
-    let openCount = (processedHtml.match(/<p[^>]*>/gi) || []).length;
+    const openCount = (processedHtml.match(/<p\b[^>]*>/gi) || []).length;
     let closeCount = (processedHtml.match(/<\/p>/gi) || []).length;
 
-    // Add missing closing tags
     while (openCount > closeCount) {
       processedHtml += '</p>';
       closeCount++;

@@ -2,7 +2,7 @@
 import { Component, HostListener, OnInit, OnDestroy, ChangeDetectorRef, Inject, PLATFORM_ID } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth/auth.service';
@@ -28,11 +28,11 @@ interface SocialLink {
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css'],
-  standalone: true,
-  imports: [CommonModule, TranslateModule, RouterLink, RouterLinkActive,PhoneFormatPipe]
+
+  imports: [CommonModule, TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe]
 })
 export class NavbarComponent implements OnInit, OnDestroy {
-  isDropdownOpen =  false;
+  isDropdownOpen = false;
 
   isMenuOpen = false;
   isLanguageMenuOpen = false;
@@ -98,7 +98,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private genericDataService: UpdatedGenericDataService,
     @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     // Initialize scroll position only in browser
@@ -122,7 +122,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
         console.log(this.contactData);
         this.cdr.detectChanges();
       }
-      if(isPlatformBrowser(this.platformId)){
+      if (isPlatformBrowser(this.platformId)) {
         localStorage.setItem('contactData', JSON.stringify(this.contactData));
         console.log("data", this.contactData);
       }
@@ -142,12 +142,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.genericDataService.getAboutDownload().subscribe(data => {
       this.aboutDownload = data;
 
-      if(isPlatformBrowser(this.platformId)){
+      if (isPlatformBrowser(this.platformId)) {
         localStorage.setItem('aboutDownload', JSON.stringify(this.aboutDownload));
         console.log("data", this.aboutDownload);
       }
       this.aboutDownload = data.elwinsh_link;
-      console.log("winch",this.aboutDownload)
+      console.log("winch", this.aboutDownload)
       this.cdr.detectChanges();
     });
   }
@@ -208,7 +208,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
     // Determine scroll direction
     const newDirection: 'up' | 'down' | 'none' = scrollDifference > 0 ? 'down' : scrollDifference < 0 ? 'up' : 'none';
-    
+
     // Only update if direction actually changed significantly
     if (newDirection !== 'none') {
       this.scrollDirection = newDirection;
@@ -240,7 +240,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (shouldUpdateState && wasScrolled !== this.isScrolled) {
       this.isTransitioning = true;
       this.cdr.detectChanges();
-      
+
       // Allow next state change after delay
       setTimeout(() => {
         this.isTransitioning = false;
@@ -250,11 +250,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.lastScrollY = currentScrollY;
   }
 
-  @HostListener('window:scroll', ['$event'])
+  @HostListener('window:scroll')
   onWindowScroll(): void {
     if (isPlatformBrowser(this.platformId) && !this.ticking) {
       this.ticking = true;
-      
+
       requestAnimationFrame(() => {
         this.updateScrollState();
         this.ticking = false;
@@ -273,8 +273,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   getAddress(): string {
     if (!this.contactData) return '';
-    return this.currentLanguage === 'en' 
-      ? this.contactData.en_address 
+    return this.currentLanguage === 'en'
+      ? this.contactData.en_address
       : this.contactData.ar_address;
   }
 
@@ -305,13 +305,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.isLanguageMenuOpen = false;
     this.isProfileMenuOpen = false;
   }
-  
+
   selectLanguage2(lang: string): void {
     const langCode = lang.toLowerCase();
     this.languageService.changeLanguage(langCode, this.router.url);
     this.isLanguageMenuOpen = false;
   }
-  
+
   toggleLanguageMenu(event: Event): void {
     event.stopPropagation();
     this.isLanguageMenuOpen = !this.isLanguageMenuOpen;
@@ -326,16 +326,16 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.isLanguageMenuOpen = false;
   }
 
-  selectOption(option: string): void {    
+  selectOption(option: string): void {
     this.isMenuOpen = false;
     this.isTabletMenuOpen = false;
   }
-  
+
   getEncodedAddress(): string {
     const address = this.getAddress();
     return encodeURIComponent(address);
   }
-  
+
   selectProfileOption(option: string): void {
     const lang = this.currentLanguage.toLowerCase();
     switch (option) {
@@ -353,8 +353,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
           this.router.navigate([`/${lang}/login`]);
         });
         break
-        case "notification":
-          this.router.navigate([`/${lang}/notifications`]);
+      case "notification":
+        this.router.navigate([`/${lang}/notifications`]);
         break;
     }
     this.isProfileMenuOpen = false;
@@ -399,8 +399,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
   onDocumentClick(event: Event): void {
     if (isPlatformBrowser(this.platformId) && event.target instanceof Element) {
       if (!event.target.closest('.nav-link.group') &&
-          !event.target.closest('.language-dropdown-container') &&
-          !event.target.closest('.profile-dropdown-container')) {
+        !event.target.closest('.language-dropdown-container') &&
+        !event.target.closest('.profile-dropdown-container')) {
         this.isMenuOpen = false;
         this.isLanguageMenuOpen = false;
         this.isProfileMenuOpen = false;
@@ -411,7 +411,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
+  @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (isPlatformBrowser(this.platformId)) {
       if (this.isMobileMenuOpen) {
@@ -422,5 +422,5 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.isProfileMenuOpen = false;
     }
   }
-  
+
 }

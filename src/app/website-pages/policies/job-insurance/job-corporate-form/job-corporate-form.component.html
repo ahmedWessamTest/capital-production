@@ -6,8 +6,8 @@
     alt="{{ 'pages.building_policy.background_image_alt' | translate }}"
     class="absolute object-contain bottom-0 h-[700px] w-[400px]"
     [ngClass]="{
-      '-right-20': translate.currentLang === 'en',
-      '-left-20': translate.currentLang === 'ar'
+      '-right-20': translate.currentLang() === 'en',
+      '-left-20': translate.currentLang() === 'ar'
     }"
     style="z-index: -2"
   />
@@ -28,7 +28,7 @@
       </div>
       <div
         class="flex flex-col gap-2"
-        [ngClass]="{ 'sm:text-left': translate.currentLang === 'en' }"
+        [ngClass]="{ 'sm:text-left': translate.currentLang() === 'en' }"
       >
         <p
           class="text-[#000] font-Alexandria text-[16px] sm:text-[18px] md:text-[20px] font-normal leading-[24px] sm:leading-[30px]"
@@ -57,10 +57,10 @@
       </div>
       <p
         class="text-[#37A6DE] text-center sm:text-right font-Alexandria text-[16px] sm:text-[18px] font-normal leading-6 sm:leading-[30px] whitespace-nowrap"
-        [ngClass]="{ 'sm:text-left': translate.currentLang === 'en' }"
+        [ngClass]="{ 'sm:text-left': translate.currentLang() === 'en' }"
       >
         {{
-          steps[step][translate.currentLang === "ar" ? "ar_title" : "en_title"]
+          steps[step][translate.currentLang() === "ar" ? "ar_title" : "en_title"]
         }}
       </p>
     </div>
@@ -104,8 +104,8 @@
               type="text"
               class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               [ngClass]="{
-                'text-right': translate.currentLang === 'ar',
-                'text-left': translate.currentLang === 'en'
+                'text-right': translate.currentLang() === 'ar',
+                'text-left': translate.currentLang() === 'en'
               }"
               [placeholder]="
                 'pages.building_policy.form.personal_information.name_placeholder'
@@ -118,7 +118,7 @@
               claimForm.get('name')?.invalid) {
               <span
                 class="error-message"
-                [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >{{
                   "pages.building_policy.form.personal_information.errors.name_required"
                     | translate
@@ -133,8 +133,8 @@
               type="tel"
               class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               [ngClass]="{
-                'text-right': translate.currentLang === 'ar',
-                'text-left': translate.currentLang === 'en'
+                'text-right': translate.currentLang() === 'ar',
+                'text-left': translate.currentLang() === 'en'
               }"
               [placeholder]="
                 'pages.building_policy.form.personal_information.phone_placeholder'
@@ -148,7 +148,7 @@
               claimForm.get('phone')?.invalid) {
               <span
                 class="error-message"
-                [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >{{
                   "pages.building_policy.form.personal_information.errors.phone_required"
                     | translate
@@ -163,8 +163,8 @@
               type="email"
               class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               [ngClass]="{
-                'text-right': translate.currentLang === 'ar',
-                'text-left': translate.currentLang === 'en'
+                'text-right': translate.currentLang() === 'ar',
+                'text-left': translate.currentLang() === 'en'
               }"
               [placeholder]="
                 'pages.building_policy.form.personal_information.email_placeholder'
@@ -178,7 +178,7 @@
               (claimForm.get('email')?.hasError('required')) {
               <span
                 class="error-message"
-                [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >{{
                   "pages.building_policy.form.personal_information.errors.email_required"
                     | translate
@@ -188,7 +188,7 @@
               claimForm.get('email')?.hasError('pattern')) {
               <span
                 class="error-message"
-                [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >{{
                   "pages.building_policy.form.personal_information.errors.email_invalid"
                     | translate
@@ -226,8 +226,8 @@
             type="text"
             class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             [ngClass]="{
-              'text-right': translate.currentLang === 'ar',
-              'text-left': translate.currentLang === 'en'
+              'text-right': translate.currentLang() === 'ar',
+              'text-left': translate.currentLang() === 'en'
             }"
             [placeholder]="
               'pages.professional_indemnity.form.company.name.placeholder'
@@ -242,7 +242,7 @@
             (claimForm.get('company_name')?.hasError('required')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.name.errors.name_required"
                   | translate
@@ -278,8 +278,8 @@
             type="text"
             class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             [ngClass]="{
-              'text-right': translate.currentLang === 'ar',
-              'text-left': translate.currentLang === 'en'
+              'text-right': translate.currentLang() === 'ar',
+              'text-left': translate.currentLang() === 'en'
             }"
             [placeholder]="
               'pages.professional_indemnity.form.company.address.placeholder'
@@ -294,7 +294,7 @@
             (claimForm.get('company_address')?.hasError('required')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.address.errors.address_required"
                   | translate
@@ -331,8 +331,8 @@
             type="number"
             class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             [ngClass]="{
-              'text-right': translate.currentLang === 'ar',
-              'text-left': translate.currentLang === 'en'
+              'text-right': translate.currentLang() === 'ar',
+              'text-left': translate.currentLang() === 'en'
             }"
             [placeholder]="
               'pages.professional_indemnity.form.company.number_emp.placeholder'
@@ -348,7 +348,7 @@
             (claimForm.get('company_employee_number')?.hasError('required')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.number_emp.errors.number_emp_required"
                   | translate
@@ -358,7 +358,7 @@
             (claimForm.get('company_employee_number')?.hasError('min')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.number_emp.errors.number_emp_min"
                   | translate
@@ -417,8 +417,8 @@
               type="text"
               class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               [ngClass]="{
-                'text-right': translate.currentLang === 'ar', 
-                'text-left': translate.currentLang === 'en',
+                'text-right': translate.currentLang() === 'ar', 
+                'text-left': translate.currentLang() === 'en',
                 'border-red-500': claimForm.get('customJobTitle')?.invalid && claimForm.get('customJobTitle')?.touched
               }"
               [placeholder]="'pages.professional_indemnity.form.position.custom_placeholder' | translate"
@@ -428,7 +428,7 @@
               claimForm.get('customJobTitle')?.invalid) {
               <span
                 class="error-message"
-                [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >{{
                   "pages.professional_indemnity.form.position.errors.custom_job_title_required"
                     | translate
@@ -443,7 +443,7 @@
             claimForm.get('jop_title')?.invalid) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.position.errors.position_required"
                   | translate
@@ -497,7 +497,7 @@
             (claimForm.get('company_employee_avg')?.hasError('required')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.avg_age.errors.avg_age_required"
                   | translate
@@ -539,8 +539,8 @@
             type="number"
             class="general-input w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
             [ngClass]="{
-              'text-right': translate.currentLang === 'ar',
-              'text-left': translate.currentLang === 'en'
+              'text-right': translate.currentLang() === 'ar',
+              'text-left': translate.currentLang() === 'en'
             }"
             [placeholder]="
               'pages.professional_indemnity.form.company.total_money.placeholder'
@@ -564,7 +564,7 @@
             {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.total_money.errors.total_money_required"
                   | translate
@@ -574,7 +574,7 @@
             (claimForm.get('company_employee_total_money')?.hasError('min')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.total_money.errors.total_money_min"
                   | translate
@@ -584,7 +584,7 @@
             (claimForm.get('company_employee_total_money')?.hasError('max')) {
             <span
               class="error-message"
-              [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+              [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
               >{{
                 "pages.professional_indemnity.form.company.total_money.errors.total_money_max"
                   | translate
@@ -722,7 +722,7 @@
                           <span *ngIf="isValidUrl(choice.en_description)">
                             <a
                               [href]="choice.en_description"
-                              target="_blank"
+                              target="_blank" rel="noopener noreferrer"
                               class="text-red-600 underline"
                             >
                               <img
@@ -882,7 +882,7 @@
                                   >
                                     <a
                                       [href]="choice.en_description"
-                                      target="_blank"
+                                      target="_blank" rel="noopener noreferrer"
                                       class="text-red-600 underline"
                                     >
                                       <img
@@ -1061,7 +1061,7 @@
                     <span *ngIf="isValidUrl(choice.en_description)">
                       <a
                         [href]="choice.en_description"
-                        target="_blank"
+                        target="_blank" rel="noopener noreferrer"
                         class="text-red-600 underline"
                       >
                         <img

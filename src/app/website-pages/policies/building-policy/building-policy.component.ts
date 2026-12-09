@@ -7,7 +7,7 @@ import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { of, Subscription } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { BuildingCategory, BuildingInsuranceService } from '@core/services/policies/building-policy.service';
@@ -22,12 +22,12 @@ import { BuildingCorporateFormComponent } from "./building-corporate-form/buildi
 
 @Component({
   selector: 'app-building-policy',
-  standalone: true,
+
   imports: [
     CommonModule,
     ReactiveFormsModule,
     CarouselModule,
-    TranslateModule,
+    TranslatePipe,
     SafeHtmlPipe,
     PartnersLogosComponent,
     BuildingIndividualFormComponent,
@@ -140,8 +140,8 @@ export class BuildingPolicyComponent implements OnInit, OnDestroy {
       tap(data => {
         this.category = data.category;
 
-        const metaTitle = this.translate.currentLang === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
-        const metaDescription = this.translate.currentLang === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
+        const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
+        const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
         this.cdr.markForCheck();

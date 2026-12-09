@@ -7,7 +7,7 @@ import { Observable, of, Subscription } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AuthStorageService, UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CustomTranslatePipe } from '@core/pipes/translate.pipe';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
@@ -23,7 +23,7 @@ import { formDataToObject } from '@core/utils/form-utils';
     CommonModule,
     ReactiveFormsModule,
     CarouselModule,
-    TranslateModule,
+    TranslatePipe,
     CustomTranslatePipe,
     PolicyDropDownComponent
   ],
@@ -223,8 +223,8 @@ this.userDataStatus = {
         this.plans = this.medicalInsuranceService.getActiveInsurances();
         this.cdr.markForCheck()
 
-        const metaTitle = this.translate.currentLang === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
-        const metaDescription = this.translate.currentLang === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
+        const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
+        const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
         this.cdr.markForCheck();
@@ -320,7 +320,7 @@ this.userDataStatus = {
     this.isNeedCallLoading = true;
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
     if (this.leadId) {
       this.medicalInsuranceService.updateMedicalLead(this.leadId, formData).pipe(
         tap(() => {
@@ -397,7 +397,6 @@ this.userDataStatus = {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        password: 'defaultPassword123'
       };
 
       this.authService.register(registerData).pipe(
@@ -563,7 +562,7 @@ this.userDataStatus = {
       payment_method: 'Cash',
     };
 
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
     this.medicalInsuranceService.submitMedicalPolicy(policyData).pipe(
       tap(response => {
         this.alertService.showGeneral({

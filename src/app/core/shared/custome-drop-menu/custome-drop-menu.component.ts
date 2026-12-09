@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core'; // Import TranslateService
+import { TranslatePipe, TranslateService } from '@ngx-translate/core'; // Import TranslateService
 
 export interface DropdownOption {
   title: string;
@@ -12,8 +12,8 @@ export interface DropdownOption {
 
 @Component({
   selector: 'app-custome-drop-menu',
-  standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule],
+
+  imports: [CommonModule, FormsModule, TranslatePipe],
   template: `
     <div class="relative">
       <!-- Display of the selected item -->

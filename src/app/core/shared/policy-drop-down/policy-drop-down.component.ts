@@ -1,7 +1,7 @@
 // policy-drop-down.component.ts
 import { Component, EventEmitter, Input, Output, ElementRef, OnInit, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 export interface GovernorateOption {
   id: string | number;
@@ -14,8 +14,8 @@ export interface GovernorateOption {
 
 @Component({
   selector: 'app-policy-drop-down',
-  standalone: true,
-  imports: [CommonModule, TranslateModule],
+
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './policy-drop-down.component.html',
   styleUrls: ['./policy-drop-down.component.css']
 })
@@ -39,7 +39,7 @@ export class PolicyDropDownComponent implements OnInit, OnChanges {
   constructor(
     private elementRef: ElementRef,
     public translate: TranslateService
-  ) {}
+  ) { }
 
   ngOnInit() {
     this.initializeData();
@@ -155,7 +155,7 @@ export class PolicyDropDownComponent implements OnInit, OnChanges {
   }
 
   getDisplayValue(governorate: GovernorateOption): string {
-    return this.translate.currentLang === 'ar'
+    return this.translate.currentLang() === 'ar'
       ? governorate.ar_name || governorate.name
       : governorate.en_name || governorate.name;
   }

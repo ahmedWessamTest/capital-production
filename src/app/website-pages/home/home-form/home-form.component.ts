@@ -46,7 +46,7 @@ import {
 } from '@core/services/policies/motors-policy.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, of, Subject, Subscription } from 'rxjs';
 import { catchError, tap, finalize, take, takeUntil } from 'rxjs/operators';
 import { API_CONFIG } from '../../../core/conf/api.config';
@@ -80,18 +80,18 @@ interface UserPoliciesResponse {
   medical: UserPolicy[];
   motor: UserPolicy[];
   building: UserPolicy[];
-  jop:UserPolicy[];
+  jop: UserPolicy[];
 }
 
 @Component({
   selector: 'app-home-form',
-  standalone: true,
+
   imports: [
     CommonModule,
     ReactiveFormsModule,
     HttpClientModule,
     CustomeDropMenuComponent,
-    TranslateModule,
+    TranslatePipe,
     CustomTranslatePipe,
     HeadingComponent,
   ],
@@ -99,9 +99,9 @@ interface UserPoliciesResponse {
   styleUrls: ['./home-form.component.css'],
 })
 export class HomeFormComponent implements OnInit, OnDestroy {
-  userDataStatus:Record<string, boolean> = {
-fullName: false,
-email: false,
+  userDataStatus: Record<string, boolean> = {
+    fullName: false,
+    email: false,
     phoneNumber: false,
   };
   destroy$ = new Subject<void>();
@@ -150,9 +150,9 @@ email: false,
   carTypes: CarType[] = [];
   carBrands: CarBrand[] = [];
   carModels: CarModel[] = [];
-  showCustomCarModelsId:boolean = false;
+  showCustomCarModelsId: boolean = false;
   carYears: number[] = [];
-  showCustomCarBrandId:boolean = false;
+  showCustomCarBrandId: boolean = false;
   motorInsurances: MotorInsurance[] = [];
   medicalInsurances: MedicalInsurance[] = [];
   buildingTypes: BuildType[] = [];
@@ -200,110 +200,110 @@ email: false,
       options?: { value: string | number; label: string }[];
     };
   } = {
-    fullName: { type: 'text', placeholder: 'pages.home_form.fields.fullName' },
-    email: { type: 'email', placeholder: 'pages.home_form.fields.email' },
-    phoneNumber: {
-      type: 'tel',
-      placeholder: 'pages.home_form.fields.phoneNumber',
-    },
-    selectedPolicy: {
-      type: 'dropdown',
-      placeholder: 'pages.home_form.fields.selectedPolicy',
-    },
-    message: {
-      type: 'textarea',
-      placeholder: 'pages.home_form.fields.message',
-    },
-    birthdate: {
-      type: 'date',
-      placeholder: 'pages.home_form.fields.birthdate',
-    },
-    gender: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.gender',
-      options: [
-        { value: 'male', label: 'pages.home_form.options.male' },
-        { value: 'female', label: 'pages.home_form.options.female' },
-      ],
-    },
-    insurancePolicyNumber: {
-      type: 'text',
-      placeholder: 'pages.home_form.fields.insurancePolicyNumber',
-    },
-    notes: { type: 'textarea', placeholder: 'pages.home_form.fields.notes' },
-    car_type_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.car_type_id',
-    },
-    car_brand_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.car_brand_id',
-    },
-    custom_car_brand_id:{
-      type: 'select',
-      placeholder: 'pages.home_form.fields.custom_car_brand_id',
-    },
-    car_model_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.car_model_id',
-    },
-    custom_car_model_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.custom_car_model_id',
-    },
-    car_year: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.car_year',
-    },
-    car_price: {
-      type: 'number',
-      placeholder: 'pages.home_form.fields.car_price',
-    },
-    motor_insurance_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.motor_insurance_id',
-    },
-    medical_insurance_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.medical_insurance_id',
-    },
-    building_type_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.building_type_id',
-    },
-    building_country_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.building_country_id',
-    },
-    building_price: {
-      type: 'number',
-      placeholder: 'pages.home_form.fields.building_price',
-    },
-    building_insurance_id: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.building_insurance_id',
-    },
-    jop_title: {
-      type: 'select',
-      placeholder: 'pages.home_form.fields.jop_title',
-    },
-    custom_jop_title: {
-      type: 'text',
-      placeholder: 'pages.home_form.fields.custom_jop_title',
-    },
-    jop_price: {
-      type: 'number',
-      placeholder: 'pages.home_form.fields.jop_price',
-    },
-    jop_main_id: {
-      type: 'file',
-      placeholder: 'pages.home_form.fields.jop_main_id',
-    },
-    jop_second_id: {
-      type: 'file',
-      placeholder: 'pages.home_form.fields.jop_second_id',
-    },
-  };
+      fullName: { type: 'text', placeholder: 'pages.home_form.fields.fullName' },
+      email: { type: 'email', placeholder: 'pages.home_form.fields.email' },
+      phoneNumber: {
+        type: 'tel',
+        placeholder: 'pages.home_form.fields.phoneNumber',
+      },
+      selectedPolicy: {
+        type: 'dropdown',
+        placeholder: 'pages.home_form.fields.selectedPolicy',
+      },
+      message: {
+        type: 'textarea',
+        placeholder: 'pages.home_form.fields.message',
+      },
+      birthdate: {
+        type: 'date',
+        placeholder: 'pages.home_form.fields.birthdate',
+      },
+      gender: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.gender',
+        options: [
+          { value: 'male', label: 'pages.home_form.options.male' },
+          { value: 'female', label: 'pages.home_form.options.female' },
+        ],
+      },
+      insurancePolicyNumber: {
+        type: 'text',
+        placeholder: 'pages.home_form.fields.insurancePolicyNumber',
+      },
+      notes: { type: 'textarea', placeholder: 'pages.home_form.fields.notes' },
+      car_type_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.car_type_id',
+      },
+      car_brand_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.car_brand_id',
+      },
+      custom_car_brand_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.custom_car_brand_id',
+      },
+      car_model_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.car_model_id',
+      },
+      custom_car_model_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.custom_car_model_id',
+      },
+      car_year: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.car_year',
+      },
+      car_price: {
+        type: 'number',
+        placeholder: 'pages.home_form.fields.car_price',
+      },
+      motor_insurance_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.motor_insurance_id',
+      },
+      medical_insurance_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.medical_insurance_id',
+      },
+      building_type_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.building_type_id',
+      },
+      building_country_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.building_country_id',
+      },
+      building_price: {
+        type: 'number',
+        placeholder: 'pages.home_form.fields.building_price',
+      },
+      building_insurance_id: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.building_insurance_id',
+      },
+      jop_title: {
+        type: 'select',
+        placeholder: 'pages.home_form.fields.jop_title',
+      },
+      custom_jop_title: {
+        type: 'text',
+        placeholder: 'pages.home_form.fields.custom_jop_title',
+      },
+      jop_price: {
+        type: 'number',
+        placeholder: 'pages.home_form.fields.jop_price',
+      },
+      jop_main_id: {
+        type: 'file',
+        placeholder: 'pages.home_form.fields.jop_main_id',
+      },
+      jop_second_id: {
+        type: 'file',
+        placeholder: 'pages.home_form.fields.jop_second_id',
+      },
+    };
 
   private categoryIds: { [key: string]: number } = {
     medical: 1,
@@ -389,28 +389,28 @@ email: false,
   }
 
   private prefillUserData(): void {
-  if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
-    const userData = this.authStorage.getUserData() as any;
+    if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
+      const userData = this.authStorage.getUserData() as any;
 
-    if (userData) {
-      
-      const { name:fullName, email, phone: phoneNumber } = userData ;
-      
-      this.claimForm.patchValue({ fullName, email, phoneNumber });
+      if (userData) {
 
-      // Array فيها الحقول اللي محتاجين نقفلها
-      const fields = ['fullName', 'email', 'phoneNumber'] as const;
+        const { name: fullName, email, phone: phoneNumber } = userData;
 
-      this.userDataStatus = {
-        fullName: !!userData.name,
-        email: !!userData.email,
-        phoneNumber: !!userData.phone,
-      };
-      
-this.claimForm.markAllAsTouched();
+        this.claimForm.patchValue({ fullName, email, phoneNumber });
+
+        // Array فيها الحقول اللي محتاجين نقفلها
+        const fields = ['fullName', 'email', 'phoneNumber'] as const;
+
+        this.userDataStatus = {
+          fullName: !!userData.name,
+          email: !!userData.email,
+          phoneNumber: !!userData.phone,
+        };
+
+        this.claimForm.markAllAsTouched();
+      }
     }
   }
-}
 
 
   selectInsuranceType(selectedType: InsuranceType): void {
@@ -464,7 +464,7 @@ this.claimForm.markAllAsTouched();
             disabled: policy['active_status'] !== 'confirmed'
           }));
           break;
-          case 'jop':
+        case 'jop':
           policies = this.userPolicies.jop;
           this.dropdownOptions = policies.map((policy) => ({
             title: policy['name'],
@@ -479,14 +479,14 @@ this.claimForm.markAllAsTouched();
       this.isLoadingPolicies = false;
     }
   }
-buildCarBrandOptions(){
-  this.formFieldsConfig['car_brand_id'].options = [
-                      ...this.carBrands.map((brand) => ({
-                        value: brand.id,
-                        label: this.translate.currentLang === 'en'?brand.en_title : brand.ar_title,
-                      }))
-                    ];
-}
+  buildCarBrandOptions() {
+    this.formFieldsConfig['car_brand_id'].options = [
+      ...this.carBrands.map((brand) => ({
+        value: brand.id,
+        label: this.translate.currentLang() === 'en' ? brand.en_title : brand.ar_title,
+      }))
+    ];
+  }
   updateFormFields(): void {
     const activeType = this.insuranceTypes.find((type) => type.active)?.id;
     const currentValues = this.claimForm.value;
@@ -661,7 +661,7 @@ buildCarBrandOptions(){
                 ];
                 this.buildCarBrandOptions()
                 this.translate.onLangChange.pipe(takeUntil(this.destroy$)).subscribe({
-                  next:()=>{
+                  next: () => {
                     this.buildCarBrandOptions()
                   }
                 })
@@ -777,9 +777,9 @@ buildCarBrandOptions(){
             this.formFieldsConfig['jop_title'].options =
               this.jobTitleOptions.map((option) => ({
                 value:
-                  this.translate.currentLang === 'ar' ? option.ar : option.en,
+                  this.translate.currentLang() === 'ar' ? option.ar : option.en,
                 label:
-                  this.translate.currentLang === 'ar' ? option.ar : option.en,
+                  this.translate.currentLang() === 'ar' ? option.ar : option.en,
               }));
             break;
         }
@@ -808,34 +808,34 @@ buildCarBrandOptions(){
         value: model.id,
         label: model.en_title,
       })),
-      {value:"Others",label:this.translate.instant("pages.home_form.options.other")}
+      { value: "Others", label: this.translate.instant("pages.home_form.options.other") }
     ];
     const selectedValue = event.target.value;
-    const otherOption = '15';    
+    const otherOption = '15';
     this.showCustomCarBrandId = selectedValue === otherOption;
 
-    if(this.showCustomCarBrandId) {
+    if (this.showCustomCarBrandId) {
       this.claimForm.get('custom_car_brand_id')?.setValidators([Validators.required])
     } else {
       this.claimForm.get('custom_car_brand_id')?.clearValidators();
       this.claimForm.get('custom_car_brand_id')?.setValue('');
     }
     this.claimForm.get('custom_car_brand_id')?.updateValueAndValidity();
-    
+
   }
-onCarModelChange(event:any):void{
-const selectedValue = event.target.value;
-    const otherOption = 'Others';  
-  this.showCustomCarModelsId = selectedValue === otherOption;
-  if(this.showCustomCarBrandId) {
+  onCarModelChange(event: any): void {
+    const selectedValue = event.target.value;
+    const otherOption = 'Others';
+    this.showCustomCarModelsId = selectedValue === otherOption;
+    if (this.showCustomCarBrandId) {
       this.claimForm.get('custom_car_model_id')?.setValidators([Validators.required])
     } else {
       this.claimForm.get('custom_car_model_id')?.clearValidators();
       this.claimForm.get('custom_car_model_id')?.setValue('');
     }
     this.claimForm.get('custom_car_model_id')?.updateValueAndValidity();
-    
-}
+
+  }
   onBuildingTypeChange(event: Event): void {
     const typeId = +(event.target as HTMLSelectElement).value;
     this.filteredBuildingCountries =
@@ -849,39 +849,39 @@ const selectedValue = event.target.value;
       })),
     ];
   }
-updateUserData(): void {
-  if (
-  Object.values(this.userDataStatus).some(status => status === false) &&
-  this.authService.isAuthenticated()
-) {
-  const updateFormData = new FormData();
-    updateFormData.append('user_id', String(this.authService?.getUserId()));
-    (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
-      .forEach(key => {
-        if (!this.userDataStatus[key]) {
-          const value = this.claimForm.get(key)?.value;
-          if (value) {
-            updateFormData.append(key, value);
+  updateUserData(): void {
+    if (
+      Object.values(this.userDataStatus).some(status => status === false) &&
+      this.authService.isAuthenticated()
+    ) {
+      const updateFormData = new FormData();
+      updateFormData.append('user_id', String(this.authService?.getUserId()));
+      (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
+        .forEach(key => {
+          if (!this.userDataStatus[key]) {
+            const value = this.claimForm.get(key)?.value;
+            if (value) {
+              updateFormData.append(key, value);
+            }
           }
-        }
+        });
+      this.authService.updateUserData(updateFormData).subscribe({
+        next: res => {
+          const userData = this.authService.getUserData();
+          let dataNeedUpdate = formDataToObject(updateFormData);
+          dataNeedUpdate = { name: dataNeedUpdate['fullName'], user_id: dataNeedUpdate['user_id'] }
+
+          if (userData) {
+            const updatedUserData = { ...userData, ...dataNeedUpdate };
+            this.authStorage.saveUserData(updatedUserData);
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          console.log('error while updating user data after lead creation', err);
+        },
       });
-    this.authService.updateUserData(updateFormData).subscribe({
-      next: res => {
-        const userData = this.authService.getUserData();
-        let dataNeedUpdate = formDataToObject(updateFormData);
-        dataNeedUpdate = {name:dataNeedUpdate['fullName'],user_id:dataNeedUpdate['user_id']}
-        
-        if (userData) {
-          const updatedUserData = { ...userData, ...dataNeedUpdate };
-          this.authStorage.saveUserData(updatedUserData);
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        console.log('error while updating user data after lead creation', err);
-      },
-    });
-}
-}
+    }
+  }
   onNextStep(): void {
     this.claimForm.markAllAsTouched();
     const step1Fields = ['fullName', 'email', 'phoneNumber'];
@@ -896,7 +896,6 @@ updateUserData(): void {
           name: this.claimForm.value.fullName,
           email: this.claimForm.value.email,
           phone: this.claimForm.value.phoneNumber,
-          password: 'defaultPassword123',
         };
 
         this.authService
@@ -990,7 +989,7 @@ updateUserData(): void {
 
   onSubmit(): void {
     console.log("any");
-    
+
     this.claimForm.markAllAsTouched();
     console.log(this.claimForm.value);
     if (this.claimForm.valid) {
@@ -1025,8 +1024,8 @@ updateUserData(): void {
             break;
           case 'car':
             const otherBrandOption = '15';
-            const otherModelOption = 'Others'        
-            payload.car_type_id = formValue.car_type_id ;
+            const otherModelOption = 'Others'
+            payload.car_type_id = formValue.car_type_id;
             payload.car_brand_id = formValue.car_brand_id === otherBrandOption ? null : formValue.car_brand_id;
             payload.motor_insurance_number = formValue.insurancePolicyNumber;
             const selectedBrand = this.carBrands.find(
@@ -1037,7 +1036,7 @@ updateUserData(): void {
             } else {
               payload.car_brand = formValue.custom_car_brand_id;
             }
-            payload.car_model_id = formValue.car_model_id === otherModelOption ? null : formValue.car_model_id ;
+            payload.car_model_id = formValue.car_model_id === otherModelOption ? null : formValue.car_model_id;
             const selectedModel = this.carModels.find(
               (m) => m.id === +formValue.car_model_id
             );
@@ -1071,7 +1070,7 @@ updateUserData(): void {
 
             // Handle job title (use custom if Others is selected)
             const othersOption =
-              this.translate.currentLang === 'ar' ? 'آخرون' : 'Others';
+              this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
             const jobTitle =
               formValue.jop_title === othersOption
                 ? formValue.custom_jop_title
@@ -1125,25 +1124,25 @@ updateUserData(): void {
         payload.description = formValue.message;
         const selectedPolicy = this.userPolicies
           ? (
-              (activeType === 'medical'
-                ? this.userPolicies.medical
-                : activeType === 'car'
+            (activeType === 'medical'
+              ? this.userPolicies.medical
+              : activeType === 'car'
                 ? this.userPolicies.motor
                 : activeType === 'jop'
-                ? this.userPolicies.jop
-                : this.userPolicies.building) || []
-            ).find((policy) => {
-              // Fix the field name mapping for finding the policy
-              const fieldName =
-                activeType === 'car'
-                  ? 'motor_insurance_number'
-                  : activeType === 'property'
+                  ? this.userPolicies.jop
+                  : this.userPolicies.building) || []
+          ).find((policy) => {
+            // Fix the field name mapping for finding the policy
+            const fieldName =
+              activeType === 'car'
+                ? 'motor_insurance_number'
+                : activeType === 'property'
                   ? 'building_insurance_number'
                   : activeType === 'jop'
-                  ? 'jop_insurance_number'
-                  : 'medical_insurance_number';
-              return policy[fieldName] === formValue.selectedPolicy;
-            })
+                    ? 'jop_insurance_number'
+                    : 'medical_insurance_number';
+            return policy[fieldName] === formValue.selectedPolicy;
+          })
           : null;
 
         if (selectedPolicy) {
@@ -1154,17 +1153,17 @@ updateUserData(): void {
             activeType === 'car'
               ? 'motor'
               : activeType === 'property'
-              ? 'building'
-              : activeType === 'jop'
-              ? 'jop'
-              : 'medical';
+                ? 'building'
+                : activeType === 'jop'
+                  ? 'jop'
+                  : 'medical';
 
           // Common fields for all types
           payload[`${mappedType}_insurance_id`] =
             selectedPolicy[`${mappedType}_insurance_id`];
           payload[`${mappedType}_insurance_number`] =
             selectedPolicy[`${mappedType}_insurance_number`];
-          
+
           if (mappedType === 'jop') {
             payload[`admin_jop_insurance_number`] =
               selectedPolicy[`admin_jop_insurance_number`] || selectedPolicy[`admin_medical_insurance_number`];
@@ -1274,10 +1273,10 @@ updateUserData(): void {
           });
           this.isLoadingSubmit = false;
         },
-        complete:()=>{
-          setTimeout(()=>{
+        complete: () => {
+          setTimeout(() => {
             this.alertService.hide();
-          },2000)
+          }, 2000)
         }
       });
     } else {
@@ -1362,7 +1361,7 @@ updateUserData(): void {
       }
       if (
         field.errors['min'] &&
-         fieldName === 'building_price'
+        fieldName === 'building_price'
       ) {
         return this.translate.instant('pages.home_form.errors.price_min', {
           min: 500000,
@@ -1403,7 +1402,7 @@ updateUserData(): void {
   onJobTitleChange(event: any): void {
     const selectedValue = event.target.value;
     const othersOption =
-      this.translate.currentLang === 'ar' ? 'آخرون' : 'Others';
+      this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
     this.showCustomJobTitle = selectedValue === othersOption;
 
     if (this.showCustomJobTitle) {

@@ -4,7 +4,7 @@ import { LanguageService } from '@core/services/language.service';
 
 @Pipe({
   name: 'customTranslate',
-  standalone: true,
+
   pure: false,
 })
 export class CustomTranslatePipe implements PipeTransform {

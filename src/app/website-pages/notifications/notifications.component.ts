@@ -19,12 +19,12 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import { ClaimNotify, GeneralNotify, NotificationsResponse, NotificationsService, PolicyNotify } from '@core/services/notifications/notifications.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 type NotificationsType = 'general' | 'policies' | 'claims'; 
 @Component({
   selector: 'app-notifications',
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [CommonModule, RouterModule, TranslatePipe],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
   animations: [

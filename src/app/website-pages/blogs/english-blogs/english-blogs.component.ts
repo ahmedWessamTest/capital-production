@@ -13,7 +13,7 @@ import { Subject, takeUntil } from 'rxjs';
   selector: 'app-english-blogs',
   templateUrl: './english-blogs.component.html',
   styleUrls: ['./english-blogs.component.css'],
-  standalone: true,
+
   imports: [CommonModule, RouterModule, TruncatePipe, SlicePipe],
   animations: [
     trigger('skeletonAnimation', [
@@ -40,18 +40,18 @@ export class EnglishBlogsComponent implements OnInit, OnDestroy {
   isLoading = signal(true);
   currentLanguage: string = 'en';
   loadedImages: Set<string> = new Set();
-  
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private blogsService: EnglishBlogsService,
     private languageService: LanguageService,
     private router: Router
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.currentLanguage = this.languageService.getCurrentLanguage();
-    
+
     if (this.currentLanguage !== 'en') {
       this.router.navigate([`${this.currentLanguage}/arabic-blogs`]);
       return;

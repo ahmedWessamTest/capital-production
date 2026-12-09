@@ -1,6 +1,6 @@
 <div
   class="bg-white my-5  relative"
-  [dir]="translate.currentLang === 'ar' ? 'rtl' : 'ltr'"
+  [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'"
 >
   <div
     class="mx-5 md:mx-10 lg:mx-20 overflow-hidden pt-8 pb-0 relative flex flex-col md:flex-row gap-4 mb-12 bg-gradient-to-br from-[#F2F2F2] from-[15.48%] via-[#DBEFFD] via-[63.88%] to-[#DBEFFD] rounded-lg shadow-lg justify-evenly"
@@ -106,8 +106,8 @@
       src="assets/common/gradient.png"
       class="absolute bottom-0 z-0 transition-opacity duration-300"
       [ngClass]="{
-        '-left-10': translate.currentLang === 'en',
-        '-right-10': translate.currentLang === 'ar'
+        '-left-10': translate.currentLang() === 'en',
+        '-right-10': translate.currentLang() === 'ar'
       }"
       alt="{{ 'pages.building_policy.gradient_image_alt' | translate }}"
     />

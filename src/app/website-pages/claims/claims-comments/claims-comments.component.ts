@@ -2,6 +2,7 @@ import { animate, style, transition, trigger } from '@angular/animations';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import {
+  ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
@@ -26,7 +27,7 @@ import {
   ClaimsService,
   CreateCommentPayload,
 } from '@core/services/profile/user-claims.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 interface Comment {
   id: number;
@@ -40,8 +41,8 @@ interface Comment {
 
 @Component({
   selector: 'app-comments-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslateModule],
+
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, TranslatePipe],
   templateUrl: './claims-comments.component.html',
   styleUrls: ['./claims-comments.component.css'],
   animations: [
@@ -60,8 +61,9 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
   private languageService = inject(LanguageService);
   private authStorage = inject(AuthStorageService);
   private platformId = inject(PLATFORM_ID);
-   translate = inject(TranslateService)
-  
+  private cdr = inject(ChangeDetectorRef);
+  translate = inject(TranslateService)
+
 
   @ViewChild('commentsContainer') commentsContainer!: ElementRef;
 
@@ -99,18 +101,20 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
       if (
         id &&
         type &&
-        ['medical', 'motor', 'building', 'jop','job'].includes(type)
+        ['medical', 'motor', 'building', 'jop', 'job'].includes(type)
       ) {
         this.claimId = +id;
-        this.claimType = type === 'job'?'jop':type;
+        this.claimType = type === 'job' ? 'jop' : type;
         this.fetchComments();
       } else {
         this.error = this.translate.instant('pages.claims.comment.errors.invalid_claim_or_id');
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
     this.currentLang$.subscribe((lang) => {
       this.isRTL = lang === 'ar';
+      this.cdr.markForCheck();
     });
   }
 
@@ -150,11 +154,13 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
             };
           }
           this.isLoading = false;
+          this.cdr.markForCheck();
           this.scrollToBottom();
         },
         error: (err) => {
           this.error = this.translate.instant('pages.claims.comment.errors.failed_to_load');
           this.isLoading = false;
+          this.cdr.markForCheck();
           console.error('Error fetching comments:', err);
         },
       });
@@ -257,10 +263,10 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
       this.claimType === 'medical'
         ? this.claimsService.createMedicalClaimComment(this.claimId, payload)
         : this.claimType === 'motor'
-        ? this.claimsService.createMotorClaimComment(this.claimId, payload)
-        : this.claimType === 'jop'
-        ? this.claimsService.createJopClaimComment(this.claimId, payload)
-        : this.claimsService.createBuildingClaimComment(this.claimId, payload);
+          ? this.claimsService.createMotorClaimComment(this.claimId, payload)
+          : this.claimType === 'jop'
+            ? this.claimsService.createJopClaimComment(this.claimId, payload)
+            : this.claimsService.createBuildingClaimComment(this.claimId, payload);
 
     createCommentObservable.subscribe({
       next: (event) => {
@@ -276,12 +282,14 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
           ) as HTMLInputElement;
           if (fileInput) fileInput.value = '';
           this.isSubmitting = false;
+          this.cdr.markForCheck();
           this.fetchComments();
         }
       },
       error: (err) => {
         this.error = this.translate.instant('pages.claims.comment.errors.failed_to_submit');
         this.isSubmitting = false;
+        this.cdr.markForCheck();
         console.error('Error submitting comment:', err);
       },
     });

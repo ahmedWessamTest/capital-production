@@ -1,4 +1,4 @@
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChildren, QueryList, Inject, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { HeadingComponent } from '@core/shared/heading/heading.component';
@@ -102,8 +102,8 @@ export interface Category {
       text-transform: capitalize;
     }
   `],
-  standalone: true,
-  imports: [CommonModule, HeadingComponent, TranslateModule],
+
+  imports: [CommonModule, HeadingComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BillComponent implements OnInit, AfterViewInit, OnDestroy {

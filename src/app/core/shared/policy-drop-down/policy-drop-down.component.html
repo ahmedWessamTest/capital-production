@@ -10,7 +10,7 @@
         class="inline-flex items-center h-full px-3 py-1 rounded-full border text-sm font-medium bg-[#1D9BF0] text-white border-[#1D9BF0] shadow-md cursor-pointer hover:bg-blue-600 transition-colors"
       >
         {{
-          translate.currentLang === "ar"
+          translate.currentLang() === "ar"
             ? selectedGovernorate.ar_name || selectedGovernorate.name
             : selectedGovernorate.en_name || selectedGovernorate.name
         }}
@@ -21,8 +21,8 @@
         type="text"
         class="flex-1 outline-none w-full text-right"
         [ngClass]="{
-          'text-right': translate.currentLang === 'ar',
-          'text-left': translate.currentLang === 'en'
+          'text-right': translate.currentLang() === 'ar',
+          'text-left': translate.currentLang() === 'en'
         }"
         [placeholder]="hasData ? placeholder : 'Loading...'"
         [value]="searchValue"
@@ -83,7 +83,7 @@
         type="button"
       >
         {{
-          translate.currentLang === "ar"
+          translate.currentLang() === "ar"
             ? gov.ar_name || gov.name
             : gov.en_name || gov.name
         }}

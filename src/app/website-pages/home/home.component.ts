@@ -16,7 +16,7 @@ import { Counter, Slider, HomeDataResponse, Testimonial, UpdatedGenericDataServi
 
 @Component({
   selector: 'app-home',
-  standalone: true,
+
   imports: [
     FormsModule,
     HeroSectionComponent,

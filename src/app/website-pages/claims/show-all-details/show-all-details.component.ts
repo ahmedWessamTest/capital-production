@@ -1,6 +1,6 @@
 import { animate, style, transition, trigger } from '@angular/animations';
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { CustomTranslatePipe } from '@core/pipes/translate.pipe';
 import { LanguageService } from '@core/services/language.service';
@@ -9,12 +9,12 @@ import {
   PolicyChoicesResponse,
   PolicyCommentsResponse,
 } from '@core/services/profile/user-policies.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-show-all-details',
-  standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule, CustomTranslatePipe],
+
+  imports: [CommonModule, RouterModule, TranslatePipe, CustomTranslatePipe],
   templateUrl: './show-all-details.component.html',
   styleUrls: ['./show-all-details.component.css'],
   animations: [
@@ -32,8 +32,9 @@ export class ShowAllDetailsComponent implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private languageService = inject(LanguageService);
   private translate = inject(TranslateService);
+  private cdr = inject(ChangeDetectorRef);
   policyId: number | null = null;
-  policyType: 'medical' | 'motor' | 'building' | 'jop' | 'job' |  null = null;
+  policyType: 'medical' | 'motor' | 'building' | 'jop' | 'job' | null = null;
   policyDetails: any = null;
   policyChoices: PolicyChoicesResponse['policy'] | null = null;
   isLoading = true;
@@ -53,16 +54,17 @@ export class ShowAllDetailsComponent implements OnInit {
       if (
         id &&
         type &&
-        ['medical', 'motor', 'building', 'jop','job'].includes(type)
+        ['medical', 'motor', 'building', 'jop', 'job'].includes(type)
       ) {
         this.policyId = +id;
-        this.policyType = type==='job'?'jop':type;
+        this.policyType = type === 'job' ? 'jop' : type;
         this.fetchPolicyDetails();
       } else {
         this.error = this.translate.instant(
           'pages.show_all_details.errors.invalid_policy'
         );
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -75,6 +77,7 @@ export class ShowAllDetailsComponent implements OnInit {
       .subscribe({
         next: (response: PolicyCommentsResponse) => {
           this.policyDetails = response.policy;
+          this.cdr.markForCheck();
           this.fetchPolicyChoices();
         },
         error: (err) => {
@@ -82,6 +85,7 @@ export class ShowAllDetailsComponent implements OnInit {
             'pages.show_all_details.errors.load_policy_details'
           );
           this.isLoading = false;
+          this.cdr.markForCheck();
           console.error('Error fetching policy details:', err);
         },
       });
@@ -93,10 +97,10 @@ export class ShowAllDetailsComponent implements OnInit {
       this.policyType === 'medical'
         ? this.policyDetails.medical_insurance_id
         : this.policyType === 'motor'
-        ? this.policyDetails.motor_insurance_id
-        : this.policyType === 'jop' || this.policyType === 'job'
-        ? this.policyDetails.jop_insurance_id
-        : this.policyDetails.building_insurance_id;
+          ? this.policyDetails.motor_insurance_id
+          : this.policyType === 'jop' || this.policyType === 'job'
+            ? this.policyDetails.jop_insurance_id
+            : this.policyDetails.building_insurance_id;
 
     this.policiesService
       .getPolicyChoices(insuranceId, this.policyType)
@@ -104,14 +108,16 @@ export class ShowAllDetailsComponent implements OnInit {
         next: (response: PolicyChoicesResponse) => {
           const policyData = (response as any).ploicy || response.policy;
           this.policyChoices = policyData;
-          
+
           this.isLoading = false;
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.error = this.translate.instant(
             'pages.show_all_details.errors.load_policy_choices'
           );
           this.isLoading = false;
+          this.cdr.markForCheck();
           console.error('Error fetching policy choices:', err);
         },
       });
@@ -156,10 +162,10 @@ export class ShowAllDetailsComponent implements OnInit {
     return this.policyType === 'medical'
       ? this.policyDetails.medical_insurance_number
       : this.policyType === 'motor'
-      ? this.policyDetails.motor_insurance_number
-      : this.policyType === 'jop' || this.policyType === 'job'
-      ? this.policyDetails.jop_insurance_number
-      : this.policyDetails.building_insurance_number;
+        ? this.policyDetails.motor_insurance_number
+        : this.policyType === 'jop' || this.policyType === 'job'
+          ? this.policyDetails.jop_insurance_number
+          : this.policyDetails.building_insurance_number;
   }
 
   getStatus(): string {
@@ -217,13 +223,13 @@ export class ShowAllDetailsComponent implements OnInit {
       endDate >= today &&
       endDate <= tenDaysFromNow &&
       this.getStatus() ===
-        this.translate.instant('pages.show_all_details.status.running')
+      this.translate.instant('pages.show_all_details.status.running')
     );
   }
 
   getPolicyDetailsFields(): { label: string; value: any }[] {
     if (!this.policyDetails || !this.policyType) return [];
-    
+
     const fieldsToExclude = [
       'id',
       'policy_id',

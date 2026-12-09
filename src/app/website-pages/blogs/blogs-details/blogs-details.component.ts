@@ -1,6 +1,6 @@
 
-import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { EnglishBlogsService, EnglishBlog, SingleEnglishBlogResponse } from '@core/services/blogs/english-blogs.service';
@@ -27,7 +27,7 @@ interface BlogResponse {
 
 @Component({
   selector: 'app-blog-post',
-  standalone: true,
+
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterModule, SafeHtmlComponent, SafeHtmlPipe],
   templateUrl: './blogs-details.component.html',
@@ -47,6 +47,7 @@ export class BlogPostComponent implements OnInit {
   isLoading = signal(true);
   API_CONFIG = API_CONFIG.BASE_URL_IMAGE;
   loadedImages = new Set<number>();
+  private readonly document = inject(DOCUMENT);
 
   constructor(
     private blogsService: EnglishBlogsService,
@@ -56,7 +57,7 @@ export class BlogPostComponent implements OnInit {
     public languageService: LanguageService,
     private meta: Meta,
     private title: Title
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.route.paramMap.pipe(
@@ -76,24 +77,24 @@ export class BlogPostComponent implements OnInit {
     this.isLoading.set(true);
     const blogObservable: Observable<BlogResponse> = this.languageService.getCurrentLanguage() === 'ar'
       ? this.arabicBlogsService.getSingleArabicBlog(slug).pipe(
-          map((response: SingleArabicBlogResponse) => ({
-            blog: response.blog,
-            blogs: response.blogs,
-          })),
-          shareReplay(1)
-        )
+        map((response: SingleArabicBlogResponse) => ({
+          blog: response.blog,
+          blogs: response.blogs,
+        })),
+        shareReplay(1)
+      )
       : this.blogsService.getSingleEnglishBlog(slug).pipe(
-          map((response: SingleEnglishBlogResponse) => ({
-            blog: response.blog,
-            blogs: response.blogs,
-          })),
-          shareReplay(1)
-        );
+        map((response: SingleEnglishBlogResponse) => ({
+          blog: response.blog,
+          blogs: response.blogs,
+        })),
+        shareReplay(1)
+      );
 
     blogObservable.subscribe({
       next: (response: BlogResponse) => {
         console.log(response);
-        
+
         if (!response.blog) {
           this.redirectToBlogList();
           return;
@@ -107,7 +108,7 @@ export class BlogPostComponent implements OnInit {
         const metaText = this.languageService.getCurrentLanguage() === 'ar'
           ? (this.blog as ArabicBlog).ar_meta_text || ''
           : (this.blog as EnglishBlog).en_meta_text || '';
-        const canonicalUrl = window.location.href;
+        const canonicalUrl = this.document.location?.href || '';
         const imageUrl = this.getOptimizedImageUrl(response.blog.main_image);
 
         this.title.setTitle(metaTitle);

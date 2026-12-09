@@ -1,17 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { corporateEndPoints } from './../../../../core/services/policies/corporate-details.service';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CorporateDetailsService } from '@core/services/policies/corporate-details.service';
 import { AuthStorageService } from '@core/services/auth/auth-storage.service';
 import { AlertService } from '@core/shared/alert/alert.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-add-corporate-unit-form',
-  imports: [ReactiveFormsModule, CommonModule,TranslateModule],
+  imports: [ReactiveFormsModule, CommonModule,TranslatePipe],
   templateUrl: './add-corporate-unit-form.component.html',
   styleUrl: './add-corporate-unit-form.component.css'
 })
@@ -22,6 +22,7 @@ export class AddCorporateUnitFormComponent {
   errorMessages: { phone: string, email: string } | null = null;
   isSubmitting: boolean = false;
   private destroy$ = new Subject<void>();
+  private cdr = inject(ChangeDetectorRef);
   constructor(
     private fb: FormBuilder,
     private route: ActivatedRoute,
@@ -61,7 +62,8 @@ export class AddCorporateUnitFormComponent {
     };
     this.CorporateDetailsService.submitCorporateUnit(corporateType, body).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
-        this.isSubmitting = false
+        this.isSubmitting = false;
+        this.cdr.markForCheck();
         if (res.success) {
           this.alertService.showNotification({
             title: this.translate.instant("common.success"),
@@ -80,6 +82,7 @@ export class AddCorporateUnitFormComponent {
         this.isSubmitting = false;
         console.error("Error in corporate unit form:", error);
         this.errorMessages = error?.error?.errors;
+        this.cdr.markForCheck();
       })
     });
   }

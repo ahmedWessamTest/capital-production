@@ -200,7 +200,7 @@
             </button>
           </a>
 
-          <a *ngIf="aboutDownload" [href]="aboutDownload" target="_blank">
+          <a *ngIf="aboutDownload" [href]="aboutDownload" target="_blank" rel="noopener noreferrer">
             <button
               class="hidden md:block cursor-pointer border-1 border-primary-500 text-primary-500 text-[1.25vw] font-semibold font-['Alexandria'] capitalize px-6 py-3 rounded-[50px] hover:bg-primary-500 hover:text-white transition">
               {{ "winch_request" | translate }}

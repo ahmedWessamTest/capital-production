@@ -1,10 +1,10 @@
-import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, inject, PLATFORM_ID } from '@angular/core';
+import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, ChangeDetectionStrategy, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
 import { Subscription } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
 import { HeadingComponent } from "@core/shared/heading/heading.component";
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Testimonial, UpdatedGenericDataService } from '@core/services/updated-general.service';
 interface LocalTestimonial {
   id: string;
@@ -20,8 +20,8 @@ interface LocalTestimonial {
 
 @Component({
   selector: 'app-testimonials-section',
-  standalone: true,
-  imports: [CommonModule, CarouselModule, HeadingComponent, TranslateModule],
+
+  imports: [CommonModule, CarouselModule, HeadingComponent, TranslatePipe],
   templateUrl: './testimonials-section.component.html',
   styleUrls: ['./testimonials-section.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -58,6 +58,7 @@ export class TestimonialsSectionComponent implements OnInit, OnDestroy, OnChange
   activeTestimonialIndex = 0;
   private languageSubscription!: Subscription;
   private testimonialsSubscription!: Subscription;
+  private cdr = inject(ChangeDetectorRef);
 
   constructor(
     private languageService: LanguageService,
@@ -70,12 +71,14 @@ export class TestimonialsSectionComponent implements OnInit, OnDestroy, OnChange
     this.languageSubscription = this.languageService.currentLanguage$.subscribe(lang => {
       this.currentLanguage = lang;
       this.updateCarouselDirection(lang);
+      this.cdr.markForCheck();
     });
 
     if (!this.testimonialsData.length) {
       this.testimonialsSubscription = this.genericDataService.testimonials$.subscribe(data => {
         if (data) {
           this.testimonialsData = data;
+          this.cdr.markForCheck();
         }
       });
     }

@@ -1,7 +1,7 @@
 import { Component, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AlertService } from '../../../core/shared/alert/alert.service';
@@ -11,8 +11,8 @@ import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, TranslateModule, ReactiveFormsModule, AsyncPipe, RouterLink],
+
+  imports: [CommonModule, TranslatePipe, ReactiveFormsModule, AsyncPipe, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   animations: [
@@ -49,7 +49,7 @@ import { Subject, takeUntil } from 'rxjs';
     ]),
   ],
 })
-export class LoginComponent implements OnInit,OnDestroy {
+export class LoginComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private _fb = inject(FormBuilder);
   private _authService = inject(AuthService);
@@ -89,46 +89,46 @@ export class LoginComponent implements OnInit,OnDestroy {
       ],
     });
   }
-loggedInSuccessfully(response:any):void {
-    
-this.isLoading.set(false);
-        let lang = '';
-        this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (lang = next));
-        if (response.access_token) {
-          this._alertService.showNotification({
-            translationKeys: { title: 'Login_successful' },
-          });
-          this.loginForm.reset();
-          
-          if(response.password === "") {
-    this._router.navigate(['/',lang,'set-password']);
-  }else {
-    this._router.navigate(['/', lang, 'home']);
-  }
-  if(isPlatformBrowser(this._PLATFORM_ID)){
-          localStorage.setItem('isPassword', response.password === "" ? "false" : "true");
-  }
-        } else {
-          if (!response?.error?.includes("Deleted")) {
-            this._alertService.showNotification({
-              translationKeys: { title: 'register_filed' },
-            });
-          } else {
-            this._alertService.showNotification({
-              translationKeys: { title: 'account_deleted' },
-            });
-          }
-          this.triggerShakeAnimation();
-        }
-}
-loginSuccessfully(error:any):void {
-this.isLoading.set(false);
-        const errorMessage =  'Login failed. Please try again.';
+  loggedInSuccessfully(response: any): void {
+
+    this.isLoading.set(false);
+    let lang = '';
+    this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (lang = next));
+    if (response.access_token) {
+      this._alertService.showNotification({
+        translationKeys: { title: 'Login_successful' },
+      });
+      this.loginForm.reset();
+
+      if (response.password === "") {
+        this._router.navigate(['/', lang, 'set-password']);
+      } else {
+        this._router.navigate(['/', lang, 'home']);
+      }
+      if (isPlatformBrowser(this._PLATFORM_ID)) {
+        localStorage.setItem('isPassword', response.password === "" ? "false" : "true");
+      }
+    } else {
+      if (!response?.error?.includes("Deleted")) {
         this._alertService.showNotification({
-          translationKeys: { title: this._translate.instant("Login_failed") },
+          translationKeys: { title: 'register_filed' },
         });
-        this.triggerShakeAnimation();
-}
+      } else {
+        this._alertService.showNotification({
+          translationKeys: { title: 'account_deleted' },
+        });
+      }
+      this.triggerShakeAnimation();
+    }
+  }
+  loginSuccessfully(error: any): void {
+    this.isLoading.set(false);
+    const errorMessage = 'Login failed. Please try again.';
+    this._alertService.showNotification({
+      translationKeys: { title: this._translate.instant("Login_failed") },
+    });
+    this.triggerShakeAnimation();
+  }
   submition() {
     this.formSubmitted.set(true);
 
@@ -153,23 +153,23 @@ this.isLoading.set(false);
       }
     });
   }
-loginWithGoogle() {
-  this._authService.signInWithGoogle().pipe(takeUntil(this.destroy$)).subscribe(
-    {
-      next:(response:any)=>{
-      this.loggedInSuccessfully(response);
-    },
-  error:(error)=>{
-this.loginSuccessfully(error);
-  },
-  complete: () => {
-        setTimeout(() => {
-          this._alertService.hide();
-        }, 2000)
+  loginWithGoogle() {
+    this._authService.signInWithGoogle().pipe(takeUntil(this.destroy$)).subscribe(
+      {
+        next: (response: any) => {
+          this.loggedInSuccessfully(response);
+        },
+        error: (error) => {
+          this.loginSuccessfully(error);
+        },
+        complete: () => {
+          setTimeout(() => {
+            this._alertService.hide();
+          }, 2000)
+        }
       }
-}
-  )
-}
+    )
+  }
   toggleCheckbox() {
     this.isChecked.set(!this.isChecked());
   }
@@ -189,7 +189,7 @@ this.loginSuccessfully(error);
     }, 500);
   }
   ngOnDestroy(): void {
-      this.destroy$.next();
-      this.destroy$.complete();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

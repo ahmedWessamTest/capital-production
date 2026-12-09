@@ -1,4 +1,13 @@
-import { Directive, ElementRef, HostListener, Input, Renderer2, OnInit, OnDestroy, Optional, Inject } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  HostListener,
+  Input,
+  Renderer2,
+  OnInit,
+  OnDestroy,
+  Optional,
+} from '@angular/core';
 import { FormControl, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
@@ -6,7 +15,7 @@ import { LanguageService } from '../services/language.service';
 
 @Directive({
   selector: '[appFormError]',
-  standalone: true,
+
 })
 export class FormErrorDirective implements OnInit, OnDestroy {
   @Input() displayName: string = '';
@@ -21,11 +30,10 @@ export class FormErrorDirective implements OnInit, OnDestroy {
     private renderer: Renderer2,
     private languageService: LanguageService,
     private translate: TranslateService
-  ) {}
+  ) { }
 
   ngOnInit() {
     if (!this.control) {
-      console.warn('FormErrorDirective: NgControl not found. Make sure the element has a form control.');
       return;
     }
 
@@ -55,16 +63,19 @@ export class FormErrorDirective implements OnInit, OnDestroy {
 
   private subscribeToStatusChanges() {
     if (this.control?.statusChanges) {
-      this.statusChangeSubscription = this.control.statusChanges.subscribe(() => {
-        this.showError();
-      });
+      this.statusChangeSubscription = this.control.statusChanges.subscribe(
+        () => {
+          this.showError();
+        }
+      );
     }
   }
 
   private subscribeToLanguageChanges() {
-    this.languageSubscription = this.languageService.currentLanguage$.subscribe(() => {
-      this.showError(); // Update error message when language changes
-    });
+    this.languageSubscription =
+      this.languageService.currentLanguage$.subscribe(() => {
+        this.showError();
+      });
   }
 
   @HostListener('focus') onFocus() {
@@ -82,58 +93,92 @@ export class FormErrorDirective implements OnInit, OnDestroy {
     this.showError();
   }
 
+  private clearErrorContainer() {
+    if (!this.errorContainer) return;
+    while (this.errorContainer.firstChild) {
+      this.renderer.removeChild(
+        this.errorContainer,
+        this.errorContainer.firstChild
+      );
+    }
+  }
+
   private showError() {
     if (!this.control) return;
 
     const control = this.control.control as FormControl;
     if (!control) return;
 
-    const errorId = `error-${this.el.nativeElement.id || 'field'}`;
+    const rawId = String(this.el.nativeElement.id || 'field').replace(
+      /[^a-zA-Z0-9_-]/g,
+      ''
+    );
+    const errorId = `error-${rawId || 'field'}`;
 
-    // Set aria attributes
-    this.renderer.setAttribute(this.el.nativeElement, 'aria-invalid', control.invalid && (this.hasInteracted || control.touched || control.dirty) ? 'true' : 'false');
-    if (control.invalid && (this.hasInteracted || control.touched || control.dirty)) {
-      this.renderer.setAttribute(this.el.nativeElement, 'aria-describedby', errorId);
+    const isInvalidVisible =
+      control.invalid && (this.hasInteracted || control.touched || control.dirty);
+
+    this.renderer.setAttribute(
+      this.el.nativeElement,
+      'aria-invalid',
+      isInvalidVisible ? 'true' : 'false'
+    );
+    if (isInvalidVisible) {
+      this.renderer.setAttribute(
+        this.el.nativeElement,
+        'aria-describedby',
+        errorId
+      );
     } else {
       this.renderer.removeAttribute(this.el.nativeElement, 'aria-describedby');
     }
 
     const errorKey = this.getErrorMessageKey();
 
-    if (this.errorContainer && errorKey) {
-      this.translate.get(errorKey.key, errorKey.params || {}).subscribe((message) => {
-        this.renderer.setProperty(
-          this.errorContainer,
-          'innerHTML',
-          `<span class="error-message" id="${errorId}">${message}</span>`
-        );
-      });
-    }
-     else {
+    if (this.errorContainer && errorKey && isInvalidVisible) {
+      this.translate
+        .get(errorKey.key, errorKey.params || {})
+        .subscribe((message) => {
+          if (!this.errorContainer) return;
+          this.clearErrorContainer();
+          const span = this.renderer.createElement('span');
+          this.renderer.addClass(span, 'error-message');
+          this.renderer.setAttribute(span, 'id', errorId);
+          this.renderer.appendChild(
+            span,
+            this.renderer.createText(String(message ?? ''))
+          );
+          this.renderer.appendChild(this.errorContainer, span);
+        });
+    } else {
       this.renderer.removeClass(this.el.nativeElement, 'error');
-      if (this.errorContainer) {
-        this.renderer.setProperty(this.errorContainer, 'innerHTML', '');
-      }
+      this.clearErrorContainer();
     }
   }
 
-  private getErrorMessageKey(): { key: string; params?: any } | null {
+  private getErrorMessageKey(): { key: string; params?: Record<string, string> } | null {
     if (!this.control?.control) return null;
-  
+
     const control = this.control.control as FormControl;
-    const fieldName = this.displayName || this.el.nativeElement.placeholder || 'Field';
-  
+    const fieldName =
+      this.displayName || this.el.nativeElement.placeholder || 'Field';
+
     if (control.errors?.['required']) {
       return { key: 'ERRORS.REQUIRED', params: { field: fieldName } };
     }
-  
+
     if (control.errors?.['email']) return { key: 'ERRORS.INVALID_EMAIL' };
-    if (control.errors?.['minlength']) return { key: 'ERRORS.MINLENGTH', params: { field: fieldName } };
+    if (control.errors?.['minlength']) {
+      return { key: 'ERRORS.MINLENGTH', params: { field: fieldName } };
+    }
     if (control.errors?.['pattern']) return { key: 'ERRORS.INVALID_PHONE' };
-    if (control.errors?.['negativeNumber']) return { key: 'ERRORS.NEGATIVE_NUMBER' };
-    if (control.errors?.['invalidNumber']) return { key: 'ERRORS.INVALID_NUMBER' };
-  
+    if (control.errors?.['negativeNumber']) {
+      return { key: 'ERRORS.NEGATIVE_NUMBER' };
+    }
+    if (control.errors?.['invalidNumber']) {
+      return { key: 'ERRORS.INVALID_NUMBER' };
+    }
+
     return null;
   }
-  
 }

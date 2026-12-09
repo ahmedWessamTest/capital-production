@@ -1,17 +1,17 @@
 import { CorporateDetailsService, corporateEndPoints, EmpLoyeesData } from '@core/services/policies/corporate-details.service';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CarouselModule } from "ngx-owl-carousel-o";
 import { LanguageService } from '@core/services/language.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-show-all-corporate-details-compoent',
-  imports: [CommonModule, CarouselModule, RouterLink, TranslateModule,FormsModule],
+  imports: [CommonModule, CarouselModule, RouterLink, TranslatePipe,FormsModule],
   templateUrl: './show-all-corporate-details.component.html',
   styleUrl: './show-all-corporate-details.component.css'
 })
@@ -27,6 +27,7 @@ export class ShowAllCorporateDetailsComponent {
   loading = true;
   sortDirection: 'asc' | 'desc' | '' = 'asc';
   destroy$ = new Subject<void>()
+  private cdr = inject(ChangeDetectorRef);
   constructor(
     private route: ActivatedRoute,
     private CorporateDetailsService: CorporateDetailsService,
@@ -58,8 +59,12 @@ export class ShowAllCorporateDetailsComponent {
       if (options.length) {
         this.itemsPerPage = options[0]; 
       }
+      this.cdr.markForCheck();
       },
-      error: () => (this.loading = false),
+      error: () => {
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
   }
   sortByUsername() {
@@ -87,7 +92,8 @@ export class ShowAllCorporateDetailsComponent {
     this.CorporateDetailsService.deleteCorporateUnit(corporateType, userId).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         if (res.success) {
-          this.policyUnits = this.policyUnits.filter(unit => unit.id !== userId)
+          this.policyUnits = this.policyUnits.filter(unit => unit.id !== userId);
+          this.cdr.markForCheck();
         }
       }
     });

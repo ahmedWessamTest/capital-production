@@ -9,7 +9,7 @@ import { catchError, tap, map } from 'rxjs/operators';
 import { UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { MotorInsurance, MotorCategory, MotorInsuranceService, MotorPolicyData } from '@core/services/policies/motors-policy.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CustomTranslatePipe } from '@core/pipes/translate.pipe';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
@@ -23,13 +23,13 @@ import { cloneFormData, formDataToObject } from '@core/utils/form-utils';
 
 @Component({
   selector: 'app-motor-policy',
-  standalone: true,
+
   imports: [
     CommonModule,
     ReactiveFormsModule,
     PolicyDropDownComponent,
     CarouselModule,
-    TranslateModule,
+    TranslatePipe,
     CustomTranslatePipe,
     SafeHtmlPipe,
     PartnersLogosComponent
@@ -38,9 +38,9 @@ import { cloneFormData, formDataToObject } from '@core/utils/form-utils';
   styleUrls: ['./motor-policy.component.css']
 })
 export class MotorPolicyComponent implements OnInit, OnDestroy {
-  userDataStatus:Record<string, boolean> = {
-name: false,
-email: false,
+  userDataStatus: Record<string, boolean> = {
+    name: false,
+    email: false,
     phone: false,
   };
   claimForm: FormGroup;
@@ -194,20 +194,20 @@ email: false,
       this.claimForm.get('otherCarYear')?.setValue('');
     }
   }
- noArabicValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control.value) return null;
-    const arabicRegex = /[\u0600-\u06FF]/; 
-    return arabicRegex.test(control.value) ? { arabicNotAllowed: true } : null;
-  };
-}
+  noArabicValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      if (!control.value) return null;
+      const arabicRegex = /[\u0600-\u06FF]/;
+      return arabicRegex.test(control.value) ? { arabicNotAllowed: true } : null;
+    };
+  }
   onCarBrandSelected(brand: GovernorateOption) {
     this.claimForm.get('carBrand')?.setValue(brand ? brand.id : '');
     this.claimForm.get('carBrand')?.markAsTouched();
     console.log(brand);
     console.log(this.claimForm.get('carBrand'))
     if (brand && brand.id === 15) {
-      this.claimForm.get('otherCarBrand')?.setValidators([Validators.required,this.noArabicValidator()]);
+      this.claimForm.get('otherCarBrand')?.setValidators([Validators.required, this.noArabicValidator()]);
       this.claimForm.get('otherCarBrand')?.updateValueAndValidity();
     } else {
       this.claimForm.get('otherCarBrand')?.clearValidators();
@@ -305,7 +305,7 @@ email: false,
     this.isNeedCallLoading = true;
     this.claimForm.get('needCall')?.setValue('Yes');
     const formData = this.createFormData();
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
     if (this.leadId) {
       this.motorInsuranceService.updateMotorLead(this.leadId, formData).pipe(
         tap(() => {
@@ -365,26 +365,26 @@ email: false,
       return null;
     };
   }
-fillUserData(userData: UserData | null):void {
-if(userData) {
-        const {name, email, phone} = userData as UserData;
-        this.claimForm.patchValue({name, email, phone});
+  fillUserData(userData: UserData | null): void {
+    if (userData) {
+      const { name, email, phone } = userData as UserData;
+      this.claimForm.patchValue({ name, email, phone });
 
-        const fields = ['name', 'email', 'phone'] as const;
-this.userDataStatus = {
-    name: !!userData.name,
-    email: !!userData.email,
-    phone: !!userData.phone,
-  };
-        fields.forEach(filed=>{
-          const control = this.claimForm.get(filed);
-          
-          if (this.userDataStatus[filed] && control) {
-      control.disable();
-    } 
-        })
-      }
-}
+      const fields = ['name', 'email', 'phone'] as const;
+      this.userDataStatus = {
+        name: !!userData.name,
+        email: !!userData.email,
+        phone: !!userData.phone,
+      };
+      fields.forEach(filed => {
+        const control = this.claimForm.get(filed);
+
+        if (this.userDataStatus[filed] && control) {
+          control.disable();
+        }
+      })
+    }
+  }
   ngOnInit(): void {
     this.isTextContentLoading = true;
     this.isImageLoading = false;
@@ -403,8 +403,8 @@ this.userDataStatus = {
       tap(data => {
         this.category = data.category;
 
-        const metaTitle = this.translate.currentLang === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
-        const metaDescription = this.translate.currentLang === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
+        const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
+        const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
         this.cdr.markForCheck();
@@ -536,39 +536,39 @@ this.userDataStatus = {
 
     return regularFieldsValid && otherFieldsValid;
   }
-updateUserData(): void {
-  if (
-  Object.values(this.userDataStatus).some(status => status === false) &&
-  this.authService.isAuthenticated()
-) {
-  const updateFormData = new FormData();
-    updateFormData.append('user_id', String(this.authService?.getUserId()));
-    (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
-      .forEach(key => {
-        if (!this.userDataStatus[key]) {
-          const value = this.claimForm.get(key)?.value;
-          if (value) {
-            updateFormData.append(key, value);
+  updateUserData(): void {
+    if (
+      Object.values(this.userDataStatus).some(status => status === false) &&
+      this.authService.isAuthenticated()
+    ) {
+      const updateFormData = new FormData();
+      updateFormData.append('user_id', String(this.authService?.getUserId()));
+      (Object.keys(this.userDataStatus) as Array<keyof typeof this.userDataStatus>)
+        .forEach(key => {
+          if (!this.userDataStatus[key]) {
+            const value = this.claimForm.get(key)?.value;
+            if (value) {
+              updateFormData.append(key, value);
+            }
           }
-        }
+        });
+      this.authService.updateUserData(updateFormData).subscribe({
+        next: res => {
+          const userData = this.authService.getUserData();
+          const dataNeedUpdate = formDataToObject(updateFormData);
+          console.log("updated user data", dataNeedUpdate);
+
+          if (userData) {
+            const updatedUserData = { ...userData, ...dataNeedUpdate };
+            this.authStorage.saveUserData(updatedUserData);
+          }
+        },
+        error: (err: HttpErrorResponse) => {
+          console.log('error while updating user data after lead creation', err);
+        },
       });
-    this.authService.updateUserData(updateFormData).subscribe({
-      next: res => {
-        const userData = this.authService.getUserData();
-        const dataNeedUpdate = formDataToObject(updateFormData);
-        console.log("updated user data", dataNeedUpdate);
-        
-        if (userData) {
-          const updatedUserData = { ...userData, ...dataNeedUpdate };
-          this.authStorage.saveUserData(updatedUserData);
-        }
-      },
-      error: (err: HttpErrorResponse) => {
-        console.log('error while updating user data after lead creation', err);
-      },
-    });
-}
-}
+    }
+  }
   private proceedWithNextStep() {
     const formData = this.createFormData();
     if (this.step === 0 || !this.leadId) {
@@ -605,7 +605,7 @@ updateUserData(): void {
           }, 1000)
         }
       });
-  this.updateUserData();
+      this.updateUserData();
     } else {
       this.motorInsuranceService.updateMotorLead(this.leadId, formData).pipe(
         tap(() => {
@@ -671,7 +671,7 @@ updateUserData(): void {
       active_status: 'requested'
     };
 
-    const lang = this.translate.currentLang || 'en';
+    const lang = this.translate.currentLang() || 'en';
     this.motorInsuranceService.submitMotorPolicy(policyData).pipe(
       tap(response => {
         console.log('Policy submitted:', response);
@@ -679,7 +679,7 @@ updateUserData(): void {
           messages: [
             this.translate.instant('pages.motor_policy.alerts.policy_submitted'),
             this.translate.instant('pages.motor_policy.alerts.policy_review'),
-            this.translate.instant('pages.motor_policy.alerts.request_code',{id:response.data.id})
+            this.translate.instant('pages.motor_policy.alerts.request_code', { id: response.data.id })
           ],
           buttonLabel: this.translate.instant('pages.motor_policy.alerts.back_button'),
           redirectRoute: `/${lang}/policies`
@@ -740,7 +740,6 @@ updateUserData(): void {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        password: 'defaultPassword123'
       };
 
       return this.authService.register(registerData).pipe(

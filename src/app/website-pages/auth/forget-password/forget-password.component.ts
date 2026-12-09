@@ -2,7 +2,7 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AlertService, AlertType, AlertConfig } from '../../../core/shared/alert/alert.service';
@@ -12,8 +12,8 @@ import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-forgot-password',
-  standalone: true,
-  imports: [CommonModule, TranslateModule, ReactiveFormsModule, AsyncPipe, RouterLink],
+
+  imports: [CommonModule, TranslatePipe, ReactiveFormsModule, AsyncPipe, RouterLink],
   templateUrl: './forget-password.component.html',
   styleUrl: './forget-password.component.css',
   animations: [
@@ -50,7 +50,7 @@ import { Subject, takeUntil } from 'rxjs';
     ]),
   ],
 })
-export class ForgetPasswordComponent implements OnInit,OnDestroy {
+export class ForgetPasswordComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private _fb = inject(FormBuilder);
   private _authService = inject(AuthService);
@@ -118,10 +118,10 @@ export class ForgetPasswordComponent implements OnInit,OnDestroy {
                     this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (currentLang = next));
                     this._authService.storeResetEmail(email);
                     this._authService.storeResetOtp(otp);
-                
+
                     // Hide the OTP alert BEFORE navigating
                     this._alertService.hide();
-                
+
                     // Navigate to reset password page
                     this._router.navigate(['/', currentLang, 'reset-password'], {
                       state: {
@@ -173,7 +173,7 @@ export class ForgetPasswordComponent implements OnInit,OnDestroy {
     }, 500);
   }
   ngOnDestroy(): void {
-      this.destroy$.next();
-      this.destroy$.complete()
+    this.destroy$.next();
+    this.destroy$.complete()
   }
 }

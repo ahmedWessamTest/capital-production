@@ -1,5 +1,5 @@
 // test-slider.component.ts
-import { Component, ViewChild, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, ViewChild, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Subscription } from 'rxjs';
@@ -7,7 +7,7 @@ import { LanguageService } from '../../core/services/language.service';
 
 @Component({
   selector: 'app-test-slider',
-  standalone: true,
+
   imports: [CommonModule, CarouselModule],
   templateUrl: './test-slider.component.html',
   styleUrl: './test-slider.component.css'
@@ -90,6 +90,7 @@ export class TestSliderComponent implements OnInit, OnDestroy {
   activeSlideIndex = 0; // Keeping this for potential future navigation control
 
   private languageSubscription!: Subscription;
+  private cdr = inject(ChangeDetectorRef);
 
   constructor(public languageService: LanguageService) { }
 
@@ -104,6 +105,7 @@ export class TestSliderComponent implements OnInit, OnDestroy {
       this.isRtl = lang === 'ar';
       // Force an update by creating a new options object to trigger change detection in ngx-owl-carousel-o
       this.carouselOptions = { ...this.carouselOptions, rtl: this.isRtl };
+      this.cdr.markForCheck();
 
       // A small delay and re-navigation can help ensure the carousel re-renders correctly with the new RTL setting.
       // This is particularly important for ngx-owl-carousel-o to fully apply RTL changes.

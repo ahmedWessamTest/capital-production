@@ -3,12 +3,12 @@ import { Component, ViewChild, OnInit, OnDestroy, Input, OnChanges, SimpleChange
 import { OwlOptions, CarouselModule, CarouselComponent } from 'ngx-owl-carousel-o';
 import { Subscription } from 'rxjs';
 import { LanguageService } from '../../../core/services/language.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-parteners-section',
-  standalone: true,
-  imports: [CommonModule, CarouselModule, TranslateModule],
+
+  imports: [CommonModule, CarouselModule, TranslatePipe],
   templateUrl: './parteners-section.component.html',
   styleUrls: ['./parteners-section.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -27,7 +27,7 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
     dots: false,
     mouseDrag: true,
     touchDrag: true,
-      stagePadding: 20,
+    stagePadding: 20,
     pullDrag: true,
     // autoplay: true,
     // autoplayTimeout: 3000,
@@ -49,7 +49,7 @@ export class PartenersSectionComponent implements OnInit, OnDestroy, OnChanges {
   private languageSubscription!: Subscription;
 
   constructor(private languageService: LanguageService) { }
-  goToSlide(id:string) {    
+  goToSlide(id: string) {
     this.owlCarousel.to(id)
   }
   ngOnInit(): void {

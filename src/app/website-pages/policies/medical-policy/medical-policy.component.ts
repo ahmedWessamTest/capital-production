@@ -2,12 +2,12 @@
 
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, QueryList, ViewChildren, AfterViewInit, ChangeDetectorRef, inject, PLATFORM_ID } from '@angular/core';
-import {  ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { of, Subscription } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { MedicalInsurance, MedicalCategory, MedicalInsuranceService } from '@core/services/policies/medical-policy.service';
@@ -22,13 +22,13 @@ import { LeadTypeConfig, LeadTypeSelectorComponent } from "@core/shared/lead-typ
 
 @Component({
   selector: 'app-medical-policy',
-  standalone: true,
+
   imports: [
     CommonModule,
     SafeHtmlPipe,
     ReactiveFormsModule,
     CarouselModule,
-    TranslateModule,
+    TranslatePipe,
     PartnersLogosComponent,
     MedicalIndividualFormComponent,
     MedicalCorporateFormComponent,
@@ -156,8 +156,8 @@ export class MedicalPolicyComponent implements OnInit, OnDestroy, AfterViewInit 
         this.plans = this.medicalInsuranceService.getActiveInsurances();
         this.cdr.markForCheck()
 
-        const metaTitle = this.translate.currentLang === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
-        const metaDescription = this.translate.currentLang === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
+        const metaTitle = this.translate.currentLang() === 'ar' ? data.category.ar_meta_title : data.category.en_meta_title;
+        const metaDescription = this.translate.currentLang() === 'ar' ? data.category.ar_meta_description : data.category.en_meta_description;
         this.title.setTitle(metaTitle);
         this.meta.updateTag({ name: 'description', content: metaDescription });
         this.cdr.markForCheck();

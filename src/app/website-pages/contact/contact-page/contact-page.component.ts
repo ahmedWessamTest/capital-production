@@ -1,8 +1,8 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Subscription, combineLatest } from 'rxjs';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ContactDataResponse, UpdatedGenericDataService } from '@core/services/updated-general.service';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { ContactFormErrors, ContactService } from '@core/services/contact.service';
@@ -14,8 +14,8 @@ import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
 
 @Component({
   selector: 'app-contact-page',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TranslateModule,PhoneFormatPipe],
+
+  imports: [CommonModule, ReactiveFormsModule, TranslatePipe, PhoneFormatPipe],
   templateUrl: './contact-page.component.html',
   styleUrl: './contact-page.component.css',
   animations: [
@@ -58,6 +58,7 @@ export class ContactPageComponent implements OnInit {
   formSuccess = signal<string | null>(null);
   isSubmitting = signal(false);
   private contactDataSubscription!: Subscription;
+  private cdr = inject(ChangeDetectorRef);
   lang: string = 'en';
 
   constructor(
@@ -69,7 +70,7 @@ export class ContactPageComponent implements OnInit {
     private languageService: LanguageService,
     private meta: Meta,
     private title: Title
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.initForm();
@@ -77,6 +78,7 @@ export class ContactPageComponent implements OnInit {
     combineLatest([this.languageService.currentLanguage$, this.genericDataService.getContactData()]).subscribe({
       next: ([lang, data]) => {
         this.lang = lang;
+        this.cdr.markForCheck();
         if (data && this.router.url.includes('/contact')) {
           const metaTitle = lang === 'ar' ? data.contact.ar_meta_title : data.contact.en_meta_title;
           const metaDescription = lang === 'ar' ? data.contact.ar_meta_description : data.contact.en_meta_description;
@@ -205,10 +207,10 @@ export class ContactPageComponent implements OnInit {
   }
 
   getDirection(): string {
-    return this.translate.currentLang === 'ar' ? 'rtl' : 'ltr';
+    return this.translate.currentLang() === 'ar' ? 'rtl' : 'ltr';
   }
-  
-  encodeAddress(address:string):string {
+
+  encodeAddress(address: string): string {
     return encodeURIComponent(address)
   }
 }

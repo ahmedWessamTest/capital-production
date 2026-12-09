@@ -5,8 +5,6 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { LanguageService } from '@core/services/language.service';
 import { API_CONFIG } from '@core/conf/api.config';
-import { TranslateModule } from '@ngx-translate/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { SafeHtmlPipe } from '@core/pipes/safe-html.pipe';
 
 interface PrivacyPolicyResponse {
@@ -27,7 +25,7 @@ interface PrivacyPolicyResponse {
   selector: 'app-privacy-policy',
   templateUrl: './privacy-policy.component.html',
   styleUrls: ['./privacy-policy.component.css'],
-  imports: [CommonModule, TranslateModule,SafeHtmlPipe],
+  imports: [CommonModule, SafeHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrivacyPolicyComponent implements OnInit, OnDestroy {

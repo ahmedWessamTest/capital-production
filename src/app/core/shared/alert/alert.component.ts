@@ -1,8 +1,8 @@
 import { animate, state, style, transition, trigger, keyframes } from '@angular/animations';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, HostBinding, HostListener, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostBinding, HostListener, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, Subscription, interval } from 'rxjs';
 import { map, take, takeUntil } from 'rxjs/operators';
 import { AlertService, AlertType } from './alert.service';
@@ -10,8 +10,8 @@ import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-alert',
-  standalone: true,
-  imports: [CommonModule, TranslateModule, FormsModule],
+
+  imports: [CommonModule, TranslatePipe, FormsModule],
   templateUrl: './alert.component.html',
   styleUrls: ['./alert.component.css'],
   animations: [
@@ -50,6 +50,7 @@ export class AlertComponent implements OnInit, OnDestroy {
   private autoCloseTimer: any;
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
+  private cdr = inject(ChangeDetectorRef);
 
   _alertService = inject(AlertService);
   _translateService = inject(TranslateService);
@@ -209,39 +210,41 @@ export class AlertComponent implements OnInit, OnDestroy {
   //     }
   //   });
   // }
-// In AlertComponent - Add this to the ngOnInit method where you handle showAlert$ subscription
-ngOnInit(): void {
-  this.showAlert$.pipe(takeUntil(this.destroyed$)).subscribe((visible) => {
-    // ... your existing code ...
-    
-    if (visible) {
-      // ... existing code ...
-      if (this.isOtpType()) {
-        this.startResendTimer();
+  // In AlertComponent - Add this to the ngOnInit method where you handle showAlert$ subscription
+  ngOnInit(): void {
+    this.showAlert$.pipe(takeUntil(this.destroyed$)).subscribe((visible) => {
+      // ... your existing code ...
+
+      if (visible) {
+        // ... existing code ...
+        if (this.isOtpType()) {
+          this.startResendTimer();
+          this.otpDigits = ['', '', '', '', '', ''];
+          this.errorMessage = '';
+          // ADD THIS LINE:
+          this.isVerifying.set(false);
+        }
+      } else {
+        // ... existing code ...
         this.otpDigits = ['', '', '', '', '', ''];
         this.errorMessage = '';
         // ADD THIS LINE:
         this.isVerifying.set(false);
       }
-    } else {
-      // ... existing code ...
-      this.otpDigits = ['', '', '', '', '', ''];
-      this.errorMessage = '';
-      // ADD THIS LINE:
-      this.isVerifying.set(false);
-    }
-  });
+      this.cdr.markForCheck();
+    });
 
-  // ADD THIS ENTIRE SUBSCRIPTION:
-  this._alertService.verificationResult$.pipe(takeUntil(this.destroyed$)).subscribe(result => {
-    if (!result.success) {
-      this.errorMessage = result.errorMessage || this._translateService.instant('Invalid_OTP');
-      this.otpDigits = ['', '', '', '', '', ''];
-      this.isVerifying.set(false);
-      this.triggerShakeAnimation();
-    }
-  });
-}
+    // ADD THIS ENTIRE SUBSCRIPTION:
+    this._alertService.verificationResult$.pipe(takeUntil(this.destroyed$)).subscribe(result => {
+      if (!result.success) {
+        this.errorMessage = result.errorMessage || this._translateService.instant('Invalid_OTP');
+        this.otpDigits = ['', '', '', '', '', ''];
+        this.isVerifying.set(false);
+        this.triggerShakeAnimation();
+        this.cdr.markForCheck();
+      }
+    });
+  }
   ngOnDestroy(): void {
     this.destroyed$.next();
     this.destroyed$.complete();
@@ -255,25 +258,25 @@ ngOnInit(): void {
 
   private timerSub?: Subscription;
 
-private startResendTimer(): void {
-  const duration = 60;
-  this.resendTimer.set(duration);
-  this.canResend.set(false);
+  private startResendTimer(): void {
+    const duration = 60;
+    this.resendTimer.set(duration);
+    this.canResend.set(false);
 
-  // لو فيه تايمر شغال قبل كده، نقفله
-  this.timerSub?.unsubscribe();
+    // لو فيه تايمر شغال قبل كده، نقفله
+    this.timerSub?.unsubscribe();
 
-  this.timerSub = interval(1000).pipe(take(duration)).subscribe(() => {
-    this.resendTimer.update((time) => {
-      if (time <= 1) {
-        this.canResend.set(true);
-        this.timerSub?.unsubscribe(); // نوقف التايمر لما يخلص
-        return 0;
-      }
-      return time - 1;
+    this.timerSub = interval(1000).pipe(take(duration)).subscribe(() => {
+      this.resendTimer.update((time) => {
+        if (time <= 1) {
+          this.canResend.set(true);
+          this.timerSub?.unsubscribe(); // نوقف التايمر لما يخلص
+          return 0;
+        }
+        return time - 1;
+      });
     });
-  });
-}
+  }
 
 
 
@@ -343,7 +346,7 @@ private startResendTimer(): void {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  onEscapeKey(event: KeyboardEvent): void {
+  onEscapeKey(event: Event): void {
     if (!this.isBrowser) return;
 
     if (this.isVisible) {
@@ -426,46 +429,46 @@ private startResendTimer(): void {
   //     }
   //   });
   // }
-// In AlertComponent - Update the onVerify method to handle errors better
+  // In AlertComponent - Update the onVerify method to handle errors better
 
-onVerify() {
-  const otp = this.otpDigits.join('');
-  if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
-    this.errorMessage = this._translateService.instant('Invalid_OTP');
-    this.otpDigits = ['', '', '', '', '', ''];
-    this.isVerifying.set(false);
-    this.triggerShakeAnimation();
-    return;
-  }
-
-  this.isVerifying.set(true);
-
-  this.alertConfig$.pipe(take(1)).subscribe((config) => {
-    if (config?.onVerify) {
-      // FIX: Wrap the onVerify call to handle errors properly
-      try {
-        config.onVerify(otp);
-      } catch (error) {
-        // If onVerify throws an error, reset the loading state
-        this.errorMessage = this._translateService.instant('Invalid_OTP');
-        this.otpDigits = ['', '', '', '', '', ''];
-        this.isVerifying.set(false);
-        this.triggerShakeAnimation();
-      }
-      
-      // FIX: Add a timeout to reset loading state if verification takes too long or fails
-      setTimeout(() => {
-        // Only reset if we're still in loading state (verification didn't succeed)
-        if (this.isVerifying()) {
-          this.isVerifying.set(false);
-        }
-      }, 5000); // 10 second timeout
-      
-    } else {
+  onVerify() {
+    const otp = this.otpDigits.join('');
+    if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+      this.errorMessage = this._translateService.instant('Invalid_OTP');
+      this.otpDigits = ['', '', '', '', '', ''];
       this.isVerifying.set(false);
+      this.triggerShakeAnimation();
+      return;
     }
-  });
-}
+
+    this.isVerifying.set(true);
+
+    this.alertConfig$.pipe(take(1)).subscribe((config) => {
+      if (config?.onVerify) {
+        // FIX: Wrap the onVerify call to handle errors properly
+        try {
+          config.onVerify(otp);
+        } catch (error) {
+          // If onVerify throws an error, reset the loading state
+          this.errorMessage = this._translateService.instant('Invalid_OTP');
+          this.otpDigits = ['', '', '', '', '', ''];
+          this.isVerifying.set(false);
+          this.triggerShakeAnimation();
+        }
+
+        // FIX: Add a timeout to reset loading state if verification takes too long or fails
+        setTimeout(() => {
+          // Only reset if we're still in loading state (verification didn't succeed)
+          if (this.isVerifying()) {
+            this.isVerifying.set(false);
+          }
+        }, 5000); // 10 second timeout
+
+      } else {
+        this.isVerifying.set(false);
+      }
+    });
+  }
   onResend() {
     if (!this.canResend()) return;
 
@@ -477,15 +480,17 @@ onVerify() {
     this.canResend.set(false);
     this.alertConfig$.pipe(take(1)).subscribe((config) => {
       if (config?.onResend) {
-        Promise.resolve().then(()=> config.onResend?.())
+        Promise.resolve().then(() => config.onResend?.())
       }
     });
   }
 
   triggerShakeAnimation(): void {
     this.shakeState = 'shake';
+    this.cdr.markForCheck();
     setTimeout(() => {
       this.shakeState = '';
+      this.cdr.markForCheck();
     }, 400);
   }
 

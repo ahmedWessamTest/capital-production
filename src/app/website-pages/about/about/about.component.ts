@@ -6,7 +6,7 @@ import { AboutDataResponse, UpdatedGenericDataService, Feature } from '@core/ser
 import { LanguageService } from '@core/services/language.service';
 import { API_CONFIG } from '@core/conf/api.config';
 import { HeadingComponent } from "@core/shared/heading/heading.component";
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
   selector: 'app-about',
   templateUrl: './about.component.html',
   styleUrls: ['./about.component.css'],
-  imports: [CommonModule, HeadingComponent, TranslateModule],
+  imports: [CommonModule, HeadingComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AboutComponent implements OnInit, OnDestroy {

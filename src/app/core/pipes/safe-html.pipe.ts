@@ -1,17 +1,36 @@
-import { Pipe, PipeTransform } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  inject,
+  Pipe,
+  PipeTransform,
+  PLATFORM_ID,
+  SecurityContext,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import DOMPurify from 'dompurify';
 
 @Pipe({
   name: 'safeHtml',
-  standalone: true,
+
 })
 export class SafeHtmlPipe implements PipeTransform {
-  constructor(private sanitizer: DomSanitizer) {}
-  
-  transform(value: string | undefined | null): SafeHtml {
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  transform(value: string | undefined | null): string {
     if (!value) {
-      return this.sanitizer.bypassSecurityTrustHtml('');
+      return '';
     }
-    return this.sanitizer.bypassSecurityTrustHtml(value);
+
+    let cleaned = value;
+    if (this.isBrowser) {
+      cleaned = DOMPurify.sanitize(value, {
+        USE_PROFILES: { html: true },
+        ADD_ATTR: ['target', 'rel'],
+        FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
+      });
+    }
+
+    return this.sanitizer.sanitize(SecurityContext.HTML, cleaned) || '';
   }
 }

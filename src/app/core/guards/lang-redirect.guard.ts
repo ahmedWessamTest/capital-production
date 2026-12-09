@@ -1,13 +1,22 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, RedirectFunction, Router } from '@angular/router';
+import { normalizeLanguage } from '@core/i18n/translate-browser.loader';
 
-export const langRedirectGuard: CanActivateFn = (route, state) => {
-  const _Router = inject(Router);
-  const _PLATFORM_ID = inject(PLATFORM_ID);
-  if(isPlatformBrowser(_PLATFORM_ID)) {
-    const lang = localStorage.getItem('language') || 'ar';
-    _Router.navigate(['/',lang,'home']);
-  }
-  return false;
+export const langRedirect: RedirectFunction = () => {
+  const router = inject(Router);
+  const platformId = inject(PLATFORM_ID);
+  const savedLang = isPlatformBrowser(platformId)
+    ? localStorage.getItem('language')
+    : 'ar';
+  return router.createUrlTree(['/', normalizeLanguage(savedLang), 'home']);
+};
+
+export const langRedirectGuard: CanActivateFn = () => {
+  const router = inject(Router);
+  const platformId = inject(PLATFORM_ID);
+  const savedLang = isPlatformBrowser(platformId)
+    ? localStorage.getItem('language')
+    : 'ar';
+  return router.createUrlTree(['/', normalizeLanguage(savedLang), 'home']);
 };

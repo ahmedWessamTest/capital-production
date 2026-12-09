@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { animate, query, stagger, state, style, transition, trigger } from '@angular/animations';
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth/auth.service';
@@ -10,8 +10,8 @@ import { AlertService, AlertType } from '../../../core/shared/alert/alert.servic
 
 @Component({
   selector: 'app-register',
-  standalone: true,
-  imports: [CommonModule, TranslateModule, ReactiveFormsModule, AsyncPipe, RouterLink],
+
+  imports: [CommonModule, TranslatePipe, ReactiveFormsModule, AsyncPipe, RouterLink],
   templateUrl: './register.component.html',
   styleUrl: './register.component.css',
   animations: [
@@ -143,22 +143,22 @@ export class RegisterComponent implements OnInit {
         this.isLoading.set(false);
         const backendErrors = error?.error?.errors || {};
         const errorMessages: string[] = [];
-        const errorMapping: Record<string,string> = {
-          email:"email_already",
-          phone:"phone_already"
+        const errorMapping: Record<string, string> = {
+          email: "email_already",
+          phone: "phone_already"
         }
-       for (const key in errorMapping) {
-        if(backendErrors[key]) {
-          errorMessages.push(this._translate.instant(errorMapping[key]));
+        for (const key in errorMapping) {
+          if (backendErrors[key]) {
+            errorMessages.push(this._translate.instant(errorMapping[key]));
+          }
         }
-       }        
-        if(errorMessages.length === 0) {
+        if (errorMessages.length === 0) {
           errorMessages.push(this._translate.instant("something_went_wrong"))
         }
         this._alertService.showNotification({
-            translationKeys: { title: 'register_filed' },
-            messages: errorMessages
-          });
+          translationKeys: { title: 'register_filed' },
+          messages: errorMessages
+        });
         this.triggerShakeAnimation();
         // this.triggerShakeAnimation();
         // }

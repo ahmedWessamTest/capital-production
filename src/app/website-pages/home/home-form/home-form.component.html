@@ -9,12 +9,12 @@
 
   <div
     class="insurance-claim-container block my-16 mb-32"
-    [dir]="translate.currentLang === 'ar' ? 'rtl' : 'ltr'"
+    [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'"
   >
     <div class="main-content">
       <div class="images-section">
         <img
-          [ngClass]="translate.currentLang === 'ar' ? 'scale-x-[-1]' : ''"
+          [ngClass]="translate.currentLang() === 'ar' ? 'scale-x-[-1]' : ''"
           loading="lazy"
           src="/assets/message_form/form.png"
           alt="{{ 'pages.home_form.images_alt' | translate }}"
@@ -45,8 +45,8 @@
               <div
                 class="info-text"
                 [ngClass]="{
-                  'text-right': translate.currentLang === 'ar',
-                  'text-left': translate.currentLang === 'en'
+                  'text-right': translate.currentLang() === 'ar',
+                  'text-left': translate.currentLang() === 'en'
                 }"
               >
                 <p
@@ -72,8 +72,8 @@
                   class="form-input"
                   (input)="restrictToLetters($event)"
                   [ngClass]="{
-                    'text-right': translate.currentLang === 'ar',
-                    'text-left': translate.currentLang === 'en'
+                    'text-right': translate.currentLang() === 'ar',
+                    'text-left': translate.currentLang() === 'en'
                   }"
                 />
               </div>
@@ -81,7 +81,7 @@
                 <span
                   *ngIf="getFieldError('fullName')"
                   class="error-message"
-                  [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                  [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >
                   {{ getFieldError("fullName") }}
                 </span>
@@ -102,8 +102,8 @@
                   class="form-input"
                   (input)="RestirctToNumbers($event)"
                   [ngClass]="{
-                    'text-right': translate.currentLang === 'ar',
-                    'text-left': translate.currentLang === 'en'
+                    'text-right': translate.currentLang() === 'ar',
+                    'text-left': translate.currentLang() === 'en'
                   }"
                 />
               </div>
@@ -111,7 +111,7 @@
                 <span
                   *ngIf="getFieldError('phoneNumber')"
                   class="error-message"
-                  [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                  [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >
                   {{ getFieldError("phoneNumber") }}
                 </span>
@@ -131,8 +131,8 @@
                   [class.error]="isFieldInvalid('email')"
                   class="form-input"
                   [ngClass]="{
-                    'text-right': translate.currentLang === 'ar',
-                    'text-left': translate.currentLang === 'en',
+                    'text-right': translate.currentLang() === 'ar',
+                    'text-left': translate.currentLang() === 'en',
                     
                   }"
                   
@@ -142,7 +142,7 @@
                 <span
                   *ngIf="getFieldError('email')"
                   class="error-message"
-                  [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                  [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                 >
                   {{ getFieldError("email") }}
                 </span>
@@ -169,8 +169,8 @@
               <div
                 class="info-text"
                 [ngClass]="{
-                  'text-right': translate.currentLang === 'ar',
-                  'text-left': translate.currentLang === 'en'
+                  'text-right': translate.currentLang() === 'ar',
+                  'text-left': translate.currentLang() === 'en'
                 }"
               >
                 <p
@@ -240,8 +240,8 @@
                       [class.error]="isFieldInvalid(controlName)"
                       class="form-input"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                     <!-- Custom input for car_price -->
@@ -257,8 +257,8 @@
                       class="form-input"
                       (input)="RestirctToNumbers($event)"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                     <!-- Custom input for jop_price -->
@@ -276,8 +276,8 @@
                       max="1000000"
                       step="1000"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                     <!-- File upload inputs for job insurance -->
@@ -345,8 +345,8 @@
                         [class.error]="isFieldInvalid(controlName)"
                         class="form-input appearance-none pr-10"
                         [ngClass]="{
-                          'text-right': translate.currentLang === 'ar',
-                          'text-left': translate.currentLang === 'en'
+                          'text-right': translate.currentLang() === 'ar',
+                          'text-left': translate.currentLang() === 'en'
                         }"
                         (change)="
                           controlName === 'car_brand_id'
@@ -396,7 +396,7 @@
                     <span
                       *ngIf="getFieldError(controlName)"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError(controlName) }}
                     </span>
@@ -422,8 +422,8 @@
                       [class.error]="isFieldInvalid('custom_jop_title')"
                       class="form-input"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                   </div>
@@ -431,7 +431,7 @@
                     <span
                       *ngIf="getFieldError('custom_jop_title')"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError("custom_jop_title") }}
                     </span>
@@ -456,8 +456,8 @@
                       [class.error]="isFieldInvalid('custom_car_brand_id')"
                       class="form-input"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                   </div>
@@ -465,7 +465,7 @@
                     <span
                       *ngIf="getFieldError('custom_car_brand_id')"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError("custom_car_brand_id") }}
                     </span>
@@ -490,8 +490,8 @@
                       [class.error]="isFieldInvalid('custom_car_model_id')"
                       class="form-input"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     />
                   </div>
@@ -499,7 +499,7 @@
                     <span
                       *ngIf="getFieldError('custom_car_model_id')"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError("custom_car_model_id") }}
                     </span>
@@ -520,7 +520,7 @@
                     <span
                       *ngIf="getFieldError('selectedPolicy')"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError("selectedPolicy") }}
                     </span>
@@ -542,8 +542,8 @@
                       class="form-textarea"
                       rows="5"
                       [ngClass]="{
-                        'text-right': translate.currentLang === 'ar',
-                        'text-left': translate.currentLang === 'en'
+                        'text-right': translate.currentLang() === 'ar',
+                        'text-left': translate.currentLang() === 'en'
                       }"
                     ></textarea>
                   </div>
@@ -551,7 +551,7 @@
                     <span
                       *ngIf="getFieldError(controlName)"
                       class="error-message"
-                      [ngClass]="{ 'order-2': translate.currentLang === 'ar' }"
+                      [ngClass]="{ 'order-2': translate.currentLang() === 'ar' }"
                     >
                       {{ getFieldError(controlName) }}
                     </span>
