@@ -17,6 +17,7 @@ export interface UserData {
   verify_status: number;
   deactive_status: number;
   delete_status: number;
+  local_password_at?: string | null;
   created_at: string;
   updated_at: string;
 }

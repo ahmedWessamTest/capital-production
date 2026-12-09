@@ -67,6 +67,7 @@ export class EditPasswordPageComponent implements OnInit {
   errorMessage = signal<string | null>(null);
   successMessage = signal<string | null>(null);
   isLoading = signal(true); // Added for skeleton loader
+  requiresCurrentPassword = signal(true);
   shakeState = signal('idle');
   formSubmitted = signal(false); // Added for form validation state
 
@@ -79,10 +80,33 @@ export class EditPasswordPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Simulate data loading for skeleton effect
-    setTimeout(() => {
-      this.isLoading.set(false);
-    }, 1000); // Adjust delay as needed
+    const cachedUser = this._authService.getUserData();
+    this.updateCurrentPasswordRequirement(cachedUser?.local_password_at);
+
+    this._profileService.getUserData().pipe(take(1)).subscribe({
+      next: (res) => {
+        this.updateCurrentPasswordRequirement(res.user?.local_password_at);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  private updateCurrentPasswordRequirement(localPasswordAt: string | null | undefined): void {
+    const requiresCurrent = localPasswordAt !== null;
+    this.requiresCurrentPassword.set(requiresCurrent);
+    const control = this.passwordForm.get('currentPassword');
+    if (!control) return;
+
+    if (requiresCurrent) {
+      control.setValidators([Validators.required]);
+    } else {
+      control.clearValidators();
+      control.setValue('');
+    }
+    control.updateValueAndValidity();
   }
 
   /**
@@ -113,9 +137,18 @@ export class EditPasswordPageComponent implements OnInit {
     this.successMessage.set(null);
 
     const newPassword = this.passwordForm.get('newPassword')?.value;
+    const confirmPassword = this.passwordForm.get('confirmPassword')?.value;
     const currentPassword = this.passwordForm.get('currentPassword')?.value;
 
-    this._profileService.updatePassword({ current_password: currentPassword, password: newPassword }).subscribe({
+    const payload: { current_password?: string; password: string; password_confirmation: string } = {
+      password: newPassword,
+      password_confirmation: confirmPassword,
+    };
+    if (this.requiresCurrentPassword() && currentPassword) {
+      payload.current_password = currentPassword;
+    }
+
+    this._profileService.updatePassword(payload).subscribe({
       next: (response) => {
         this.successMessage.set(this._translateService.instant('pages.edit-password.success.update'));
         this._alertService.showNotification({
@@ -135,10 +168,15 @@ export class EditPasswordPageComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error updating password:', error);
-        this.errorMessage.set(error.error?.message || this._translateService.instant('pages.edit-password.errors.update-failed'));
+        const backendError =
+          error.error?.errors?.current_password?.[0] ||
+          error.error?.errors?.password?.[0] ||
+          error.error?.message;
+        const message = backendError || this._translateService.instant('pages.edit-password.errors.update-failed');
+        this.errorMessage.set(message);
         this._alertService.showNotification({
           title: this._translateService.instant('pages.edit-password.errors.update-failed-title'),
-          message: error.error?.message || this._translateService.instant('pages.edit-password.errors.update-failed'),
+          message,
         });
         this.isUpdating.set(false);
         this.triggerShakeAnimation();

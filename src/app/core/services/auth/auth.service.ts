@@ -64,37 +64,39 @@ export class AuthService {
     return isPlatformBrowser(this.platformId);
   }
 
+  private generateNonce(length = 32): string {
+    const charset =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const randomValues = new Uint8Array(length);
+    crypto.getRandomValues(randomValues);
+    return Array.from(randomValues)
+      .map(value => charset[value % charset.length])
+      .join('');
+  }
+
   private isAuthenticatedValue = signal<boolean>(this.checkAuthStatus());
   signInWithGoogle(): Observable<any> {
     if (!this.isBrowser) {
       return of({ error: 'Google sign-in is only available in the browser.' });
     }
 
+    const rawNonce = this.generateNonce();
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ nonce: rawNonce });
+
     return from(signInWithPopup(this.auth, provider)).pipe(
       switchMap(result => {
-        const user = result.user;
-        const providerData = user.providerData[0];
         const sendData = new FormData();
-        sendData.append('google_id', user.uid || '');
-        sendData.append('email', providerData?.email || '');
-
         const idToken = GoogleAuthProvider.credentialFromResult(result)?.idToken || '';
-        let headers: Record<string, string> = { provider: 'google' };
+        sendData.append('provider', 'google');
         if (idToken) {
-          headers['identity_token'] = idToken;
-          try {
-            const payload = JSON.parse(
-              atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
-            );
-            if (payload.nonce) headers['nonce'] = payload.nonce;
-          } catch { }
+          sendData.append('identity_token', idToken);
         }
+        sendData.append('nonce', rawNonce);
 
         return this._http.post<any>(
           `${API_CONFIG.BASE_URL}${API_CONFIG.AUTH.LOGIN_GOOGLE}`,
-          sendData,
-          { headers }
+          sendData
         ).pipe(
           tap(response => {
             if (response.access_token) {

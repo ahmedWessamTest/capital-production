@@ -22,6 +22,7 @@ export interface UserProfileData {
   deactive_status: number;
   delete_status: number;
   device_token: string | null;
+  local_password_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -37,8 +38,9 @@ export interface UpdateProfilePayload {
 }
 
 export interface UpdatePasswordPayload {
-  current_password: string;
+  current_password?: string;
   password: string;
+  password_confirmation: string;
 }
 
 export interface UpdatePasswordResponse {
@@ -90,8 +92,11 @@ export class ProfileService {
       throw new Error('User ID not found');
     }
     const formData = new FormData();
-    formData.append('current_password', payload.current_password);
+    if (payload.current_password) {
+      formData.append('current_password', payload.current_password);
+    }
     formData.append('password', payload.password);
+    formData.append('password_confirmation', payload.password_confirmation);
     return this._http.post<UpdatePasswordResponse>(`${this.baseUrl}app-profile/updatepassword/${userId}`, formData);
   }
 
