@@ -49,7 +49,7 @@ export const appConfig: ApplicationConfig = {
         includeNonCacheableRequests: true,
         filter: (req) =>
           !req.url.includes('/app-profile/') &&
-          !req.url.includes('/getHomeData') &&
+          // !req.url.includes('/getHomeData') &&
           !req.url.includes('/files/') &&
           !req.url.includes('/getNotificationLog') &&
           !req.url.includes('/auth/'),

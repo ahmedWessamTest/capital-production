@@ -36,74 +36,84 @@
   <!-- Blog Cards -->
   @if (!isLoading()) {
     <div class="flex flex-wrap justify-start gap-4 sm:gap-6" @cardAnimation>
-      <div *ngFor="let blog of blogsResponse()?.rows?.data" 
-           [routerLink]="['/', currentLanguage().toLowerCase(), 'blog', blog.ar_slug]"
-           class="blog-card w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] h-[467px] rounded-[80px] overflow-hidden bg-[#F3F3F3] flex flex-col cursor-pointer hover:shadow-lg transition-shadow">
-        <div class="relative image-section custom-partial-border h-[260px] w-full">
-          <div class="line2 absolute -bottom-6 start-6 z-10"></div>
-          <div class="image-skeleton h-[260px] w-full bg-gray-200 animate-pulse absolute" *ngIf="!isImageLoaded(blog.main_image)"></div>
-          <img 
-            [src]="API_CONFIG + blog.main_image" 
-            [alt]="blog.ar_blog_title + ' image'" 
-            class="card-image w-full h-[260px] object-cover" 
-            loading="lazy"
-            (load)="onImageLoad(blog.main_image)"
-          />
-        </div>
-        <div class="mt-8 flex flex-col justify-between h-full">
-          <div class="flex">
-            <div class="flex gap-0 flex-col px-6 w-[75%]">
-              <div class="white-line"></div>
-              <div class="font-alexandria text-[#174A77] text-[18px] font-bold capitalize leading-[25px] sm:text-[16px] text-right">
-                {{ blog.ar_blog_title | truncate:44 }}
-              </div>
+      @for (blog of blogsResponse()?.rows?.data; track blog) {
+        <div
+          [routerLink]="['/', currentLanguage().toLowerCase(), 'blog', blog.ar_slug]"
+          class="blog-card w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] h-[467px] rounded-[80px] overflow-hidden bg-[#F3F3F3] flex flex-col cursor-pointer hover:shadow-lg transition-shadow">
+          <div class="relative image-section custom-partial-border h-[260px] w-full">
+            <div class="line2 absolute -bottom-6 start-6 z-10"></div>
+            @if (!isImageLoaded(blog.main_image)) {
+              <div class="image-skeleton h-[260px] w-full bg-gray-200 animate-pulse absolute"></div>
+            }
+            <img
+              [src]="API_CONFIG + blog.main_image"
+              [alt]="blog.ar_blog_title + ' image'"
+              class="card-image w-full h-[260px] object-cover"
+              loading="lazy"
+              (load)="onImageLoad(blog.main_image)"
+              />
             </div>
-            <div class="flex justify-center gap-2">
-              <div>
-                <img src="assets/blogs/calender-blue.svg" [alt]="blog.blog_date + ' calendar icon'" loading="lazy" />
+            <div class="mt-8 flex flex-col justify-between h-full">
+              <div class="flex">
+                <div class="flex gap-0 flex-col px-6 w-[75%]">
+                  <div class="white-line"></div>
+                  <div class="font-alexandria text-[#174A77] text-[18px] font-bold capitalize leading-[25px] sm:text-[16px] text-right">
+                    {{ blog.ar_blog_title | truncate:44 }}
+                  </div>
+                </div>
+                <div class="flex justify-center gap-2">
+                  <div>
+                    <img src="assets/blogs/calender-blue.svg" [alt]="blog.blog_date + ' calendar icon'" loading="lazy" />
+                  </div>
+                  <div class="date-text text-[#37A6DE] flex flex-col font-bold text-lg sm:text-base">
+                    <span>{{ parseDate(blog.blog_date) | date:'dd' }}</span>
+                    <span class="-mt-2">{{ parseDate(blog.blog_date) | date:'MMM' }}</span>
+                  </div>
+                </div>
               </div>
-              <div class="date-text text-[#37A6DE] flex flex-col font-bold text-lg sm:text-base">
-                <span>{{ parseDate(blog.blog_date) | date:'dd' }}</span>
-                <span class="-mt-2">{{ parseDate(blog.blog_date) | date:'MMM' }}</span>
+              <div class="button-container mt-auto">
+                <div class="read-more-button">
+                  <span class="button-text">اقرأ المزيد...</span>
+                </div>
               </div>
             </div>
           </div>
-          <div class="button-container mt-auto">
-            <div class="read-more-button">
-              <span class="button-text">اقرأ المزيد...</span>
-            </div>
-          </div>
-        </div>
+        }
       </div>
-    </div>
-  }
+    }
 
-  <!-- Pagination -->
-  <div *ngIf="blogsResponse() as response" >
-    <div *ngIf="response.rows && response.rows.total > response.rows.per_page" class="pagination mt-8 flex justify-center gap-2">
-      <button 
-        *ngIf="response.rows.prev_page_url" 
-        (click)="changePage(response.rows.prev_page_url)"
-        class="w-[80px] h-[30px] rounded-full bg-[#D9D9D9] flex items-center justify-center"
-      >
-        <span class="text-[#174A77] font-bold">السابق</span>
-      </button>
-      <button 
-        *ngFor="let link of response.rows.links | slice:1:-1" 
-        [class]="link.active ? 'bg-[#174A77] text-white' : 'bg-[#D9D9D9] text-[#174A77]'"
-        [disabled]="!link.url"
-        (click)="changePage(link.url)"
-        class="w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <span>{{ link.label }}</span>
-      </button>
-      <button 
-        [disabled]="!response.rows.next_page_url"
-        (click)="changePage(response.rows.next_page_url)"
-        class="w-[80px] h-[30px] rounded-full bg-[#D9D9D9] flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <span class="text-[#174A77] font-bold">التالي</span>
-      </button>
-    </div>
+    <!-- Pagination -->
+    @if (blogsResponse(); as response) {
+      <div >
+        @if (response.rows && response.rows.total > response.rows.per_page) {
+          <div class="pagination mt-8 flex justify-center gap-2">
+            @if (response.rows.prev_page_url) {
+              <button
+                (click)="changePage(response.rows.prev_page_url)"
+                class="w-[80px] h-[30px] rounded-full bg-[#D9D9D9] flex items-center justify-center"
+                >
+                <span class="text-[#174A77] font-bold">السابق</span>
+              </button>
+            }
+            @for (link of response.rows.links | slice:1:-1; track link) {
+              <button
+                [class]="link.active ? 'bg-[#174A77] text-white' : 'bg-[#D9D9D9] text-[#174A77]'"
+                [disabled]="!link.url"
+                (click)="changePage(link.url)"
+                class="w-[30px] h-[30px] rounded-full flex items-center justify-center font-bold disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                <span>{{ link.label }}</span>
+              </button>
+            }
+            <button
+              [disabled]="!response.rows.next_page_url"
+              (click)="changePage(response.rows.next_page_url)"
+              class="w-[80px] h-[30px] rounded-full bg-[#D9D9D9] flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-50"
+              >
+              <span class="text-[#174A77] font-bold">التالي</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
   </div>
-</div>

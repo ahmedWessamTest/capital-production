@@ -5,7 +5,7 @@ import {
   transition,
   trigger,
 } from '@angular/animations';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
   computed,
@@ -24,7 +24,7 @@ import { Subject, takeUntil } from 'rxjs';
 type NotificationsType = 'general' | 'policies' | 'claims'; 
 @Component({
   selector: 'app-notifications',
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [RouterModule, TranslatePipe],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
   animations: [

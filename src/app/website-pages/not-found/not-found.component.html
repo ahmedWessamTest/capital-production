@@ -1,0 +1,31 @@
+<section class="min-h-[70vh] flex items-center justify-center bg-gradient-to-b from-[#edf9ff] to-white px-4 py-16">
+  <div class="max-w-xl w-full text-center bg-white rounded-3xl shadow-sm border border-[#79c7ee]/30 px-6 py-12 sm:px-10">
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[#edf9ff] text-[#37a6de] mb-6">
+      <span class="text-3xl font-bold tracking-tight">404</span>
+    </div>
+
+    <h1 class="text-2xl sm:text-3xl font-bold text-[#174a77] mb-3">
+      {{ 'NOT_FOUND.TITLE' | translate }}
+    </h1>
+
+    <p class="text-sm sm:text-base text-[#154876]/80 mb-8 leading-relaxed">
+      {{ 'NOT_FOUND.DESCRIPTION' | translate }}
+    </p>
+
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+      <a
+        [routerLink]="['/', currentLang, 'home']"
+        class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#37a6de] hover:bg-[#174a77] text-white font-semibold text-sm sm:text-base transition-colors duration-200"
+      >
+        {{ 'NOT_FOUND.BACK_HOME' | translate }}
+      </a>
+
+      <a
+        [routerLink]="['/', currentLang, 'contact']"
+        class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl border border-[#37a6de]/40 text-[#174a77] hover:bg-[#edf9ff] font-semibold text-sm sm:text-base transition-colors duration-200"
+      >
+        {{ 'NOT_FOUND.CONTACT_US' | translate }}
+      </a>
+    </div>
+  </div>
+</section>

@@ -1,4 +1,4 @@
-import { CommonModule, DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
@@ -28,13 +28,12 @@ import { normalizeLanguage } from '@core/i18n/translate-browser.loader';
   selector: 'app-root',
   imports: [
     CarouselModule,
-    CommonModule,
     RouterModule,
     AlertComponent,
     NavbarComponent,
     FooterComponent,
-    WhatsappFloatComponent,
-  ],
+    WhatsappFloatComponent
+],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
 

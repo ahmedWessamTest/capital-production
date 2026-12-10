@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { corporateEndPoints, CorporateDetailsService } from '@core/services/policies/corporate-details.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +10,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-add-corporate-unit-form',
-  imports: [ReactiveFormsModule, CommonModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './add-corporate-unit-form.component.html',
   styleUrl: './add-corporate-unit-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

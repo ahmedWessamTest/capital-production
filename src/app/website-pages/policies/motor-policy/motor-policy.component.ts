@@ -180,20 +180,13 @@ export class MotorPolicyComponent implements OnInit {
       this.claimForm.get('otherCarYear')?.setValue('');
     }
   }
-  noArabicValidator(): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      if (!control.value) return null;
-      const arabicRegex = /[\u0600-\u06FF]/;
-      return arabicRegex.test(control.value) ? { arabicNotAllowed: true } : null;
-    };
-  }
   onCarBrandSelected(brand: GovernorateOption) {
     this.claimForm.get('carBrand')?.setValue(brand ? brand.id : '');
     this.claimForm.get('carBrand')?.markAsTouched();
     console.log(brand);
     console.log(this.claimForm.get('carBrand'))
     if (brand && brand.id === 15) {
-      this.claimForm.get('otherCarBrand')?.setValidators([Validators.required, this.noArabicValidator()]);
+      this.claimForm.get('otherCarBrand')?.setValidators([Validators.required]);
       this.claimForm.get('otherCarBrand')?.updateValueAndValidity();
     } else {
       this.claimForm.get('otherCarBrand')?.clearValidators();

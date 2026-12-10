@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth/auth.service';
@@ -28,7 +28,7 @@ interface SocialLink {
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css'],
-  imports: [CommonModule, TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe],
+  imports: [TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavbarComponent implements OnInit {

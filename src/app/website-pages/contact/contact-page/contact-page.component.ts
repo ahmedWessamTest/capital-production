@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UpdatedGenericDataService } from '@core/services/updated-general.service';
@@ -15,7 +15,7 @@ import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
 @Component({
   selector: 'app-contact-page',
 
-  imports: [CommonModule, ReactiveFormsModule, TranslatePipe, PhoneFormatPipe],
+  imports: [ReactiveFormsModule, TranslatePipe, PhoneFormatPipe],
   templateUrl: './contact-page.component.html',
   styleUrl: './contact-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

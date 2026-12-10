@@ -46,15 +46,10 @@ export class LanguageService {
         const segments = url.split('/');
         const rawSegment = segments[1];
 
-        if (rawSegment && rawSegment !== 'ar' && rawSegment !== 'en') {
-          const fallbackLang = this.getSavedOrDefaultLang();
-          this.router.navigate(['/', fallbackLang, 'home'], {
-            replaceUrl: true,
-          });
-          return;
-        }
-
-        const routeLang = normalizeLanguage(rawSegment || 'ar');
+        const routeLang =
+          rawSegment === 'ar' || rawSegment === 'en'
+            ? rawSegment
+            : this.getSavedOrDefaultLang();
         this.setLanguage(routeLang);
 
         let currentRoute = this.route.root;

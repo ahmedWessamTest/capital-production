@@ -7,13 +7,13 @@ import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { AsyncPipe, CommonModule } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { take } from 'rxjs'; // Import take operator
 
 @Component({
   selector: 'app-edit-password-page',
 
-  imports: [CommonModule, ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './edit-password.component.html',
   styleUrl: './edit-password.component.css',
   animations: [

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { distinctUntilChanged, switchMap } from 'rxjs/operators';
-import { CommonModule } from '@angular/common';
+
 import { HttpClient } from '@angular/common/http';
 import { LanguageService } from '@core/services/language.service';
 import { API_CONFIG } from '@core/conf/api.config';
@@ -25,7 +25,7 @@ interface PrivacyPolicyResponse {
   selector: 'app-privacy-policy',
   templateUrl: './privacy-policy.component.html',
   styleUrls: ['./privacy-policy.component.css'],
-  imports: [CommonModule, SafeHtmlPipe],
+  imports: [SafeHtmlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrivacyPolicyComponent {

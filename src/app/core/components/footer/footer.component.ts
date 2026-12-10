@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { LanguageService } from '@core/services/language.service';
@@ -8,7 +8,7 @@ import { PhoneFormatPipe } from '@core/pipes/phone-format.pipe';
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterModule, CommonModule, TranslatePipe, PhoneFormatPipe],
+  imports: [RouterModule, TranslatePipe, PhoneFormatPipe],
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +22,7 @@ import { LanguageService } from '../../../core/services/language.service';
 
 @Component({
   selector: 'app-partners-logos',
-  imports: [CarouselModule, CommonModule],
+  imports: [CarouselModule],
   templateUrl: './parteners-logos.component.html',
   styleUrls: ['./parteners-logos.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

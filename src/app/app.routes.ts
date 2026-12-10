@@ -7,14 +7,32 @@ import { langRedirect } from '@core/guards/lang-redirect.guard';
 import { setPasswordGuardGuard } from '@core/guards/set-passowrd-guard.guard';
 import { deSetPasswordGuard } from '@core/guards/de-set-password.guard';
 import { shouldSetPasswordGuard } from '@core/guards/should-set-password.guard';
+import { SUPPORTED_LANGUAGES } from '@core/i18n/translate-browser.loader';
 
+const notFoundRoute = {
+  path: '**',
+  loadComponent: () =>
+    import('./website-pages/not-found/not-found.component').then(
+      (c) => c.NotFoundComponent
+    ),
+  data: {
+    title: 'ROUTES.NOT_FOUND.TITLE',
+    description: 'ROUTES.NOT_FOUND.DESCRIPTION',
+  },
+};
 
 export const routes: Routes = [
   { path: '', redirectTo: langRedirect, pathMatch: 'full' },
   {
     path: ':lang',
+    canMatch: [
+      (_route: unknown, segments: { path: string }[]) =>
+        SUPPORTED_LANGUAGES.includes(
+          segments[0]?.path as (typeof SUPPORTED_LANGUAGES)[number]
+        ),
+    ],
     children: [
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      { path: '', redirectTo: () => 'home', pathMatch: 'full' },
       {
         path: 'home',
         component: HomeComponent,
@@ -319,6 +337,8 @@ export const routes: Routes = [
         redirectTo: 'login',
         pathMatch: 'full',
       },
+      notFoundRoute,
     ],
   },
+  notFoundRoute,
 ];

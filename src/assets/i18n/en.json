@@ -1231,6 +1231,16 @@
     "ARABIC_BLOGS": {
       "TITLE": "Capital - Arabic Blogs",
       "DESCRIPTION": "Read our latest articles in Arabic"
+    },
+    "NOT_FOUND": {
+      "TITLE": "404 - Page Not Found",
+      "DESCRIPTION": "Sorry, the page you are looking for does not exist or has been moved."
     }
+  },
+  "NOT_FOUND": {
+    "TITLE": "Page Not Found",
+    "DESCRIPTION": "Sorry, the page you are looking for does not exist or may have been moved. You can return to the home page or contact us.",
+    "BACK_HOME": "Back to Home",
+    "CONTACT_US": "Contact Us"
   }
 }
