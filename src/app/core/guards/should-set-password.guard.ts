@@ -9,7 +9,7 @@ import { map } from 'rxjs';
 
 const ENFORCE_SET_PASSWORD = false;
 
-export const shouldSetPasswordGuard: CanActivateFn = (route, state) => {
+export const shouldSetPasswordGuard: CanActivateFn = (_route, _state) => {
   // Backend closed 'auth/create-password' (404): forcing users to set-password
   // would lock them out. Disabled until a replacement exists.
   if (!ENFORCE_SET_PASSWORD) return true;

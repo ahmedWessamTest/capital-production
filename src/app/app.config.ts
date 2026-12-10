@@ -15,7 +15,6 @@ import {
 import { provideAnimations } from '@angular/platform-browser/animations';
 import {
   provideHttpClient,
-  withFetch,
   withInterceptors,
 } from '@angular/common/http';
 import {
@@ -56,7 +55,7 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideAnimations(),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideFirebaseApp(() => initializeApp(API_CONFIG.firebaseConfig)),
     provideAuth(() => getAuth()),
     TranslateHttpLoader,

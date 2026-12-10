@@ -2,7 +2,6 @@ import { DOCUMENT, PlatformLocation, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   OnInit,
-  Inject,
   PLATFORM_ID,
   inject,
   signal,
@@ -40,7 +39,7 @@ import { normalizeLanguage } from '@core/i18n/translate-browser.loader';
 })
 export class AppComponent implements OnInit {
   title = 'angular-portfolio';
-  langChanged = signal<boolean>(false);
+  readonly langChanged = signal<boolean>(false);
   customOptions: OwlOptions = {
     loop: true,
     mouseDrag: false,
@@ -65,15 +64,12 @@ export class AppComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly platformLocation = inject(PlatformLocation);
   notificationService = inject(NotificationService);
-
-  constructor(
-    private _router: Router,
-    private translationService: TranslateService,
-    private activatedRoute: ActivatedRoute,
-    private titleService: Title,
-    private metaService: Meta,
-    @Inject(PLATFORM_ID) private platformId: object
-  ) { }
+  private readonly _router = inject(Router);
+  private readonly translationService = inject(TranslateService);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
+  private readonly platformId = inject(PLATFORM_ID);
 
   switchLanguage(lang: string) {
     const safeLang = normalizeLanguage(lang);

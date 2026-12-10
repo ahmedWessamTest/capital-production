@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpRequest } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpRequest } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_CONFIG } from '@core/conf/api.config';
 import { Observable } from 'rxjs';
@@ -97,7 +97,7 @@ export interface JopPolicyView {
   jop_insurance_id: number;
   payment_method: string;
   jop_insurance_number: string;
-  admin_medical_insurance_number: any;
+  admin_medical_insurance_number: string | null;
   name: string;
   email: string;
   phone: string;
@@ -105,9 +105,9 @@ export interface JopPolicyView {
   jop_price: number;
   jop_main_id: string;
   jop_second_id: string;
-  start_date: any;
-  duration: any;
-  end_date: any;
+  start_date: string | null;
+  duration: string | null;
+  end_date: string | null;
   active_status: string;
   created_at: string;
   updated_at: string;
@@ -117,7 +117,7 @@ export interface JopPolicyView {
 }
 
 export interface UserPoliciesResponse {
-  user: any;
+  user: Record<string, unknown> | null;
   medical: MedicalPolicy[];
   motor: MotorPolicy[];
   building: BuildingPolicy[];
@@ -161,6 +161,13 @@ export interface PolicyWithComments {
   active_status: string;
   created_at: string;
   updated_at: string;
+  motor_insurance_id?: number | null;
+  motor_insurance_number?: string | null;
+  jop_insurance_id?: number | null;
+  jop_insurance_number?: string | null;
+  building_insurance_id?: number | null;
+  building_insurance_number?: string | null;
+  request_type?: string | null;
   comments: PolicyComment[];
 }
 
@@ -194,7 +201,7 @@ export interface PolicyChoicesResponse {
     active_status: string;
     created_at: string;
     updated_at: string;
-    medicalchoices?: Array<{
+    medicalchoices?: {
       id: number;
       category_id: number;
       medical_insurance_id: number;
@@ -205,10 +212,10 @@ export interface PolicyChoicesResponse {
       active_status: string;
       created_at: string;
       updated_at: string;
-    }>;
-    motorchoices?: Array<any>; // Define if needed
-    buildingchoices?: Array<any>; // Define if needed
-    jopchoices?: Array<any>; // Define if needed
+    }[];
+    motorchoices?: Record<string, unknown>[]; // Define if needed
+    buildingchoices?: Record<string, unknown>[]; // Define if needed
+    jopchoices?: Record<string, unknown>[]; // Define if needed
   };
 }
 
@@ -246,7 +253,7 @@ export class PoliciesService {
   createMedicalPolicyComment(
     policyId: number,
     payload: CreatePolicyCommentPayload
-  ): Observable<any> {
+  ): Observable<HttpEvent<unknown>> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -265,7 +272,7 @@ export class PoliciesService {
   createMotorPolicyComment(
     policyId: number,
     payload: CreatePolicyCommentPayload
-  ): Observable<any> {
+  ): Observable<HttpEvent<unknown>> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -284,7 +291,7 @@ export class PoliciesService {
   createBuildingPolicyComment(
     policyId: number,
     payload: CreatePolicyCommentPayload
-  ): Observable<any> {
+  ): Observable<HttpEvent<unknown>> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -303,7 +310,7 @@ export class PoliciesService {
   createJopPolicyComment(
     policyId: number,
     payload: CreatePolicyCommentPayload
-  ): Observable<any> {
+  ): Observable<HttpEvent<unknown>> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(

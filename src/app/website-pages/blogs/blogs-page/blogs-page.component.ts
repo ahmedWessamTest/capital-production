@@ -153,7 +153,8 @@ export class BlogsPageComponent {
     this.centeredSlideId.set(centeredSlide ? centeredSlide.id : null);
   }
 
-  getShortMonth(date: any): any {
+  getShortMonth(date: string | Date | null): string {
+    if (!date) return '';
     const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const d = new Date(date);
     return months[d.getMonth()];

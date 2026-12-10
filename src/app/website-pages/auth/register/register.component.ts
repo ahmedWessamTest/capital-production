@@ -6,7 +6,7 @@ import { animate, query, stagger, state, style, transition, trigger } from '@ang
 import { AsyncPipe, CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
-import { AlertService, AlertType } from '../../../core/shared/alert/alert.service';
+import { AlertService } from '../../../core/shared/alert/alert.service';
 
 @Component({
   selector: 'app-register',
@@ -57,9 +57,9 @@ export class RegisterComponent implements OnInit {
   private _translate = inject(TranslateService)
   currentLang$ = this._languageService.currentLanguage$;
   registerForm!: FormGroup;
-  isLoading = signal(false);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
+  readonly isLoading = signal(false);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
   backendErrors = { email: '', phone: '' };
 
   ngOnInit(): void {
@@ -120,9 +120,9 @@ export class RegisterComponent implements OnInit {
     };
 
     this._authService.register(registerData).subscribe({
-      next: (response: any) => {
+      next: (response) => {
         this.isLoading.set(false);
-        if (response.message === 'User Successfully Registered') {
+        if (response['message'] === 'User Successfully Registered') {
 
           this._alertService.showGeneral({
             imagePath: './common/settings.webp',

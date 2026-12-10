@@ -2,6 +2,7 @@
   class="fixed inset-0 bg-[#4D4D4D] z-50 flex items-center justify-center"
   [class.hidden]="!showAlert()"
   (click)="onBackdropClick($event)"
+  (keydown.escape)="onBackdropClick($event)"
   [ngClass]="isOtpType() ? 'bg-[#4d4d4d92]' : 'bg-[#4d4d4d92]'"
   role="dialog"
   aria-modal="true"
@@ -16,6 +17,7 @@
     [@shakeAnimation]="shakeState()"
     [class.cursor-pointer]="isNotificationType()"
     (click)="handleAlertClick($event)"
+    (keydown.enter)="handleAlertClick($event)"
     >
     <div class="container md:w-[50vw] mx-auto">
       <div

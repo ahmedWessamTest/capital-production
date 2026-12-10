@@ -417,8 +417,7 @@
             "
                                                       (selected)="onPositionSelected($event)"
                                                       (focused)="onDropdownFocus('jop_title')"
-                                                      >
-                                                    </app-policy-drop-down>
+                                                      />
                                                     <!-- Custom job title input - shown when "Other" is selected -->
                                                     @if (claimForm.get('jop_title')?.value === 'Other') {
                                                       <div class="mt-4">
@@ -501,8 +500,7 @@
             "
                                                             (selected)="onAvgAgeSelected($event)"
                                                             (focused)="onDropdownAvgAgeFocus('company_employee_avg')"
-                                                            >
-                                                          </app-policy-drop-down>
+                                                            />
                                                           <div class="error-container flex justify-between">
                                                             @if (claimForm.get('company_employee_avg')?.touched &&
                                                               claimForm.get('company_employee_avg')?.invalid) { @if
@@ -1136,7 +1134,7 @@
                                                                                                         </ul>
                                                                                                       </div>
                                                                                                     }
-                                                                                                    @if (!selectedPlan()) {
+                                                                                                    @else {
                                                                                                       <div class="text-red-500 text-sm">
                                                                                                         {{
                                                                                                         "pages.building_policy.form.payment.no_plan_selected" | translate

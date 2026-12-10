@@ -23,19 +23,14 @@ interface AuthResponse {
   access_token: string;
   expires_in?: number;
   token_type?: string;
-  user?: any;
-  [key: string]: any;
+  user?: UserData;
+  [key: string]: unknown;
 }
 
 // Interfaces for specific API responses if they differ
 interface ForgotPasswordResponse {
   success?: string; // Backend might send 'success' or 'error' message
   error?: string;
-  message?: string; // General message
-}
-
-interface VerifyOtpResponse {
-  error?: string; // e.g., 'Correct OTP.', 'Invalid OTP.'
   message?: string; // General message
 }
 
@@ -56,8 +51,8 @@ export class AuthService {
   private _languageService = inject(LanguageService);
   private platformId = inject(PLATFORM_ID);
 
-  private resetEmail: string = '';
-  private resetOtp: string = '';
+  private resetEmail = '';
+  private resetOtp = '';
   private readonly OTP_VERIFIED_TIMESTAMP_KEY = 'otpVerifiedTimestamp';
 
   private get isBrowser(): boolean {
@@ -74,8 +69,8 @@ export class AuthService {
       .join('');
   }
 
-  private isAuthenticatedValue = signal<boolean>(this.checkAuthStatus());
-  signInWithGoogle(): Observable<any> {
+  private readonly isAuthenticatedValue = signal<boolean>(this.checkAuthStatus());
+  signInWithGoogle(): Observable<AuthResponse | { error: string }> {
     if (!this.isBrowser) {
       return of({ error: 'Google sign-in is only available in the browser.' });
     }
@@ -94,7 +89,7 @@ export class AuthService {
         }
         sendData.append('nonce', rawNonce);
 
-        return this._http.post<any>(
+        return this._http.post<AuthResponse>(
           `${API_CONFIG.BASE_URL}${API_CONFIG.AUTH.LOGIN_GOOGLE}`,
           sendData
         ).pipe(
@@ -193,7 +188,7 @@ export class AuthService {
         })
       );
   }
-  logout(): Observable<any> {
+  logout(): Observable<{ success: boolean }> {
     this.authStorage.logout();
     this.isAuthenticatedValue.set(false);
 
@@ -253,7 +248,7 @@ export class AuthService {
     return this._http.post<ForgotPasswordResponse>(`${this.baseUrl}${API_CONFIG.AUTH.FORGET_PASSWORD}`, formData);
   }
 
-  resetPassword(data: any): Observable<ResetPasswordResponse> { // Explicitly type response
+  resetPassword(data: { password: string; password_confirmation: string; otp?: string }): Observable<ResetPasswordResponse> { // Explicitly type response
     const formData = new FormData();
     const emailToUse = this.getResetEmail();
     if (!emailToUse) {
@@ -337,7 +332,7 @@ export class AuthService {
   updateUserData(
     data: FormData | Record<string, unknown>,
     userId?: string | number
-  ): Observable<any> {
+  ): Observable<Record<string, unknown>> {
     const allowedFields = ['name', 'phone', 'email', 'gender', 'birth_date'] as const;
     const raw: Record<string, unknown> =
       data instanceof FormData ? Object.fromEntries(data.entries()) : { ...data };
@@ -364,10 +359,10 @@ export class AuthService {
     }
 
     return this._http
-      .post<any>(`${this.baseUrl}${API_CONFIG.AUTH.UPDATE_USER_DATA}/${targetId}`, payload)
+      .post<Record<string, unknown>>(`${this.baseUrl}${API_CONFIG.AUTH.UPDATE_USER_DATA}/${targetId}`, payload)
       .pipe(
         switchMap((res) =>
-          res?.error || res?.errors || res?.status === false || res?.success === false
+          res?.['error'] || res?.['errors'] || res?.['status'] === false || res?.['success'] === false
             ? throwError(() => new HttpErrorResponse({ error: res, status: 422 }))
             : of(res)
         )

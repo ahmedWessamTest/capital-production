@@ -143,7 +143,7 @@ export class UserClaimsComponent implements OnInit {
     }
 
     // Fallback to existing logic for YYYY-MM-DD or DD-MM-YYYY
-    const dateParts = date.split(/[-\/]/);
+    const dateParts = date.split(/[-/]/);
     let year: number, month: number, day: number;
     if (dateParts[0].length === 4) {
       [year, month, day] = dateParts.map(Number);
@@ -172,7 +172,7 @@ export class UserClaimsComponent implements OnInit {
     return this.allClaimsSorted();
   }
 
-  getClaimStatus(claim: any): string {
+  getClaimStatus(claim: { status: string }): string {
     return this.translate.instant(`pages.claims.status.${claim.status}`);
   }
 
@@ -181,8 +181,8 @@ export class UserClaimsComponent implements OnInit {
   }
 
   getClaimCode(
-    claim: any,
-    type: 'medical' | 'motor' | 'building' | 'jop'
+    claim: { claim_number: string },
+    _type: 'medical' | 'motor' | 'building' | 'jop'
   ): string {
     return claim.claim_number;
   }

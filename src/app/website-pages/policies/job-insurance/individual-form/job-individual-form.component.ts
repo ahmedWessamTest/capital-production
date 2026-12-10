@@ -7,9 +7,8 @@ import {
   DestroyRef,
   effect,
   inject,
-  signal,
+  signal, OnInit,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
   FormGroup,
@@ -38,7 +37,7 @@ import {
 } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { JopCategory, JopInsurance } from '../res/JobInsurancePolicy';
 import { PolicyUserDataService } from '@core/services/policies/policy-user-data.service';
@@ -57,7 +56,7 @@ import { PolicyUserDataService } from '@core/services/policies/policy-user-data.
   styleUrl: './job-individual-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class JobIndividualFormComponent {
+export class JobIndividualFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private jopPolicyService = inject(JopPolicyService);
@@ -437,8 +436,8 @@ fillUserData(userData: UserData | null): void {
       this.jopPolicyService
         .updateLead(this.leadId()!, formData)
         .pipe(
-          tap((response) => {
-            let buttonLabel = this.translate.instant(
+          tap(() => {
+            const buttonLabel = this.translate.instant(
               'pages.professional_indemnity.alerts.back_button'
             );
             this.alertService.showCallRequest({
@@ -473,8 +472,8 @@ fillUserData(userData: UserData | null): void {
       this.jopPolicyService
         .createLead(formData)
         .pipe(
-          tap((response) => {
-            let buttonLabel = this.translate.instant(
+          tap(() => {
+            const buttonLabel = this.translate.instant(
               'pages.professional_indemnity.alerts.back_button'
             );
             this.alertService.showCallRequest({
@@ -593,11 +592,12 @@ fillUserData(userData: UserData | null): void {
             }
             return new Observable((observer) => observer.error(error));
           }),
-          tap((response: any) => {
-            console.log('User registered successfully:', response);
-            if (response?.user) {
-              this.authStorage.saveUserData(response.user);
-              this.fillUserData(response.user);
+          tap((response: unknown) => {
+            const res = response as { user?: UserData };
+            console.log('User registered successfully:', res);
+            if (res?.user) {
+              this.authStorage.saveUserData(res.user);
+              this.fillUserData(res.user);
             }
           })
         )
@@ -634,8 +634,9 @@ updateUserData(): Observable<boolean> {
           return this.jopPolicyService
             .createLead(formData)
             .pipe(
-              tap((response: any) => {
-                this.leadId.set(response.data.id);
+              tap((response) => {
+                const res = response as { data: { id: number } };
+                this.leadId.set(res.data.id);
                 this.step.update(v => v + 1);
                 this.progress.set((this.step() + 1) * 16.67);
                 if (this.step() === 4) {
@@ -734,11 +735,12 @@ updateUserData(): Observable<boolean> {
 
     if (this.leadId()!) {
       // Handle async operation properly
-      this.jopPolicyService.getLead(this.leadId()!).subscribe((res: any) => {
+      this.jopPolicyService.getLead(this.leadId()!).subscribe((res: unknown) => {
+        const leadRes = res as { data: { jop_main_id: unknown; jop_second_id: unknown } };
         const finalPolicyData = {
           ...policyData,
-          jop_main_id: res.data.jop_main_id,
-          jop_second_id: res.data.jop_second_id,
+          jop_main_id: leadRes.data.jop_main_id,
+          jop_second_id: leadRes.data.jop_second_id,
         };
 
         console.log('policyData', finalPolicyData);
@@ -748,7 +750,7 @@ updateUserData(): Observable<boolean> {
         this.jopPolicyService
           .storePolicy(finalPolicyData)
           .pipe(
-            tap((response:any) => {
+            tap((response) => {
               console.log('Policy submitted:', response);
               this.alertService.showGeneral({
                 messages: [

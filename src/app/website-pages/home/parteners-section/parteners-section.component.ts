@@ -9,7 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [CarouselModule, TranslatePipe],
   templateUrl: './parteners-section.component.html',
   styleUrls: ['./parteners-section.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartenersSectionComponent {
   private readonly languageService = inject(LanguageService);

@@ -74,7 +74,7 @@ export class AuthStorageService {
 
     try {
       return JSON.parse(userDataStr);
-    } catch (error) {
+    } catch (_error) {
       this.removeUserData();
       return null;
     }
@@ -117,7 +117,7 @@ export class AuthStorageService {
       }
 
       return tokenData.token;
-    } catch (error) {
+    } catch (_error) {
       this.removeToken();
       return null;
     }

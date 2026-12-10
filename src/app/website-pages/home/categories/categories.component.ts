@@ -21,7 +21,7 @@ interface InsuranceCard {
   imports: [RouterLink, HeadingComponent, TranslatePipe],
   templateUrl: './categories.component.html',
   styleUrls: ['./categories.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoriesComponent {
   private readonly languageService = inject(LanguageService);

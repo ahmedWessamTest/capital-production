@@ -8,6 +8,9 @@
     @if (showForm()) {
       <img
         (click)="showForm.set(!showForm())"
+        (keydown.enter)="showForm.set(!showForm())"
+        role="button"
+        tabindex="0"
         class="absolute z-10 w-[40px] h-[40px] top-[10px] start-[10px] cursor-pointer hover:scale-120 transition-all duration-300"
         src="assets/common/back.svg"
         alt=""
@@ -37,7 +40,7 @@
         </div>
       }
       <!-- Actual text content -->
-      @if (!isTextContentLoading()) {
+      @else {
         <div>
           <div
             class="text-xl md:text-2xl lg:text-3xl font-semibold text-gray-800"
@@ -93,7 +96,7 @@
           </div>
         }
         <!-- Actual image -->
-        @if (!isImageLoading()) {
+        @else {
           <img
             class=" md:w-[400px] md:h-[400px]  rounded-b-lg md:rounded-none transition-opacity duration-300"
             src="assets/policies/job.webp"
@@ -233,4 +236,4 @@
         </div>
       }
 
-      <app-partners-logos [policyType]="'job'"></app-partners-logos>
+      <app-partners-logos [policyType]="'job'" />

@@ -10,7 +10,7 @@ import { LanguageService } from '../../../core/services/language.service';
   imports: [CarouselModule, HeadingComponent, TranslatePipe],
   templateUrl: './clients.component.html',
   styleUrls: ['./clients.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClientsComponent {
   private readonly languageService = inject(LanguageService);

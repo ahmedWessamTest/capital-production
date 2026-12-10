@@ -1,13 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ProfileService } from '@core/services/profile/profile.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { animate, style, transition, trigger } from '@angular/animations';
-import { AsyncPipe } from '@angular/common';
 import { take } from 'rxjs'; // Import take operator
 
 @Component({
@@ -63,13 +62,13 @@ export class EditPasswordPageComponent implements OnInit {
 
   currentLang$ = this._languageService.currentLanguage$;
   passwordForm!: FormGroup;
-  isUpdating = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
-  isLoading = signal(true); // Added for skeleton loader
-  requiresCurrentPassword = signal(true);
-  shakeState = signal('idle');
-  formSubmitted = signal(false); // Added for form validation state
+  readonly isUpdating = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly isLoading = signal(true); // Added for skeleton loader
+  readonly requiresCurrentPassword = signal(true);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false); // Added for form validation state
 
   constructor() {
     this.passwordForm = this._fb.group({
@@ -149,7 +148,7 @@ export class EditPasswordPageComponent implements OnInit {
     }
 
     this._profileService.updatePassword(payload).subscribe({
-      next: (response) => {
+      next: () => {
         this.successMessage.set(this._translateService.instant('pages.edit-password.success.update'));
         this._alertService.showNotification({
           title: this._translateService.instant('pages.edit-password.success.update-title'),

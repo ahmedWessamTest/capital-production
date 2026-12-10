@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_CONFIG } from '@core/conf/api.config';
 import { Observable, tap } from 'rxjs';
@@ -120,7 +120,7 @@ export class MotorInsuranceService {
   private baseUrl = API_CONFIG.BASE_URL;
 
   // Signals for state management
-  private motorData = signal<MotorDataResponse | null>(null);
+  private readonly motorData = signal<MotorDataResponse | null>(null);
   public motorData$ = this.motorData.asReadonly();
 
   // Methods to organize the data for easier access
@@ -170,53 +170,16 @@ export class MotorInsuranceService {
   }
 
   // API call to submit motor policy
-  submitMotorPolicy(policyData: MotorPolicyData): Observable<any> {
-    // const formData = new FormData();
-
-    // // Required fields
-    // formData.append('category_id', policyData.category_id.toString());
-    // formData.append('user_id', policyData.user_id.toString());
-    // formData.append('motor_insurance_id', policyData.motor_insurance_id.toString());
-    // formData.append('name', policyData.name);
-    // formData.append('email', policyData.email);
-    // formData.append('phone', policyData.phone);
-    // formData.append('active_status', policyData.active_status);
-
-    // // Optional fields
-    // if (policyData.car_type_id) {
-    //   formData.append('car_type_id', policyData.car_type_id.toString());
-    // }
-    // if (policyData.car_brand_id) {
-    //   formData.append('car_brand_id', policyData.car_brand_id.toString());
-    // }
-    // if (policyData.car_model_id) {
-    //   formData.append('car_model_id', policyData.car_model_id.toString());
-    // }
-    // if (policyData.car_year) {
-    //   formData.append('car_year', policyData.car_year.toString());
-    // }
-    // if (policyData.car_brand) {
-    //   formData.append('car_brand', policyData.car_brand.toString());
-    // }
-    // if (policyData.car_model) {
-    //   formData.append('car_model', policyData.car_model.toString());
-    // }
-    // if (policyData.car_type) {
-    //   formData.append('car_type', policyData.car_type.toString());
-    // }
-    // if (policyData.motor_choice_id) {
-    //   formData.append('motor_choice_id', policyData.motor_choice_id.toString());
-    // }
-
-    return this._http.post(`${this.baseUrl}app-policies/policies-motor-store`, policyData);
+  submitMotorPolicy(policyData: MotorPolicyData): Observable<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-policies/policies-motor-store`, policyData);
   }
-  createMotorLead(formData: FormData): Observable<any> {
+  createMotorLead(formData: FormData): Observable<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
     // Set default category_id to 2 if not provided
     if (!formData.has('category_id')) {
       formData.append('category_id', '2');
     }
 
-    return this._http.post(`${this.baseUrl}app-leads/motor-lead`, formData);
+    return this._http.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-leads/motor-lead`, formData);
   }
 
   /**
@@ -225,11 +188,11 @@ export class MotorInsuranceService {
    * @param formData FormData containing updated lead information
    * @returns Observable with the API response
    */
-  updateMotorLead(leadId: number, formData: FormData): Observable<any> {
-    return this._http.post(`${this.baseUrl}app-leads/motor-update/${leadId}`, formData);
+  updateMotorLead(leadId: number, formData: FormData): Observable<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-leads/motor-update/${leadId}`, formData);
   }
 
-  createMotorClaim(formData: FormData): Observable<any> {
-    return this._http.post(`${this.baseUrl}app-claims/claim-motor-store`, formData)
+  createMotorClaim(formData: FormData | Record<string, unknown>): Observable<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-claims/claim-motor-store`, formData)
   }
 }

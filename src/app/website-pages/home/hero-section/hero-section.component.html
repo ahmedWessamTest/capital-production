@@ -44,7 +44,7 @@
   }
 
   <!-- Actual Carousel -->
-  @if(!isLoading()) {
+  @else {
   <div class="relative">
     @if(!isCarouselReady() && slides().length > 0) {
       @let firstSlide = slides()[0];
@@ -181,10 +181,8 @@
     </div>
     }
   </div>
-  }
 
   <!-- Navigation -->
-  @if(!isLoading()) {
   <nav
     class="carousel-navigation absolute bottom-8 left-0 right-0 z-30 flex justify-center gap-3"
     aria-label="Carousel navigation controls"

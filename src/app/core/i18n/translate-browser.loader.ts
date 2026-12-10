@@ -14,7 +14,7 @@ export function getTranslationStateKey(lang: SupportedLanguage) {
   return makeStateKey<TranslationObject>(`ngx-translate-${lang}`);
 }
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class BrowserTranslateLoader implements TranslateLoader {
   private readonly transferState = inject(TransferState);
   private readonly httpLoader = inject(TranslateHttpLoader);

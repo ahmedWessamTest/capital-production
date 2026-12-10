@@ -1,4 +1,4 @@
-import { Component, inject, signal, PLATFORM_ID } from '@angular/core';
+import { Component, inject, signal, PLATFORM_ID, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -47,7 +47,7 @@ import { Subject, takeUntil } from 'rxjs';
     ]),
   ],
 })
-export class SetPasswordComponent {
+export class SetPasswordComponent implements OnInit, OnDestroy {
 private destroy$ = new Subject<void>();
   private _fb = inject(FormBuilder);
   private _authService = inject(AuthService);
@@ -58,10 +58,10 @@ private destroy$ = new Subject<void>();
   private _PLATFORM_ID = inject(PLATFORM_ID)
   currentLang$ = this._languageService.currentLanguage$;
   setPassForm!: FormGroup;
-  isLoading = signal(false);
-  isChecked = signal(false);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
+  readonly isLoading = signal(false);
+  readonly isChecked = signal(false);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
 
   ngOnInit(): void {
     this.initForm();
@@ -86,7 +86,7 @@ private destroy$ = new Subject<void>();
       ]
     },{ validators: this.passwordMatchValidator });
   }
-loggedInSuccessfully(response:any):void {
+loggedInSuccessfully(response: { success?: boolean }):void {
 this.isLoading.set(false);
         let lang = '';
         this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (lang = next));
@@ -103,7 +103,7 @@ this.isLoading.set(false);
           this.triggerShakeAnimation();
         }
 }
-loginSuccessfully(error:any):void {
+loginSuccessfully(_error: unknown):void {
 this.isLoading.set(false);
         this._alertService.showNotification({
           translationKeys: { title: this._translate.instant("Login_failed") },
@@ -125,8 +125,8 @@ passwordMatchValidator(group: FormGroup) {
 
     this.isLoading.set(true);
     this._authService.setPassword(this.setPassForm.value).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
-        this.loggedInSuccessfully(response);
+      next: (response) => {
+        this.loggedInSuccessfully(response as { success?: boolean });
       },
       error: (error) => {
         this.loginSuccessfully(error);

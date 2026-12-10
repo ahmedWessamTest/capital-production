@@ -38,7 +38,7 @@ export class ShowAllDetailsComponent implements OnInit {
 
   readonly policyId = signal<number | null>(null);
   readonly policyType = signal<'medical' | 'motor' | 'building' | 'jop' | 'job' | null>(null);
-  readonly policyDetails = signal<any>(null);
+  readonly policyDetails = signal<PolicyCommentsResponse['policy'] | null>(null);
   readonly policyChoices = signal<PolicyChoicesResponse['policy'] | null>(null);
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
@@ -113,11 +113,11 @@ export class ShowAllDetailsComponent implements OnInit {
             : details.building_insurance_id;
 
     this.policiesService
-      .getPolicyChoices(insuranceId, type)
+      .getPolicyChoices(insuranceId ?? 0, type)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response: PolicyChoicesResponse) => {
-          const policyData = (response as any).ploicy || response.policy;
+          const policyData = (response as unknown as { ploicy?: PolicyChoicesResponse['policy'] }).ploicy || response.policy;
           this.policyChoices.set(policyData);
           this.isLoading.set(false);
         },
@@ -135,7 +135,7 @@ export class ShowAllDetailsComponent implements OnInit {
 
   formatInputDate(date: string | null): Date | null {
     if (!date) return null;
-    const dateParts = date.split(/[-\/]/);
+    const dateParts = date.split(/[-/]/);
     let year: number, month: number, day: number;
     if (dateParts[0].length === 4) {
       [year, month, day] = dateParts.map(Number);
@@ -149,8 +149,8 @@ export class ShowAllDetailsComponent implements OnInit {
     return isNaN(parsedDate.getTime()) ? null : parsedDate;
   }
 
-  formatDate(date: string | null): string {
-    const parsedDate = this.formatInputDate(date);
+  formatDate(date?: string | null): string {
+    const parsedDate = this.formatInputDate(date ?? null);
     if (!parsedDate) return this.translate.instant('pages.show_all_details.na');
     const formattedDay = parsedDate.getDate().toString().padStart(2, '0');
     const formattedMonth = parsedDate.toLocaleString('en-US', {
@@ -170,13 +170,13 @@ export class ShowAllDetailsComponent implements OnInit {
     const details = this.policyDetails();
     const type = this.policyType();
     if (!details || !type) return '';
-    return type === 'medical'
+    return (type === 'medical'
       ? details.medical_insurance_number
       : type === 'motor'
         ? details.motor_insurance_number
         : type === 'jop' || type === 'job'
           ? details.jop_insurance_number
-          : details.building_insurance_number;
+          : details.building_insurance_number) ?? '';
   }
 
   getStatus(): string {
@@ -241,7 +241,7 @@ export class ShowAllDetailsComponent implements OnInit {
     );
   }
 
-  getPolicyDetailsFields(): { label: string; value: any }[] {
+  getPolicyDetailsFields(): { label: string; value: string }[] {
     const details = this.policyDetails();
     const type = this.policyType();
     if (!details || !type) return [];
@@ -312,5 +312,9 @@ export class ShowAllDetailsComponent implements OnInit {
       });
 
     return formattedDetails;
+  }
+
+  isHttpUrl(value: unknown): boolean {
+    return typeof value === 'string' && value.startsWith('http');
   }
 }

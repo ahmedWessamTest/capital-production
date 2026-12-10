@@ -19,17 +19,15 @@
       <div class="w-full h-full bg-gray-400 animate-pulse"></div>
     }
     <iframe
-      loading="eager"
+      loading="lazy"
       fetchpriority="high"
       src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3454.042295475344!2d31.203296924724594!3d30.035644418988173!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x145846cec4095555%3A0x1750bf5bdcd697d3!2zMjAg2KfZhNiq2K3YsdmK2LHYjCDYp9mE2K_ZgtmK2Iwg2YXZhdmA2YXYqNi52KfZhNmC2YrYjCDZhdit2KfZgdi42Kkg2KfZhNis2YrYstipIDM3NTAxNjE!5e0!3m2!1sar!2seg!4v1753191885380!5m2!1sar!2seg"
       width="600"
       height="450"
-      style="border:0;"
       [class.opacity-0]="isMapLoading()"
       [class.opacity-100]="!isMapLoading()"
       style="border:0; transition: opacity 0.3s ease-in-out;"
       allowfullscreen=""
-      loading="lazy"
       referrerpolicy="no-referrer-when-downgrade">
     </iframe>
   </div>
@@ -49,7 +47,7 @@
       </div>
     }
     <!-- Contact Cards -->
-    @if (!isLoading()) {
+    @else {
       <div class="flex flex-col md:flex-row gap-4" @cardsAnimation>
         <div class="card">
           <div class="card-icon-wrapper">
@@ -155,7 +153,7 @@
             </div>
           }
           <!-- Form -->
-          @if (!isLoading()) {
+          @else {
             <div @formAnimation class="mx-4">
               <h2 class="contact-form-heading mt-4 ">{{ 'pages.contact.LETS_STAY_IN_TOUCH' | translate }}</h2>
               <p class="contact-form-text">

@@ -39,6 +39,7 @@ export interface Category {
 
 @Component({
   selector: 'app-bill',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="overflow-hidden  w-full px-4 relative bg-white md:px-12 my-12" aria-labelledby="bill-heading">
       <div class="relative z-10">
@@ -46,8 +47,7 @@ export interface Category {
           id="bill-heading"
           [headingText]="'number_solid' | translate"
           [showStartSvg]="false"
-          [showEndSvg]="true">
-        </app-heading>
+          [showEndSvg]="true" />
 
         <div class="mx-auto flex justify-center max-w-[1300px] p-4 rounded-[100px] bg-[#EDF9FF]">
           <div class="p-6 w-full" [style.height]="isLargeScreen() ? '200px' : 'auto'">

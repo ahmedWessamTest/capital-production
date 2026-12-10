@@ -1,5 +1,5 @@
 import { animate, style, transition, trigger } from '@angular/animations';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -69,6 +69,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
   private alertService = inject(AlertService);
   private destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   translate = inject(TranslateService);
 
   readonly commentsContainer = viewChild<ElementRef>('commentsContainer');
@@ -83,7 +84,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
   currentLang$ = this.languageService.currentLanguage$;
   readonly isRTL = this.languageService.isRtl;
   readonly selectedFiles = signal<File[]>([]);
-  readonly filePreviewUrls = signal<{ [key: string]: string }>({});
+  readonly filePreviewUrls = signal<Record<string, string>>({});
   readonly canComment = signal(false);
   readonly receiver = signal<{ id: number; role: string; name: string } | null>(null);
   API_CONFIG = API_CONFIG;
@@ -202,7 +203,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
         input.value = '';
       }
       this.selectedFiles.set(valid);
-      const previews: { [key: string]: string } = { ...this.filePreviewUrls() };
+      const previews: Record<string, string> = { ...this.filePreviewUrls() };
       valid.forEach((file) => {
         if (this.isImageFile(file)) {
           previews[file.name] = URL.createObjectURL(file);
@@ -222,7 +223,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
 
   triggerFileInput() {
     if (!isPlatformBrowser(this.platformId)) return;
-    const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+    const fileInput = this.document.getElementById('fileInput') as HTMLInputElement;
     fileInput?.click();
   }
 
@@ -303,7 +304,7 @@ export class ClaimsCommentsComponent implements OnInit, OnDestroy {
             );
             this.filePreviewUrls.set({});
             this.selectedFiles.set([]);
-            const fileInput = document.getElementById(
+            const fileInput = this.document.getElementById(
               'fileInput'
             ) as HTMLInputElement;
             if (fileInput) fileInput.value = '';

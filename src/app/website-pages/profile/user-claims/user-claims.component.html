@@ -45,7 +45,7 @@
           }
 
           <!-- Claim Cards -->
-          @if (!isLoading()) {
+          @else {
             <div class="flex gap-2 w-full">
               <button
                 (click)="switchTab('open')"
@@ -55,7 +55,7 @@
                     : 'select-btn w-1/2 relative'
                 "
                 >
-                {{ lang() == "ar" ? "الحالي" : "Current" }}
+                {{ lang() === "ar" ? "الحالي" : "Current" }}
               </button>
               <button
                 (click)="switchTab('closed')"
@@ -65,14 +65,10 @@
                     : 'select-btn w-1/2 relative'
                 "
                 >
-                {{ lang() == "ar" ? "السابق" : "Previous" }}
+                {{ lang() === "ar" ? "السابق" : "Previous" }}
               </button>
             </div>
-            @if (getAllClaimsSorted().length === 0) {
-              <div class="text-center text-gray-500 text-lg py-8">
-                {{ "pages.user_policies.no_data" | translate }}
-              </div>
-            }
+            
             @for (claim of getAllClaimsSorted(); track claim) {
               <div class="card relative">
                 <!-- Pending Banner -->
@@ -88,13 +84,6 @@
                     <div class="flex gap-2 items-center">
                       <div
                         class="status-dot"
-                        [ngClass]="{
-                          'bg-[#30B479]':
-                            claim.status === 'pending' ||
-                            claim.status === 'requested' ||
-                            claim.status === 'confirmed',
-                          'bg-red-600': claim.status === 'canceled'
-                        }"
                       ></div>
                       {{ getClaimTypeName(claim.type) }}
                     </div>
@@ -106,12 +95,7 @@
                     class="w-[170px] h-[85px] z-20 text-center flex justify-center"
                     >
                     <img
-                      class="w-full h-full object-cover"
-                      [ngClass]="
-                        claim.type === 'motor'
-                          ? 'object-contain'
-                          : 'object-cover'
-                      "
+                      class="w-full h-full object-cover" 
                       [src]="
                         claim.type === 'medical'
                           ? '/assets/policies/medical.png'
@@ -122,9 +106,6 @@
                           : '/assets/policies/building.png'
                       "
                       alt=""
-                      [ngClass]="{
-                        'max-w-[125px]': claim.type == 'jop'
-                      }"
                       />
                     </div>
                   </div>
@@ -147,11 +128,6 @@
                       </div>
                       <div
                         class="value"
-                      [ngClass]="{
-                        '!text-red-600':
-                          claim.status !== 'pending' &&
-                          claim.status !== 'requested'
-                      }"
                         >
                         {{ formatDisplayDate(claim.created_at) }}
                       </div>
@@ -169,7 +145,7 @@
                     ]"
                       class="show-all-details w-full md:w-1/2"
                       >
-                      {{ lang() == "ar" ? "اذهب الي التعليقات" : "Go to comments" }}
+                      {{ lang() === "ar" ? "اذهب الي التعليقات" : "Go to comments" }}
                     </button>
                   </div>
                   <img
@@ -178,7 +154,11 @@
                     class="car-img absolute -top-5 -end-5 w-[180px] z-10 h-[180px]"
                     />
                   </div>
-                }
+                } @empty {
+              <div class="text-center text-gray-500 text-lg py-8">
+                {{ "pages.user_policies.no_data" | translate }}
+              </div>
+            }
               }
             </div>
           </div>

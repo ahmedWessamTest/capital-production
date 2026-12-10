@@ -1178,19 +1178,19 @@ export class UpdatedGenericDataService {
 
   private readonly CACHE_EXPIRATION = 5 * 60 * 1000;
 
-  private homeDataCache = signal<HomeDataResponse | null>(null);
-  private aboutDataCache = signal<AboutDataResponse | null>(null);
-  private contactDataCache = signal<ContactDataResponse | null>(null);
-  private claimInfoCache = signal<ClaimInfo | null>(null);
-  private aboutDownloadCache = signal<AboutDownload | null>(null);
-  private slidersCache = signal<Slider[] | null>(null);
-  private testimonialsCache = signal<Testimonial[] | null>(null);
-  private categoriesCache = signal<Category[] | null>(null);
-  private featuresCache = signal<Feature[] | null>(null);
-  private countersCache = signal<Counter[] | null>(null);
-  private partnersCache = signal<Partner[] | null>(null);
+  private readonly homeDataCache = signal<HomeDataResponse | null>(null);
+  private readonly aboutDataCache = signal<AboutDataResponse | null>(null);
+  private readonly contactDataCache = signal<ContactDataResponse | null>(null);
+  private readonly claimInfoCache = signal<ClaimInfo | null>(null);
+  private readonly aboutDownloadCache = signal<AboutDownload | null>(null);
+  private readonly slidersCache = signal<Slider[] | null>(null);
+  private readonly testimonialsCache = signal<Testimonial[] | null>(null);
+  private readonly categoriesCache = signal<Category[] | null>(null);
+  private readonly featuresCache = signal<Feature[] | null>(null);
+  private readonly countersCache = signal<Counter[] | null>(null);
+  private readonly partnersCache = signal<Partner[] | null>(null);
 
-  private cacheTimestamps = signal<Record<string, number>>({
+  private readonly cacheTimestamps = signal<Record<string, number>>({
     homeData: 0,
     aboutData: 0,
     contactData: 0,
@@ -1595,14 +1595,14 @@ export class UpdatedGenericDataService {
       [key]: time,
     }));
   }
-  getSingleCategory(categoryId: number): Observable<any> {
+  getSingleCategory(categoryId: number): Observable<unknown> {
     const cached = this.singleCategoryCache.get(categoryId);
     if (cached && Date.now() - cached.timestamp < this.CACHE_EXPIRATION) {
       return of(cached.data);
     }
 
     const flightKey = `singleCategory-${categoryId}`;
-    const existing = this.inFlightRequests.get(flightKey) as Observable<any> | undefined;
+    const existing = this.inFlightRequests.get(flightKey) as Observable<unknown> | undefined;
     if (existing) {
       return existing;
     }

@@ -4,7 +4,7 @@
       [headingText]="'claims' | translate"
       [showStartSvg]="true"
       [showEndSvg]="false"
-    ></app-heading>
+    />
   }
 
   <div
@@ -479,7 +479,7 @@
                         [isLoading]="isLoadingPolicies()"
                         (selected)="onSelect($event)"
                         (manualPolicyAdd)="onManualPolicyAdd()"
-                      ></app-custome-drop-menu>
+                      />
                     </div>
                     <div class="error-container">
                       @if (getFieldError('selectedPolicy')) {

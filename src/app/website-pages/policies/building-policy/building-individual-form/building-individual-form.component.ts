@@ -1,11 +1,10 @@
 
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GovernorateOption, PolicyDropDownComponent } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
-import { Observable, of, Subscription } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
@@ -34,7 +33,7 @@ import { PolicyUserDataService } from '@core/services/policies/policy-user-data.
   styleUrl: './building-individual-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BuildingIndividualFormComponent {
+export class BuildingIndividualFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private buildingInsuranceService = inject(BuildingInsuranceService);
@@ -242,7 +241,7 @@ fillUserData(userData: UserData | null): void {
     if (this.leadId()!) {
       this.buildingInsuranceService.updateBuildingLead(this.leadId()!, formData).pipe(
         tap(() => {
-          let messages = [
+          const messages = [
             this.translate.instant('pages.building_policy.alerts.call_request_success'),
             this.translate.instant('pages.building_policy.alerts.call_request_contact'),
             this.translate.instant('pages.building_policy.alerts.call_request_thanks')
@@ -265,7 +264,7 @@ fillUserData(userData: UserData | null): void {
       this.buildingInsuranceService.createBuildingLead(formData).pipe(
         tap(response => {
           this.leadId.set(response.data.id);
-          let buttonLabel = this.translate.instant('pages.building_policy.alerts.back_button');
+          const buttonLabel = this.translate.instant('pages.building_policy.alerts.back_button');
           this.alertService.showCallRequest({
             messages: [
               this.translate.instant('pages.building_policy.alerts.call_request_success'),
@@ -339,11 +338,12 @@ fillUserData(userData: UserData | null): void {
           }
           return new Observable(observer => observer.error(error));
         }),
-        tap((response: any) => {
-          console.log('User registered successfully:', response);
-          if (response?.user) {
-            this.authStorage.saveUserData(response.user);
-            this.fillUserData(response.user);
+        tap((response: unknown) => {
+          const res = response as { user?: UserData };
+          console.log('User registered successfully:', res);
+          if (res?.user) {
+            this.authStorage.saveUserData(res.user);
+            this.fillUserData(res.user);
           }
         })
       ).subscribe({

@@ -4,36 +4,36 @@ import { LanguageService } from '@core/services/language.service';
 
 @Pipe({
   name: 'customTranslate',
-
+  // eslint-disable-next-line @angular-eslint/no-pipe-impure -- must re-evaluate when LanguageService signal changes without passing lang to every template call
   pure: false,
 })
 export class CustomTranslatePipe implements PipeTransform {
   private languageService = inject(LanguageService);
-  private currentLang = toSignal(this.languageService.currentLanguage$, {
+  private readonly currentLang = toSignal(this.languageService.currentLanguage$, {
     initialValue: 'ar',
   });
 
-  transform(input: any, property?: string): any {
+  transform(input: unknown, property?: string): unknown {
     const langPrefix = this.currentLang() + '_';
 
     if (Array.isArray(input)) {
       return input.map((item) =>
-        this.translateObject(item, langPrefix, property)
+        this.translateObject(item as Record<string, unknown>, langPrefix, property)
       );
     }
 
     if (input && typeof input === 'object') {
-      return this.translateObject(input, langPrefix, property);
+      return this.translateObject(input as Record<string, unknown>, langPrefix, property);
     }
 
     return '';
   }
 
   private translateObject(
-    obj: Record<string, any>,
+    obj: Record<string, unknown>,
     prefix: string,
     property?: string
-  ): any {
+  ): unknown {
     if (!obj || typeof obj !== 'object') return '';
 
     if (property) {
@@ -41,7 +41,7 @@ export class CustomTranslatePipe implements PipeTransform {
       return obj[key] ?? obj[property] ?? '';
     }
 
-    const result: Record<string, any> = {};
+    const result: Record<string, unknown> = {};
     const languagePrefixes = ['ar_', 'en_'];
 
     for (const [key, value] of Object.entries(obj)) {

@@ -7,7 +7,7 @@ import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AlertService, AlertType, AlertConfig } from '../../../core/shared/alert/alert.service';
 import { animate, query, stagger, state, style, transition, trigger } from '@angular/animations';
-import { AsyncPipe, CommonModule, NgClass } from '@angular/common';
+import { AsyncPipe, CommonModule } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -61,10 +61,10 @@ export class ForgetPasswordComponent implements OnInit, OnDestroy {
 
   currentLang$ = this._languageService.currentLanguage$;
   forgotPasswordForm!: FormGroup;
-  isLoading = signal(false);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
-  serverError = signal('');
+  readonly isLoading = signal(false);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
+  readonly serverError = signal('');
 
   ngOnInit(): void {
     this.initForm();
@@ -97,13 +97,10 @@ export class ForgetPasswordComponent implements OnInit, OnDestroy {
 
     const email = this.forgotPasswordForm.value.email;
     this._authService.sendOTp(email).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
+      next: (response) => {
         this.isLoading.set(false);
         if (response?.success && !response?.error) {
-          let lang = '';
-          this.currentLang$.pipe(takeUntil(this.destroy$)).subscribe((next) => (lang = next));
-          let title = this._translateService.instant('pages.auth.forgot-password.otp-title');
-          let message = this._translateService.instant('pages.auth.forgot-password.otp-message');
+          const message = this._translateService.instant('pages.auth.forgot-password.otp-message');
 
           const alertConfigForOtp: AlertConfig = {
             message: message,

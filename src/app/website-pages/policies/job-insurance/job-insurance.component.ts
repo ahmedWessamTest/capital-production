@@ -1,4 +1,4 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,6 +59,7 @@ export class JobInsuranceComponent implements OnInit {
   private meta = inject(Meta);
   private title = inject(Title);
   private destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   platformId = inject(PLATFORM_ID);
 
   readonly showForm = signal(false);
@@ -160,7 +161,7 @@ export class JobInsuranceComponent implements OnInit {
   scrollToForm(): void {
     setTimeout(() => {
       if (isPlatformBrowser(this.platformId)) {
-        const formElement = document.getElementById('lead-type-choice');
+        const formElement = this.document.getElementById('lead-type-choice');
         if (formElement) {
           formElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -202,8 +203,10 @@ export class JobInsuranceComponent implements OnInit {
     }
   }
 
-  onLeadTypeSelected(value: any): void {
-    this.userSelectedLead.set(value);
+  onLeadTypeSelected(value: string): void {
+    if (value === 'corporate' || value === 'individual') {
+      this.userSelectedLead.set(value);
+    }
   }
 
   selectFrom() {

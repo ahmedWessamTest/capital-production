@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject, PLATFORM_ID, input, viewChild, signal, computed, effect, untracked } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
 import { LanguageService } from '../../../core/services/language.service';
@@ -24,9 +24,10 @@ interface LocalTestimonial {
   imports: [CarouselModule, HeadingComponent, TranslatePipe],
   templateUrl: './testimonials-section.component.html',
   styleUrls: ['./testimonials-section.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestimonialsSectionComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly languageService = inject(LanguageService);
   private readonly genericDataService = inject(UpdatedGenericDataService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -118,7 +119,7 @@ export class TestimonialsSectionComponent {
 
   private announceSlideChange(slideId: string): void {
     if (isPlatformBrowser(this.platformId)) {
-      const liveRegion = document.getElementById('testimonial-live-region');
+      const liveRegion = this.document.getElementById('testimonial-live-region');
       if (liveRegion) {
         const list = this.testimonials();
         const slideIndex = list.findIndex(t => String(t.id) === slideId);

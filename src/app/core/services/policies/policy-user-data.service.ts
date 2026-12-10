@@ -9,7 +9,7 @@ import { catchError, map, Observable, of, tap } from 'rxjs';
 
 export type UserDataStatus = Record<'name' | 'email' | 'phone', boolean>;
 
-const USER_DATA_FIELDS: ReadonlyArray<keyof UserDataStatus> = ['name', 'email', 'phone'];
+const USER_DATA_FIELDS: readonly (keyof UserDataStatus)[] = ['name', 'email', 'phone'];
 
 @Injectable({
   providedIn: 'root',
@@ -101,10 +101,10 @@ export class PolicyUserDataService {
       tap((res) => {
         const currentStoredUser = this.authService.getUserData();
         const responseUser =
-          res?.user && typeof res.user === 'object'
-            ? res.user
-            : res?.row && typeof res.row === 'object'
-              ? res.row
+          res?.['user'] && typeof res['user'] === 'object'
+            ? res['user']
+            : res?.['row'] && typeof res['row'] === 'object'
+              ? res['row']
               : null;
 
         const nonNullResponseFields: Record<string, unknown> = {};
@@ -150,15 +150,15 @@ export class PolicyUserDataService {
   }
 
   private extractErrorMessages(err: unknown): string[] {
-    const httpErr = err as { status?: number; error?: any } | null;
+    const httpErr = err as { status?: number; error?: { errors?: Record<string, unknown>; message?: string; error?: string } } | null;
     const payload = httpErr?.error;
     const messages: string[] = [];
 
     if (payload?.errors && typeof payload.errors === 'object') {
-      if (payload.errors.email) {
+      if (payload.errors['email']) {
         messages.push(this.translate.instant('pages.home_form.errors.email_exist'));
       }
-      if (payload.errors.phone) {
+      if (payload.errors['phone']) {
         messages.push(this.translate.instant('pages.home_form.errors.phone_exist'));
       }
       for (const [key, val] of Object.entries(payload.errors)) {

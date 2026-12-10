@@ -1,4 +1,5 @@
 import {
+  DOCUMENT,
   isPlatformBrowser,
 } from '@angular/common';
 import {
@@ -75,11 +76,11 @@ interface UserPolicy {
   id: number;
   user_id: number;
   category_id: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface UserPoliciesResponse {
-  user: any;
+  user: Record<string, unknown>;
   medical: UserPolicy[];
   motor: UserPolicy[];
   building: UserPolicy[];
@@ -103,9 +104,10 @@ interface FieldConfig {
   ],
   templateUrl: './home-form.component.html',
   styleUrls: ['./home-form.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeFormComponent implements OnInit {
+  private readonly document = inject(DOCUMENT);
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly authStorage = inject(AuthStorageService);
@@ -370,7 +372,7 @@ export class HomeFormComponent implements OnInit {
 
   private updateDirection(lang: string): void {
     if (isPlatformBrowser(this.platformId)) {
-      document.documentElement.setAttribute(
+      this.document.documentElement.setAttribute(
         'dir',
         lang === 'ar' ? 'rtl' : 'ltr'
       );
@@ -405,7 +407,7 @@ export class HomeFormComponent implements OnInit {
 
   private prefillUserData(): void {
     if (typeof window !== 'undefined' && this.authService.isAuthenticated()) {
-      const userData = this.authStorage.getUserData() as any;
+      const userData = this.authStorage.getUserData() as { name?: string; email?: string; phone?: string } | null;
 
       if (userData) {
         const { name: fullName, email, phone: phoneNumber } = userData;
@@ -446,14 +448,14 @@ export class HomeFormComponent implements OnInit {
       this.insuranceTypes().find((type) => type.active)?.id || 'medical';
     const policiesData = this.userPolicies();
     if (policiesData) {
-      let policies: UserPolicy[] = [];
+      let policies: UserPolicy[];
       switch (activeType) {
         case 'medical':
           policies = policiesData.medical;
           this.dropdownOptions.set(
             policies.map((policy) => ({
-              title: policy['name'],
-              code: policy['medical_insurance_number'],
+              title: String(policy['name'] ?? ''),
+              code: String(policy['medical_insurance_number'] ?? ''),
               agreed: policy['active_status'] === 'confirmed',
               disabled: policy['active_status'] !== 'confirmed',
             }))
@@ -463,8 +465,8 @@ export class HomeFormComponent implements OnInit {
           policies = policiesData.motor;
           this.dropdownOptions.set(
             policies.map((policy) => ({
-              title: policy['name'],
-              code: policy['motor_insurance_number'],
+              title: String(policy['name'] ?? ''),
+              code: String(policy['motor_insurance_number'] ?? ''),
               agreed: policy['active_status'] === 'active',
               disabled: policy['active_status'] !== 'confirmed',
             }))
@@ -474,8 +476,8 @@ export class HomeFormComponent implements OnInit {
           policies = policiesData.building;
           this.dropdownOptions.set(
             policies.map((policy) => ({
-              title: policy['name'],
-              code: policy['building_insurance_number'],
+              title: String(policy['name'] ?? ''),
+              code: String(policy['building_insurance_number'] ?? ''),
               agreed: policy['active_status'] === 'active',
               disabled: policy['active_status'] !== 'confirmed',
             }))
@@ -485,8 +487,8 @@ export class HomeFormComponent implements OnInit {
           policies = policiesData.jop;
           this.dropdownOptions.set(
             policies.map((policy) => ({
-              title: policy['name'],
-              code: policy['jop_insurance_number'],
+              title: String(policy['name'] ?? ''),
+              code: String(policy['jop_insurance_number'] ?? ''),
               agreed: policy['active_status'] === 'confirmed',
               disabled: policy['active_status'] !== 'confirmed',
             }))
@@ -511,7 +513,7 @@ export class HomeFormComponent implements OnInit {
     const activeType = this.insuranceTypes().find((type) => type.active)?.id;
     const currentValues = this.claimForm.value;
 
-    const setControl = (name: string, value: any, validators: any[]) => {
+    const setControl = (name: string, value: unknown, validators: import('@angular/forms').ValidatorFn[]) => {
       if (this.claimForm.get(name)) {
         this.claimForm.get(name)?.patchValue(value);
         this.claimForm.get(name)?.setValidators(validators);
@@ -706,7 +708,7 @@ export class HomeFormComponent implements OnInit {
                   if (currentValues.car_brand_id) {
                     this.onCarBrandChange({
                       target: { value: currentValues.car_brand_id },
-                    } as any);
+                    } as unknown as Event);
                   }
                 },
                 error: (err) => console.error('Error fetching motor data:', err),
@@ -768,7 +770,7 @@ export class HomeFormComponent implements OnInit {
                   if (currentValues.building_type_id) {
                     this.onBuildingTypeChange({
                       target: { value: currentValues.building_type_id },
-                    } as any);
+                    } as unknown as Event);
                   }
                 },
                 error: (err) =>
@@ -822,7 +824,7 @@ export class HomeFormComponent implements OnInit {
     this.controlNames.set(Object.keys(this.claimForm.controls));
   }
 
-  onCarBrandChange(event: any): void {
+  onCarBrandChange(event: Event): void {
     const brandId = +(event.target as HTMLSelectElement).value;
     const models = this.motorInsuranceService.getModelsByBrand(brandId);
     this.carModels.set(models);
@@ -833,7 +835,7 @@ export class HomeFormComponent implements OnInit {
       })),
       { value: 'Others', label: this.translate.instant('pages.home_form.options.other') },
     ]);
-    const selectedValue = event.target.value;
+    const selectedValue = (event.target as HTMLSelectElement).value;
     const otherOption = '15';
     this.showCustomCarBrandId.set(selectedValue === otherOption);
 
@@ -846,8 +848,8 @@ export class HomeFormComponent implements OnInit {
     this.claimForm.get('custom_car_brand_id')?.updateValueAndValidity();
   }
 
-  onCarModelChange(event: any): void {
-    const selectedValue = event.target.value;
+  onCarModelChange(event: Event): void {
+    const selectedValue = (event.target as HTMLSelectElement).value;
     const otherOption = 'Others';
     this.showCustomCarModelsId.set(selectedValue === otherOption);
     if (this.showCustomCarBrandId()) {
@@ -881,7 +883,7 @@ export class HomeFormComponent implements OnInit {
     ) {
       const updateFormData = new FormData();
       updateFormData.append('user_id', String(this.authService?.getUserId()));
-      (Object.keys(status) as Array<keyof typeof status>).forEach((key) => {
+      (Object.keys(status) as (keyof typeof status)[]).forEach((key) => {
         if (!status[key]) {
           const value = this.claimForm.get(key)?.value;
           if (value) {
@@ -965,9 +967,10 @@ export class HomeFormComponent implements OnInit {
             })
           )
           .subscribe({
-            next: (response: any) => {
-              this.authStorage.saveUserData(response.user);
-              this.claimForm.patchValue({ user_id: response.user.id });
+            next: (response: unknown) => {
+              const res = response as { user: import('../../../core/services/auth/auth-storage.service').UserData };
+              this.authStorage.saveUserData(res.user);
+              this.claimForm.patchValue({ user_id: res.user.id });
               this.fetchUserPolicies().subscribe({
                 next: () => {
                   this.currentStep.set(2);
@@ -1021,8 +1024,8 @@ export class HomeFormComponent implements OnInit {
       const formValue = this.claimForm.value;
       const activeType =
         this.insuranceTypes().find((type) => type.active)?.id || 'medical';
-      let submissionObservable: Observable<any>;
-      let payload: any = {
+      let submissionObservable: Observable<unknown>;
+      let payload: Record<string, unknown> = {
         name: formValue.fullName,
         email: formValue.email,
         phone: formValue.phoneNumber,
@@ -1038,64 +1041,64 @@ export class HomeFormComponent implements OnInit {
       };
 
       if (this.isManualPolicy()) {
-        payload.description = formValue.notes;
+        payload['description'] = formValue.notes;
         switch (activeType) {
           case 'medical':
-            payload.birthdate = this.formatDateToYMD(formValue.birthdate);
-            payload.gender = formValue.gender;
-            payload.medical_insurance_number = formValue.insurancePolicyNumber;
+            payload['birthdate'] = this.formatDateToYMD(formValue.birthdate);
+            payload['gender'] = formValue.gender;
+            payload['medical_insurance_number'] = formValue.insurancePolicyNumber;
             break;
           case 'car': {
             const otherBrandOption = '15';
             const otherModelOption = 'Others';
-            payload.car_type_id = formValue.car_type_id;
-            payload.car_brand_id = formValue.car_brand_id === otherBrandOption ? null : formValue.car_brand_id;
-            payload.motor_insurance_number = formValue.insurancePolicyNumber;
+            payload['car_type_id'] = formValue.car_type_id;
+            payload['car_brand_id'] = formValue.car_brand_id === otherBrandOption ? null : formValue.car_brand_id;
+            payload['motor_insurance_number'] = formValue.insurancePolicyNumber;
             const selectedBrand = this.carBrands().find(
               (b) => b.id === +formValue.car_brand_id
             );
-            payload.car_brand = selectedBrand ? selectedBrand.en_title : formValue.custom_car_brand_id;
-            payload.car_model_id = formValue.car_model_id === otherModelOption ? null : formValue.car_model_id;
+            payload['car_brand'] = selectedBrand ? selectedBrand.en_title : formValue.custom_car_brand_id;
+            payload['car_model_id'] = formValue.car_model_id === otherModelOption ? null : formValue.car_model_id;
             const selectedModel = this.carModels().find(
               (m) => m.id === +formValue.car_model_id
             );
-            payload.car_model = selectedModel ? selectedModel.en_title : formValue.custom_car_model_id;
-            payload.car_year = formValue.car_year;
-            payload.car_price = formValue.car_price;
+            payload['car_model'] = selectedModel ? selectedModel.en_title : formValue.custom_car_model_id;
+            payload['car_year'] = formValue.car_year;
+            payload['car_price'] = formValue.car_price;
             break;
           }
           case 'property': {
-            payload.building_type_id = formValue.building_type_id;
-            payload.building_type = this.buildingTypes().find(
+            payload['building_type_id'] = formValue.building_type_id;
+            payload['building_type'] = this.buildingTypes().find(
               (type) => type.id === +formValue.building_type_id
             )?.en_title;
-            payload.building_country_id = formValue.building_country_id;
+            payload['building_country_id'] = formValue.building_country_id;
             const selectedCountry = this.buildingCountries().find(
               (c) => c.id === +formValue.building_country_id
             );
             if (selectedCountry) {
-              payload.building_country = selectedCountry.en_title;
+              payload['building_country'] = selectedCountry.en_title;
             }
-            payload.building_price = formValue.building_price;
-            payload.building_insurance_number = formValue.insurancePolicyNumber;
+            payload['building_price'] = formValue.building_price;
+            payload['building_insurance_number'] = formValue.insurancePolicyNumber;
             break;
           }
           case 'jop': {
-            payload.description = formValue.notes;
+            payload['description'] = formValue.notes;
             const othersOption =
               this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
             const jobTitle =
               formValue.jop_title === othersOption
                 ? formValue.custom_jop_title
                 : formValue.jop_title;
-            payload.jop_title = jobTitle;
-            payload.jop_price = formValue.jop_price;
+            payload['jop_title'] = jobTitle;
+            payload['jop_price'] = formValue.jop_price;
 
             if (this.selectedMainIdFile()) {
-              payload.jop_main_id = this.selectedMainIdFile();
+              payload['jop_main_id'] = this.selectedMainIdFile();
             }
             if (this.selectedSecondIdFile()) {
-              payload.jop_second_id = this.selectedSecondIdFile();
+              payload['jop_second_id'] = this.selectedSecondIdFile();
             }
             break;
           }
@@ -1134,7 +1137,7 @@ export class HomeFormComponent implements OnInit {
             break;
         }
       } else {
-        payload.description = formValue.message;
+        payload['description'] = formValue.message;
         const policiesData = this.userPolicies();
         const selectedPolicy = policiesData
           ? (
@@ -1210,7 +1213,7 @@ export class HomeFormComponent implements OnInit {
           } else if (activeType === 'medical') {
             console.log('Adding medical specific fields:', selectedPolicy);
             payload['birthdate'] = this.formatDateToYMD(
-              selectedPolicy['birthdate']
+              String(selectedPolicy['birthdate'] ?? '')
             );
             payload['gender'] = selectedPolicy['gender'];
             payload['medical_insurance_id'] =
@@ -1287,7 +1290,7 @@ export class HomeFormComponent implements OnInit {
         },
       });
     } else {
-      const invalidFields: Record<string, any> = {};
+      const invalidFields: Record<string, unknown> = {};
       Object.keys(this.claimForm.controls).forEach((key) => {
         const control = this.claimForm.get(key);
         if (control?.invalid) {
@@ -1404,8 +1407,8 @@ export class HomeFormComponent implements OnInit {
     return !!(field?.invalid && field?.touched);
   }
 
-  onJobTitleChange(event: any): void {
-    const selectedValue = event.target.value;
+  onJobTitleChange(event: Event): void {
+    const selectedValue = (event.target as HTMLSelectElement).value;
     const othersOption =
       this.translate.currentLang() === 'ar' ? 'آخرون' : 'Others';
     this.showCustomJobTitle.set(selectedValue === othersOption);
@@ -1453,11 +1456,11 @@ export class HomeFormComponent implements OnInit {
   }
 
   triggerFileInput(inputId: string): void {
-    const fileInput = document.getElementById(inputId) as HTMLInputElement;
+    const fileInput = this.document.getElementById(inputId) as HTMLInputElement;
     fileInput?.click();
   }
 
-  private createJobClaimFormData(payload: any): FormData {
+  private createJobClaimFormData(payload: Record<string, unknown>): FormData {
     const formData = new FormData();
 
     Object.keys(payload).forEach((key) => {
@@ -1471,17 +1474,17 @@ export class HomeFormComponent implements OnInit {
       }
     });
 
-    if (payload.jop_main_id instanceof File) {
-      formData.append('jop_main_id', payload.jop_main_id);
+    if (payload['jop_main_id'] instanceof File) {
+      formData.append('jop_main_id', payload['jop_main_id']);
     }
-    if (payload.jop_second_id instanceof File) {
-      formData.append('jop_second_id', payload.jop_second_id);
+    if (payload['jop_second_id'] instanceof File) {
+      formData.append('jop_second_id', payload['jop_second_id']);
     }
 
     return formData;
   }
 
-  private removeNulls(obj: any): any {
+  private removeNulls(obj: Record<string, unknown>): Record<string, unknown> {
     if (!obj || typeof obj !== 'object') return obj;
     Object.keys(obj).forEach((key) => {
       if (obj[key] === null) {

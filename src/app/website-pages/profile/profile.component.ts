@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ProfileService, UserProfileData, UpdateProfilePayload } from '@core/services/profile/profile.service';
+import { ProfileService, UserProfileData } from '@core/services/profile/profile.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { LanguageService } from '@core/services/language.service';
 import { animate, style, transition, trigger } from '@angular/animations';
@@ -62,14 +62,14 @@ export class ProfileComponent implements OnInit {
   private _translateService = inject(TranslateService);
   currentLang$ = this._languageService.currentLanguage$;
   profileForm!: FormGroup;
-  userData = signal<UserProfileData | null>(null);
-  isLoading = signal(true);
-  isSaving = signal(false);
-  isDeactivating = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
+  readonly userData = signal<UserProfileData | null>(null);
+  readonly isLoading = signal(true);
+  readonly isSaving = signal(false);
+  readonly isDeactivating = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
 
   ngOnInit(): void {
     this.initForm();
@@ -110,7 +110,9 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  onProfileSubmit(): void { }
+  onProfileSubmit(): void {
+    // Profile fields are currently read-only
+  }
   onDeactivate(): void {
     this._alertService.showConfirmation({
       messages: [this._translateService.instant("pages.profile.deactivate_alert.deactivate_this_account")],
@@ -128,7 +130,7 @@ export class ProfileComponent implements OnInit {
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this._profileService.deactivateUser({ deactive_status: 0 }).subscribe({
-      next: (response) => {
+      next: (_response) => {
         this.successMessage.set(this._translateService.instant('pages.profile.success.deactivate'));
         this.isDeactivating.set(false);
         this._authService.logout();
@@ -164,7 +166,7 @@ export class ProfileComponent implements OnInit {
   }
   deleteUser(): void {
     this._profileService.deleteUser().pipe().subscribe({
-      next: (res) => {
+      next: (_res) => {
         this.isDeactivating.set(false);
         this._authService.logout();
         let lang = '';

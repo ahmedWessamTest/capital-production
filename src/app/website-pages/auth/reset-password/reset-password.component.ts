@@ -1,7 +1,6 @@
-import { finalize } from 'rxjs/operators';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
@@ -57,10 +56,10 @@ export class ResetPasswordComponent implements OnInit {
   private _alertService = inject(AlertService);
   currentLang$ = this._languageService.currentLanguage$;
   resetForm!: FormGroup;
-  isLoading = signal(false);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
-  email: string = '';
+  readonly isLoading = signal(false);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
+  email = '';
 
   ngOnInit(): void {
     this.email = this._authService.getResetEmail() || '';
@@ -112,7 +111,7 @@ export class ResetPasswordComponent implements OnInit {
     this.isLoading.set(true);
 
     this._authService.resetPassword(this.resetForm.getRawValue()).subscribe({
-      next: (response: any) => {
+      next: (_response: unknown) => {
         this.isLoading.set(false);
         let lang = '';
         this.currentLang$.subscribe((next) => (lang = next));

@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/services/auth/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AlertService } from '../../../core/shared/alert/alert.service';
 import { animate, query, stagger, state, style, transition, trigger } from '@angular/animations';
-import { AsyncPipe, CommonModule, isPlatformBrowser, NgClass } from '@angular/common';
+import { AsyncPipe, CommonModule, isPlatformBrowser } from '@angular/common';
 import { Subject, takeUntil } from 'rxjs';
 
 @Component({
@@ -60,10 +60,10 @@ export class LoginComponent implements OnInit, OnDestroy {
   private _PLATFORM_ID = inject(PLATFORM_ID);
   currentLang$ = this._languageService.currentLanguage$;
   loginForm!: FormGroup;
-  isLoading = signal(false);
-  isChecked = signal(false);
-  shakeState = signal('idle');
-  formSubmitted = signal(false);
+  readonly isLoading = signal(false);
+  readonly isChecked = signal(false);
+  readonly shakeState = signal('idle');
+  readonly formSubmitted = signal(false);
 
   ngOnInit(): void {
     this.initForm();
@@ -89,7 +89,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       ],
     });
   }
-  loggedInSuccessfully(response: any): void {
+  loggedInSuccessfully(response: { access_token?: string; password?: string; error?: string }): void {
 
     this.isLoading.set(false);
     let lang = '';
@@ -118,9 +118,8 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.triggerShakeAnimation();
     }
   }
-  loginSuccessfully(error: any): void {
+  loginSuccessfully(_error: unknown): void {
     this.isLoading.set(false);
-    const errorMessage = 'Login failed. Please try again.';
     this._alertService.showNotification({
       translationKeys: { title: this._translate.instant("Login_failed") },
     });
@@ -137,7 +136,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     this._authService.login(this.loginForm.value).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response: any) => {
+      next: (response: { access_token?: string; password?: string; error?: string }) => {
         this.loggedInSuccessfully(response);
       },
       error: (error) => {
@@ -153,7 +152,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   loginWithGoogle() {
     this._authService.signInWithGoogle().pipe(takeUntil(this.destroy$)).subscribe(
       {
-        next: (response: any) => {
+        next: (response: { access_token?: string; password?: string; error?: string }) => {
           this.loggedInSuccessfully(response);
         },
         error: (error) => {

@@ -82,7 +82,7 @@ export class ShowAllCorporateDetailsComponent implements OnInit {
       .getCorporateUnit(corporateType, this.policyId())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res: any) => {
+        next: (res) => {
           const unitsData = res.empolyeepolicy;
           if (unitsData.length > 0) {
             this.maxUnits.set(unitsData[0].company_employee_number);

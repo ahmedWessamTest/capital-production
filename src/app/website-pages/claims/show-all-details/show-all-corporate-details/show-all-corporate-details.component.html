@@ -40,7 +40,7 @@
                 </p>
               </div>
               <button
-                [disabled]="maxUnits() == policyUnits().length"
+                [disabled]="maxUnits() === policyUnits().length"
                 [routerLink]="[
                   '/',
                   currentLang$ | async,
@@ -82,8 +82,9 @@
               <!-- Items Per Page Control -->
               <div class="flex items-center justify-between sm:justify-start gap-4">
                 <div class="flex items-center gap-2 text-xs sm:text-sm">
-                  <label class="text-gray-600 whitespace-nowrap">{{"common.showing" | translate}}</label>
+                  <label for="items-per-page" class="text-gray-600 whitespace-nowrap">{{"common.showing" | translate}}</label>
                   <select
+                    id="items-per-page"
                     [ngModel]="itemsPerPage()" (ngModelChange)="updateItemsPerPage($event)"
                     (change)="updateItemsPerPage(itemsPerPage())"
                     class="border border-gray-400 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm min-w-[60px]"
@@ -136,7 +137,10 @@
               <div class="grid grid-cols-2 gap-4">
                 <div
                   class="flex items-center gap-2 cursor-pointer select-none group"
+                  role="button"
+                  tabindex="0"
                   (click)="sortByUsername()"
+                  (keydown.enter)="sortByUsername()"
                   >
                   <span class="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors text-sm lg:text-base">
                     {{ "pages.show_all_details.cols.username" | translate }}

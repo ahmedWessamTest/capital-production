@@ -20,13 +20,13 @@ export class LanguageService {
   readonly isRtl = computed(() => this._currentLanguage() === 'ar');
   public currentLanguage$ = toObservable(this._currentLanguage);
 
-  constructor(
-    private translate: TranslateService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private title: Title,
-    private spinner: NgxSpinnerService
-  ) {
+  private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly title = inject(Title);
+  private readonly spinner = inject(NgxSpinnerService);
+
+  constructor() {
     this.handleRouterEvents();
   }
 

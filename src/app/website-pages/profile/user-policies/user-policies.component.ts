@@ -174,7 +174,7 @@ export class UserPoliciesComponent implements OnInit {
 
   formatInputDate(date: string | null): Date | null {
     if (!date) return null;
-    const dateParts = date.split(/[-\/]/);
+    const dateParts = date.split(/[-/]/);
     let year: number, month: number, day: number;
     if (dateParts[0].length === 4) {
       [year, month, day] = dateParts.map(Number);
@@ -215,7 +215,7 @@ export class UserPoliciesComponent implements OnInit {
 
   getPolicyStatus(
     type: 'medical' | 'motor' | 'building' | 'jop',
-    policy: any
+    policy: { active_status?: string; end_date: string | null }
   ): string {
     const isCanceled = policy.active_status === 'canceled';
     const isPending = policy.active_status === 'pending';
@@ -242,15 +242,20 @@ export class UserPoliciesComponent implements OnInit {
   }
 
   getPolicyCode(
-    policy: any,
+    policy: {
+      medical_insurance_number?: string;
+      motor_insurance_number?: string;
+      building_insurance_number?: string;
+      jop_insurance_number?: string;
+    },
     type: 'medical' | 'motor' | 'building' | 'jop'
   ): string {
-    return type === 'medical'
+    return (type === 'medical'
       ? policy.medical_insurance_number
       : type === 'motor'
         ? policy.motor_insurance_number
         : type === 'building'
           ? policy.building_insurance_number
-          : policy.jop_insurance_number;
+          : policy.jop_insurance_number) ?? '';
   }
 }

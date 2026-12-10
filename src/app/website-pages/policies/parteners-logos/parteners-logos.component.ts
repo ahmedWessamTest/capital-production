@@ -110,7 +110,8 @@ export class PartnersLogosComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
-          const mapped = (res.category.partners ?? []).map((partner: any) => ({
+          const category = (res as { category?: { partners?: { ar_partner_name: string; en_partner_name: string; partner_image: string; id: number; category_id: number }[] } })?.category;
+          const mapped = (category?.partners ?? []).map((partner) => ({
             ar_name: partner.ar_partner_name,
             en_name: partner.en_partner_name,
             image: this.IMAGE_BASE_URL + partner.partner_image,

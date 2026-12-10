@@ -63,12 +63,12 @@ export class ContactPageComponent implements OnInit {
   contactForm!: FormGroup;
   readonly contactData = this.genericDataService.contactData;
   readonly lang = this.languageService.currentLanguage;
-  isLoading = signal(true);
-  isMapLoading = signal(true);
-  isImageLoading = signal(true);
-  formErrors = signal<ContactFormErrors | null>(null);
-  formSuccess = signal<string | null>(null);
-  isSubmitting = signal(false);
+  readonly isLoading = signal(true);
+  readonly isMapLoading = signal(true);
+  readonly isImageLoading = signal(true);
+  readonly formErrors = signal<ContactFormErrors | null>(null);
+  readonly formSuccess = signal<string | null>(null);
+  readonly isSubmitting = signal(false);
 
   constructor() {
     effect(() => {

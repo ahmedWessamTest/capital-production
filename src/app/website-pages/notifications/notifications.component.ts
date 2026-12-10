@@ -37,15 +37,15 @@ type NotificationsType = 'general' | 'policies' | 'claims';
   ]})
 export class NotificationsComponent implements OnInit,OnDestroy{
   private destroy$ = new Subject<void>()
- activeTab  = signal<NotificationsType>("general");
+ readonly activeTab  = signal<NotificationsType>("general");
  
-  allNotifications = signal<NotificationsResponse>({
+  readonly allNotifications = signal<NotificationsResponse>({
     generalNotify: [],
       policyNotify: [],
       claimNotify: []
   }) ;
-  isLoading = signal<boolean>(true);
-  currentTabNotification = computed<GeneralNotify[] | PolicyNotify[] | ClaimNotify[]>(()=>{
+  readonly isLoading = signal<boolean>(true);
+  readonly currentTabNotification = computed<GeneralNotify[] | PolicyNotify[] | ClaimNotify[]>(()=>{
   switch(this.activeTab()) {
     case 'policies': return this.allNotifications().policyNotify;
     case 'claims' : return this.allNotifications().claimNotify;
@@ -94,7 +94,7 @@ export class NotificationsComponent implements OnInit,OnDestroy{
     }
 
     // Fallback to existing logic for YYYY-MM-DD or DD-MM-YYYY
-    const dateParts = date.split(/[-\/]/);
+    const dateParts = date.split(/[-/]/);
     let year: number, month: number, day: number;
     if (dateParts[0].length === 4) {
       [year, month, day] = dateParts.map(Number);
@@ -122,8 +122,8 @@ export class NotificationsComponent implements OnInit,OnDestroy{
       this.destroy$.next();
       this.destroy$.complete();
   }
-  notificationRedirect(notification: any):void {
-    let data: any  = this.activeTab() === 'policies' ?  notification.policy : notification.claim;
+  notificationRedirect(notification: GeneralNotify | PolicyNotify | ClaimNotify):void {
+    const data = this.activeTab() === 'policies' ? (notification as PolicyNotify).policy : (notification as ClaimNotify).claim;
     const title = notification?.notification_title ?? '';
     if(this.activeTab() === 'policies') {
       if(title.includes('New Comment!')) {
@@ -136,7 +136,7 @@ this.router.navigate(['/',this.lang(),'policies',data.id,notification.request_ty
       this.router.navigate(['/',this.lang(),'claims',data.id,notification.request_type,'comments'])
     }
   }
-  getNotificationLabel(notification:any):string {
+  getNotificationLabel(notification: GeneralNotify | PolicyNotify | ClaimNotify):string {
     const isAr = this.lang() === 'ar';
     const title = notification?.notification_title ?? '';
     if (title.includes('New Comment!')) {
@@ -173,10 +173,10 @@ return "تم الإلغاء"
   getClaimNotificationNumber(notification:GeneralNotify | PolicyNotify | ClaimNotify):string {
       return(notification as ClaimNotify).claim.claim_number
   }
-  getNotificationSubTitle(notification: any): string {
+  getNotificationSubTitle(notification: GeneralNotify | PolicyNotify | ClaimNotify): string {
   const lang = this.lang();
   const isUpdate = notification?.notification_title?.includes('Update');
-  let map:any;
+  let map: Record<string, { update: string[]; comment: string[] }>;
   if(this.activeTab() === "policies"){
     map = {
       medical: {
@@ -217,7 +217,7 @@ return "تم الإلغاء"
     };
   }
 
-  const data = map[notification.request_type];
+  const data = notification.request_type ? map[notification.request_type] : undefined;
   if (!data) return '';
   const mode = isUpdate ? data.update : data.comment;
   return lang === 'ar' ? mode[0] : mode[1];

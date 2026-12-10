@@ -1,6 +1,6 @@
 
 import { Component, OnInit, OnDestroy, AfterViewInit, ChangeDetectionStrategy, PLATFORM_ID, inject, input, viewChild, signal, computed, effect, untracked, afterNextRender } from '@angular/core';
-import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
+import { isPlatformBrowser, DOCUMENT, NgOptimizedImage } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CarouselModule, OwlOptions, SlidesOutputData, CarouselComponent } from 'ngx-owl-carousel-o';
 import { fromEvent } from 'rxjs';
@@ -14,9 +14,10 @@ import { Slider, UpdatedGenericDataService } from '@core/services/updated-genera
   imports: [CarouselModule, NgOptimizedImage],
   templateUrl: './hero-section.component.html',
   styleUrl: './hero-section.component.css',
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
+  private readonly document = inject(DOCUMENT);
   private readonly languageService = inject(LanguageService);
   private readonly genericDataService = inject(UpdatedGenericDataService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -235,7 +236,7 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
 
   calculateSliderHeight(): void {
     if (isPlatformBrowser(this.platformId)) {
-      const navbar = document.querySelector('header');
+      const navbar = this.document.querySelector('header');
       if (navbar) {
         const navbarHeight = navbar.offsetHeight;
         const viewportHeight = window.innerHeight;
@@ -253,7 +254,7 @@ export class HeroSectionComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private announceSlideChange(slideId: string): void {
     if (isPlatformBrowser(this.platformId)) {
-      const liveRegion = document.getElementById('carousel-live-region');
+      const liveRegion = this.document.getElementById('carousel-live-region');
       if (liveRegion) {
         const currentSlides = this.slides();
         const slideIndex = currentSlides.findIndex(s => s.id === slideId);

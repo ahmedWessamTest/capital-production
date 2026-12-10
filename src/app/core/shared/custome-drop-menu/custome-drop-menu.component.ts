@@ -18,7 +18,10 @@ export interface DropdownOption {
       <!-- Display of the selected item -->
       <div
         class="w-[100%] p-4 rounded-[30px] px-8 h-[73px] cursor-pointer flex justify-between items-center bg-white shadow"
-        (click)="toggleDropdown()">
+        role="button"
+        tabindex="0"
+        (click)="toggleDropdown()"
+        (keydown.enter)="toggleDropdown()">
         @if (selectedOption(); as sel) {
           <span class="flex gap-4 min-w-0">
             <div class="flex-shrink-0">+</div>
@@ -59,7 +62,7 @@ export interface DropdownOption {
                 @if (!option?.disabled) {
                   <div
                     class="px-8 py-1 md:py-2 hover:bg-gray-100 cursor-pointer h-[40px] md:h-[70px] flex items-center">
-                    <div class="flex items-center w-full min-w-0" (click)="selectOption(option)">
+                    <div class="flex items-center w-full min-w-0" role="button" tabindex="0" (click)="selectOption(option)" (keydown.enter)="selectOption(option)">
                       <div class="text-xl text-green-500 font-bold flex-shrink-0 mr-2">+</div>
                       <div class="font-semibold min-w-0 text-[12px] md:text-[14px] truncate">{{ option.title }}</div>
                       <div class="hidden md:flex text-gray-400 text-sm flex-1 text-center ms-2 min-w-0 truncate">
@@ -81,7 +84,7 @@ export interface DropdownOption {
           </div>
           <!-- "Add manual policy" fixed at the bottom -->
           @if (!isLoading()) {
-            <div (click)="onManualPolicyAdd()" class="w-full p-2 md:p-4 flex items-center gap-4  px-8 cursor-pointer border-t border-gray-200 h-[70px]">
+            <div (click)="onManualPolicyAdd()" (keydown.enter)="onManualPolicyAdd()" role="button" tabindex="0" class="w-full p-2 md:p-4 flex items-center gap-4  px-8 cursor-pointer border-t border-gray-200 h-[70px]">
               <div>
                 <img src="./assets/icons/plus.png" alt="Add Icon">
               </div>

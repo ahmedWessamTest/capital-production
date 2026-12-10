@@ -18,7 +18,7 @@
         </div>
       }
       <!-- Form -->
-      @if (!isLoading()) {
+      @else {
         <div
           [formGroup]="profileForm"
           (ngSubmit)="onProfileSubmit()"

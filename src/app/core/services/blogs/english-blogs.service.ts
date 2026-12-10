@@ -56,13 +56,13 @@ export class EnglishBlogsService {
   private readonly CACHE_EXPIRATION = 5 * 60 * 1000; // 5 minutes
   
   // Fixed: Use Map to store blogs by page instead of single signal
-  private blogsCache = signal<Map<number, EnglishBlogsResponse>>(new Map());
-  private singleBlogCache = signal<Map<string, SingleEnglishBlogResponse>>(new Map());
-  private cacheTimestamps = signal<Map<string, number>>(new Map());
+  private readonly blogsCache = signal<Map<number, EnglishBlogsResponse>>(new Map());
+  private readonly singleBlogCache = signal<Map<string, SingleEnglishBlogResponse>>(new Map());
+  private readonly cacheTimestamps = signal<Map<string, number>>(new Map());
   private inFlightBlogs = new Map<number, Observable<EnglishBlogsResponse>>();
   private inFlightSingleBlog = new Map<string, Observable<SingleEnglishBlogResponse>>();
 
-  getEnglishBlogs(page: number = 1): Observable<EnglishBlogsResponse> {
+  getEnglishBlogs(page = 1): Observable<EnglishBlogsResponse> {
     const cacheKey = `blogs-page-${page}`;
     const cachedData = this.blogsCache().get(page);
 

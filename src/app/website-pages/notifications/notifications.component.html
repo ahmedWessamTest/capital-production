@@ -5,21 +5,21 @@
     [class]="activeTab() === 'general' ? 
       'flex-1 py-3 px-4 rounded-lg bg-white text-blue-600 font-semibold shadow-sm transition-all duration-300 ease-in-out transform' : 
       'flex-1 py-3 px-4 rounded-lg text-gray-600 font-medium hover:text-gray-800 hover:bg-white/50 transition-all duration-200'">
-    {{ lang() == "ar" ? "اشعارات عامه" : "General" }}
+    {{ lang() === "ar" ? "اشعارات عامه" : "General" }}
   </button>
   <button
     (click)="activeTab.set('policies')"
     [class]="activeTab() === 'policies' ? 
       'flex-1 py-3 px-4 rounded-lg bg-white text-blue-600 font-semibold shadow-sm transition-all duration-300 ease-in-out transform' : 
       'flex-1 py-3 px-4 rounded-lg text-gray-600 font-medium hover:text-gray-800 hover:bg-white/50 transition-all duration-200'">
-    {{ lang() == "ar" ? "اشعارات الوثائق" : "Policies" }}
+    {{ lang() === "ar" ? "اشعارات الوثائق" : "Policies" }}
   </button>
   <button
     (click)="activeTab.set('claims')"
     [class]="activeTab() === 'claims' ? 
       'flex-1 py-3 px-4 rounded-lg bg-white text-blue-600 font-semibold shadow-sm transition-all duration-300 ease-in-out transform' : 
       'flex-1 py-3 px-4 rounded-lg text-gray-600 font-medium hover:text-gray-800 hover:bg-white/50 transition-all duration-200'">
-    {{ lang() == "ar" ? "اشعارات المطالبات" : "Claims" }}
+    {{ lang() === "ar" ? "اشعارات المطالبات" : "Claims" }}
   </button>
 </div>
 

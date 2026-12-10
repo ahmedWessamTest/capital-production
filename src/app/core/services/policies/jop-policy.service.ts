@@ -43,20 +43,20 @@ export interface JopPolicyDataCorporate {
 export class JopPolicyService {
   private httpClient: HttpClient = inject(HttpClient);
   /* Leads */
-  createLead(formData: any) {
-    return this.httpClient.post(
+  createLead(formData: FormData | Record<string, unknown>) {
+    return this.httpClient.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(
       `${API_CONFIG.BASE_URL}app-leads/jop-lead`,
       formData
     );
   }
 
   getLead(userId: number) {
-    return this.httpClient.get(
+    return this.httpClient.get<{ data: { jop_main_id: string; jop_second_id: string; [key: string]: unknown }; [key: string]: unknown }>(
       `${API_CONFIG.BASE_URL}app-leads/jop-get/${userId}`
     );
   }
 
-  updateLead(id: number, formData: any) {
+  updateLead(id: number, formData: FormData | Record<string, unknown>) {
     return this.httpClient.post(
       `${API_CONFIG.BASE_URL}app-leads/jop-update/${id}`,
       formData
@@ -64,8 +64,8 @@ export class JopPolicyService {
   }
 
   /* Policies */
-  getInsurancePolicies(empNum?: any): Observable<JobInsurancePolicy> {
-    const params: any = { type: 'jop', ...(empNum && { employee_number: empNum }) };
+  getInsurancePolicies(empNum?: number | string): Observable<JobInsurancePolicy> {
+    const params: Record<string, string | number> = { type: 'jop', ...(empNum ? { employee_number: empNum } : {}) };
     return this.httpClient.get<JobInsurancePolicy>(
       `${API_CONFIG.BASE_URL}app-policies/policies-content/5`,
       {
@@ -74,22 +74,22 @@ export class JopPolicyService {
     );
   }
 
-  getInsuranceChoices(insuranceId: number): Observable<any> {
-    return this.httpClient.get<any>(
+  getInsuranceChoices(insuranceId: number): Observable<unknown> {
+    return this.httpClient.get<unknown>(
       `${API_CONFIG.BASE_URL}app-policies/policies-choices/${insuranceId}`
     );
   }
 
-  storePolicy(formData: any) {
-    return this.httpClient.post(
+  storePolicy(formData: FormData | JopPolicyData | JopPolicyDataCorporate | Record<string, unknown>) {
+    return this.httpClient.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(
       `${API_CONFIG.BASE_URL}app-policies/policies-jop-store`,
       formData
     );
   }
 
   /* Claims */
-  createJobClaim(formData: FormData): Observable<any> {
-    return this.httpClient.post(
+  createJobClaim(formData: FormData): Observable<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this.httpClient.post<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }>(
       `${API_CONFIG.BASE_URL}app-claims/claim-jop-store`,
       formData
     );

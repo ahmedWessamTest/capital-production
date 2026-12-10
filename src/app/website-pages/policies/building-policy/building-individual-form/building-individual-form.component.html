@@ -302,8 +302,7 @@
             "
                                       (selected)="onCountrySelected($event)"
                                       (focused)="onDropdownFocus('country')"
-                                      >
-                                    </app-policy-drop-down>
+                                      />
                                     <div class="error-container flex justify-between">
                                       @if (claimForm.get('country')?.touched &&
                                         claimForm.get('country')?.invalid) {
@@ -893,7 +892,7 @@
                                                                               </ul>
                                                                             </div>
                                                                           }
-                                                                          @if (!selectedPlan()) {
+                                                                          @else {
                                                                             <div class="text-red-500 text-sm">
                                                                               {{
                                                                               "pages.building_policy.form.payment.no_plan_selected" | translate

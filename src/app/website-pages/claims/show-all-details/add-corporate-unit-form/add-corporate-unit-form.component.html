@@ -6,10 +6,11 @@
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
     <!-- Name -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 mb-1">
+      <label for="unit-name" class="block text-sm font-medium text-gray-700 mb-1">
         {{ "pages.add_emp_form.name" | translate }}
       </label>
       <input
+        id="unit-name"
         formControlName="name"
         type="text"
         [placeholder]="'pages.add_emp_form.Enter_employee_name' | translate"
@@ -26,10 +27,11 @@
 
       <!-- Phone -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
+        <label for="unit-phone" class="block text-sm font-medium text-gray-700 mb-1">
           {{ "pages.add_emp_form.phone" | translate }}
         </label>
         <input
+          id="unit-phone"
           formControlName="phone"
           type="text"
           [placeholder]="'pages.add_emp_form.phone_placeholder' | translate"
@@ -46,10 +48,11 @@
 
         <!-- Email -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">
+          <label for="unit-email" class="block text-sm font-medium text-gray-700 mb-1">
             {{ "pages.add_emp_form.email" | translate }}
           </label>
           <input
+            id="unit-email"
             formControlName="email"
             type="email"
             [placeholder]="'pages.add_emp_form.email_placeholder' | translate"

@@ -30,8 +30,9 @@
           <owl-carousel-o [options]="carouselOptions()" #owlCarousel>
             @for (partner of partnerCategories(); track $index; let i = $index) {
               <ng-template carouselSlide [id]="'partner-slide-' + i">
-                <div class="parteners-slider mx-auto max-w-[120px] flex flex-col items-center partener-img" role="group"
+                <div class="parteners-slider mx-auto max-w-[120px] flex flex-col items-center partener-img" role="button" tabindex="0"
                   (click)="goToSlide('partner-slide-' + i)"
+                  (keydown.enter)="goToSlide('partner-slide-' + i)"
                   [attr.aria-label]="'Partner ' + (i + 1) + ' of ' + partnerCategories().length">
                   <img [src]="partner.image" [alt]="partner.alt" [attr.loading]="i === 0 ? 'eager' : 'lazy'"
                     [attr.fetchpriority]="i === 0 ? 'high' : 'auto'"

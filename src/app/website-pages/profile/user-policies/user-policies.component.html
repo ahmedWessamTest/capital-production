@@ -45,7 +45,7 @@
           }
 
           <!-- Policy Cards -->
-          @if (!isLoading()) {
+          @else {
             <div class="flex gap-2 w-full">
               <button
                 (click)="switchTab('current')"
@@ -85,11 +85,7 @@
                 {{ "pages.user_policies.tabs.previous" | translate }}
               </button>
             </div>
-            @if (getAllPoliciesSorted().length === 0) {
-              <div class="text-center text-gray-500 text-lg py-8">
-                {{ "pages.user_policies.no_data" | translate }}
-              </div>
-            }
+            
             @for (policy of getAllPoliciesSorted(); track policy) {
               <div class="card relative">
                 <!-- Expiring Soon Banner -->
@@ -122,7 +118,7 @@
                             getPolicyStatus(policy.type, policy) === 'Expired'
                         }"
                       ></div>
-                      @if (policy.type == 'jop') {
+                      @if (policy.type === 'jop') {
                         {{ "Professional.title" | translate }}
                         }@else {
                         {{ getPolicyTypeName(policy.type) }}
@@ -149,7 +145,7 @@
                           | translate
                       "
                       [ngClass]="{
-                        'max-w-[125px]':policy.type== 'jop'
+                        'max-w-[125px]':policy.type=== 'jop'
                       }"
                       />
                     </div>
@@ -255,7 +251,11 @@
                     class="car-img absolute -top-5 -end-5 w-[180px] z-10 h-[180px]"
                     />
                   </div>
-                }
+                } @empty {
+              <div class="text-center text-gray-500 text-lg py-8">
+                {{ "pages.user_policies.no_data" | translate }}
+              </div>
+            }
               }
             </div>
           </div>

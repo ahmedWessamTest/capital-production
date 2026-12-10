@@ -9,7 +9,7 @@
               <div class="h-10 bg-gray-200 rounded w-3/4 mx-auto md:mx-0"></div>
             </div>
           }
-          @if (!isLoading()) {
+          @else {
             <div
               class="max-w-full rtl:text-right lg:max-w-[417px] leading-[35px] md:leading-[45px] text-2xl md:text-3xl lg:text-4xl">
               {{ lang() === "ar" ? aboutDownload()?.ar_title : aboutDownload()?.en_title }}
@@ -21,7 +21,7 @@
               <div class="h-6 bg-gray-200 rounded w-5/6 mt-2"></div>
             </div>
           }
-          @if (!isLoading()) {
+          @else {
             <div class="text-lg md:text-xl max-w-full lg:max-w-[780px]">
               {{ lang() === "ar" ? aboutDownload()?.ar_text : aboutDownload()?.en_text }}
             </div>
@@ -34,26 +34,24 @@
               <div class="h-6 bg-gray-200 rounded w-1/4 mx-auto"></div>
             </div>
           }
-          @if (!isLoading()) {
+          @else {
             <div class="text-lg md:text-xl font-semibold text-center leading-[30px] text-semi-black">
               {{ "pages.footer.data.downloadapp" | translate }}
             </div>
           }
           <div class="flex gap-1 justify-center lg:justify-start">
-            @if (aboutDownload()?.ios_download_link; as iosLink) {
-              <a [href]="iosLink" target="_blank" rel="noopener noreferrer">
-                <img loading="lazy" src="assets/footer/apple.png" alt="Download from App Store"
-                  class="w-auto h-12 md:h-14" />
+              @if (aboutDownload()?.ios_download_link; as iosLink) {
+                <a [href]="iosLink" target="_blank" rel="noopener noreferrer">
+                  <img loading="lazy" src="assets/footer/apple.png" alt="Download from App Store"
+                    class="w-auto h-12 md:h-14" />
                 </a>
-              } @else {
               }
               @if (aboutDownload()?.android_download_link; as androidLink) {
                 <a [href]="androidLink" target="_blank" rel="noopener noreferrer">
                   <img loading="lazy" src="assets/footer/google.png" alt="Download from Google Play"
                     class="w-auto h-12 md:h-14" />
-                  </a>
-                } @else {
-                }
+                </a>
+              }
               </div>
             </div>
           </div>
@@ -85,7 +83,7 @@
                   <div class="h-6 bg-gray-200 rounded w-5/6 mt-2"></div>
                 </div>
               }
-              @if (!isLoading()) {
+              @else {
                 <div
                   class="leading-[26px] md:leading-[35px] text-center lg:text-start text-lg md:text-[23px] word-spacing-ar">
                   {{ "pages.footer.data.companyInfo" | translate }}
@@ -105,7 +103,6 @@
                         rel="noopener noreferrer">
                         <img loading="lazy" [src]="social.icon" [alt]="social.name" class="object-cover w-full" />
                       </a>
-                    } @else {
                     }
                   }
                   @if (footerData().contact.whatsapp) {
@@ -113,9 +110,8 @@
                       class="flex items-center justify-center hover:opacity-80  rounded-[5px] hover:shadow-2xl w-8 h-8">
                       <img src="/assets/icons/whats-footer.png" alt="WhatsApp Icon"
                         class="object-cover w-10/12 rounded-sm bg-white" />
-                      </a>
-                    } @else {
-                    }
+                    </a>
+                  }
                   </div>
                 </div>
               </div>
@@ -136,7 +132,6 @@
                       </div>
                     </a>
                   </div>
-                } @else {
                 }
                 @if (isLoading()) {
                   <div class="animate-pulse">
@@ -163,7 +158,6 @@
                       </div>
                     </a>
                   </div>
-                } @else {
                 }
                 <div class="flex flex-wrap gap-4 sm:gap-8 lg:gap-6 items-start sm:items-center">
                   @if (isLoading()) {
@@ -180,7 +174,6 @@
                         </div>
                       </a>
                     </div>
-                  } @else {
                   }
                   @if (isLoading()) {
                     <div class="animate-pulse">
@@ -196,7 +189,6 @@
                         </div>
                       </a>
                     </div>
-                  } @else {
                   }
                   @if (isLoading()) {
                     <div class="animate-pulse">
@@ -212,7 +204,6 @@
                         </div>
                       </a>
                     </div>
-                  } @else {
                   }
                   @if (isLoading()) {
                     <div class="animate-pulse">
@@ -228,7 +219,6 @@
                         </div>
                       </a>
                     </div>
-                  } @else {
                   }
                 </div>
               </div>
@@ -239,7 +229,7 @@
                     <div class="h-6 bg-gray-200 rounded w-1/4"></div>
                   </div>
                 }
-                @if (!isLoading()) {
+                @else {
                   <div class="mb-4 font-bold text-lg md:text-xl">
                     {{ lang() === "ar" ? "استكشف" : "Explore" }}
                   </div>
@@ -253,14 +243,13 @@
                     <div class="h-6 bg-gray-200 rounded w-1/2 mt-2"></div>
                   </div>
                 }
-                @if (!isLoading()) {
+                @else {
                   <div class="flex gap-2 flex-col text-base md:text-lg">
                     @for (nav of footerData().navigation; track nav; let i = $index) {
                       @if (nav.path) {
                         <a [routerLink]="['/' + lang(), nav.path]" class="hover:opacity-80 cursor-pointer">
                           {{ lang() === "ar" ? nav.ar_name : nav.en_name }}
                         </a>
-                      } @else {
                       }
                     }
                   </div>
@@ -279,19 +268,17 @@
                   <div class="h-4 bg-gray-200 rounded w-1/2"></div>
                 </div>
               }
-              @if (!isLoading()) {
+              @else {
                 <div class="text-sm sm:text-lg md:text-xl lg:text-2xl text-center">
                   {{ lang() === "ar" ? "حقوق النشر محفوظة " : "All Copy Right " }}
                   {{ footerData().copyright.year }}
                   {{ lang() === "ar" ? "بواسطة" : "By" }}
                 </div>
-              }
-              @if (!isLoading()) {
                 <a href="https://digitalbondmena.com/" target="_blank" rel="noopener noreferrer">
                   <img loading="lazy" src="assets/footer/digital-bond.png"
                     alt="{{ lang() === 'ar' ? ' ديجيتال بوند' : 'Digital Bond' }}" class="w-auto h-6 md:h-8" />
-                  </a>
-                }
+                </a>
+              }
               </div>
             </div>
           </div>

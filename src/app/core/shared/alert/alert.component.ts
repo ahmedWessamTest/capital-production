@@ -1,6 +1,6 @@
 import { animate, state, style, transition, trigger, keyframes } from '@angular/animations';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -16,6 +16,7 @@ import { Router } from '@angular/router';
   styleUrls: ['./alert.component.css'],
   host: {
     '[class.visible]': 'showAlert()',
+    '(document:keydown.escape)': 'onEscapeKey($event)',
   },
   animations: [
     trigger('fadeAnimation', [
@@ -49,7 +50,8 @@ import { Router } from '@angular/router';
   ],
 })
 export class AlertComponent implements OnInit, OnDestroy {
-  private autoCloseTimer: any;
+  private autoCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly document = inject(DOCUMENT);
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
   private destroyRef = inject(DestroyRef);
@@ -65,26 +67,26 @@ export class AlertComponent implements OnInit, OnDestroy {
 
   otpDigits: string[] = ['', '', '', '', '', '']; // legacy, unused
   /** Reset secret: 64-char hex sent by email. */
-  otpSecret = signal('');
-  errorMessage = signal('');
-  shakeState = signal('');
-  isVerifying = signal(false);
-  resendTimer = signal(0);
-  canResend = signal(false);
+  readonly otpSecret = signal('');
+  readonly errorMessage = signal('');
+  readonly shakeState = signal('');
+  readonly isVerifying = signal(false);
+  readonly resendTimer = signal(0);
+  readonly canResend = signal(false);
 
-  isOtpType = computed(() => this.alertConfig()?.alertType === AlertType.OTP);
-  isNotificationType = computed(() => this.alertConfig()?.alertType === AlertType.NOTIFICATION);
-  isCallRequestType = computed(() => this.alertConfig()?.alertType === AlertType.CALL_REQUEST);
-  isGeneralType = computed(() => this.alertConfig()?.alertType === AlertType.GENERAL);
+  readonly isOtpType = computed(() => this.alertConfig()?.alertType === AlertType.OTP);
+  readonly isNotificationType = computed(() => this.alertConfig()?.alertType === AlertType.NOTIFICATION);
+  readonly isCallRequestType = computed(() => this.alertConfig()?.alertType === AlertType.CALL_REQUEST);
+  readonly isGeneralType = computed(() => this.alertConfig()?.alertType === AlertType.GENERAL);
 
-  handleAlertClick(event: MouseEvent): void {
+  handleAlertClick(event: Event): void {
     if (this.isNotificationType()) {
       event.stopPropagation();
       this._alertService.hide();
     }
   }
 
-  translatedTitle = computed(() => {
+  readonly translatedTitle = computed(() => {
     const config = this.alertConfig();
     if (!config) return '';
     return config.translationKeys?.title
@@ -92,7 +94,7 @@ export class AlertComponent implements OnInit, OnDestroy {
       : config.title || '';
   });
 
-  translatedMessages = computed(() => {
+  readonly translatedMessages = computed(() => {
     const config = this.alertConfig();
     if (!config) return [];
     if (!config.messages) {
@@ -108,7 +110,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     );
   });
 
-  translatedButtonLabel = computed(() => {
+  readonly translatedButtonLabel = computed(() => {
     const config = this.alertConfig();
     if (!config) return '';
     return config.translationKeys?.buttonLabel
@@ -116,7 +118,7 @@ export class AlertComponent implements OnInit, OnDestroy {
       : config.buttonLabel || '';
   });
 
-  translatedConfirmText = computed(() => {
+  readonly translatedConfirmText = computed(() => {
     const config = this.alertConfig();
     if (!config) return '';
     return config.translationKeys?.confirmText
@@ -124,7 +126,7 @@ export class AlertComponent implements OnInit, OnDestroy {
       : config.confirmText || '';
   });
 
-  translatedCancelText = computed(() => {
+  readonly translatedCancelText = computed(() => {
     const config = this.alertConfig();
     if (!config) return '';
     return config.translationKeys?.cancelText
@@ -132,7 +134,7 @@ export class AlertComponent implements OnInit, OnDestroy {
       : config.cancelText || '';
   });
 
-  translatedEmail = computed(() => {
+  readonly translatedEmail = computed(() => {
     const config = this.alertConfig();
     if (!config?.email) return '';
     const [name, domain] = config.email.split('@');
@@ -172,8 +174,8 @@ export class AlertComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.isBrowser && typeof document !== 'undefined') {
-      document.body.style.overflow = '';
+    if (this.isBrowser && this.document?.body) {
+      this.document.body.style.overflow = '';
     }
 
     this.clearAutoCloseTimer();
@@ -239,15 +241,15 @@ export class AlertComponent implements OnInit, OnDestroy {
 
       element.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
-          if (e.shiftKey && document.activeElement === firstElement) {
+          if (e.shiftKey && this.document.activeElement === firstElement) {
             e.preventDefault();
             lastElement.focus();
-          } else if (!e.shiftKey && document.activeElement === lastElement) {
+          } else if (!e.shiftKey && this.document.activeElement === lastElement) {
             e.preventDefault();
             firstElement.focus();
           }
         } else if (this.isOtpType() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-          const activeElement = document.activeElement as HTMLElement;
+          const activeElement = this.document.activeElement as HTMLElement;
           const currentIndex = otpInputs.indexOf(activeElement);
 
           if (currentIndex !== -1) {
@@ -268,7 +270,6 @@ export class AlertComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
   onEscapeKey(event: Event): void {
     if (!this.isBrowser) return;
 
@@ -280,7 +281,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     }
   }
 
-  onBackdropClick(event: MouseEvent): void {
+  onBackdropClick(event: Event): void {
     const config = this.alertConfig();
     if (config?.disableBackdropClose) return;
     if (config?.alertType === AlertType.NOTIFICATION) {
@@ -342,7 +343,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     if (config?.onVerify) {
       try {
         config.onVerify(otp);
-      } catch (error) {
+      } catch (_error) {
         this.errorMessage.set(this._translateService.instant('Invalid_OTP'));
         this.otpSecret.set('');
         this.isVerifying.set(false);
@@ -405,7 +406,7 @@ export class AlertComponent implements OnInit, OnDestroy {
     }
   }
 
-  onBackspace(event: any, index: number): void {
+  onBackspace(event: KeyboardEvent, index: number): void {
     const input = event.target as HTMLInputElement;
     if (input.value === '' && index > 0) {
       const prevInput = this._elementRef.nativeElement.querySelector(`#otp-digit-${index - 1}`);

@@ -254,8 +254,7 @@
               "
                                   (selected)="onPositionSelected($event)"
                                   (focused)="onDropdownFocus('jop_title')"
-                                  >
-                                </app-policy-drop-down>
+                                  />
                                 <!-- Custom job title input - shown when "Other" is selected -->
                                 @if (claimForm.get('jop_title')?.value === 'Other') {
                                   <div class="mt-4">
@@ -419,6 +418,7 @@
                                               <!-- ID Document Upload (Required) -->
                                               <div class="flex flex-col mb-4">
                                                 <label
+                                                  for="idDocument"
                                                   class="text-[#3C3C3C] font-Alexandria mb-2 text-[16px] font-[400] leading-5"
                                                   >
                                                   {{
@@ -496,6 +496,7 @@
                                                   <!-- Occupation Document Upload (Optional) -->
                                                   <div class="flex flex-col mb-4">
                                                     <label
+                                                      for="occupationDocument"
                                                       class="text-[#3C3C3C] font-Alexandria mb-2 text-[16px] font-[400] leading-5"
                                                       >
                                                       {{
@@ -1095,7 +1096,7 @@
                                                                                         </ul>
                                                                                       </div>
                                                                                     }
-                                                                                    @if (!selectedPlan()) {
+                                                                                    @else {
                                                                                       <div class="text-red-500 text-sm">
                                                                                         {{
                                                                                         "pages.building_policy.form.payment.no_plan_selected"

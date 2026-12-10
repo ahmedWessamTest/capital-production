@@ -10,7 +10,7 @@ import {
   SupportedLanguage,
 } from './translate-browser.loader';
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class ServerTranslateLoader implements TranslateLoader {
   private readonly transferState = inject(TransferState);
   private static readonly cache = new Map<SupportedLanguage, TranslationObject>();

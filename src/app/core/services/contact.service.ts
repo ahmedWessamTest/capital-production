@@ -34,10 +34,10 @@ export class ContactService {
   private readonly CACHE_EXPIRATION = 5 * 60 * 1000;
   
   // Cache signals
-  private contactFormCache = signal<ContactFormResponse | null>(null);
+  private readonly contactFormCache = signal<ContactFormResponse | null>(null);
   
   // Cache timestamps
-  private cacheTimestamp = signal<number>(0);
+  private readonly cacheTimestamp = signal<number>(0);
   
   // Signal getter
   get contactForm() {

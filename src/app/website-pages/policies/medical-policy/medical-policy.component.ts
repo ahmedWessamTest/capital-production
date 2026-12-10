@@ -1,8 +1,7 @@
 
 
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, OnInit, ElementRef, AfterViewInit, inject, PLATFORM_ID, signal, viewChild, viewChildren } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { GovernorateOption } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
@@ -40,6 +39,7 @@ import { LeadTypeConfig, LeadTypeSelectorComponent } from "@core/shared/lead-typ
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MedicalPolicyComponent implements OnInit, AfterViewInit {
+  private readonly document = inject(DOCUMENT);
   private medicalInsuranceService = inject(MedicalInsuranceService);
   public translate = inject(TranslateService);
   public languageService = inject(LanguageService);
@@ -195,7 +195,7 @@ export class MedicalPolicyComponent implements OnInit, AfterViewInit {
     setTimeout(() => {
 
       if (isPlatformBrowser(this.platformId)) {
-        const formElement = document.getElementById('policy-form');
+        const formElement = this.document.getElementById('policy-form');
         if (formElement) {
           formElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -206,7 +206,7 @@ export class MedicalPolicyComponent implements OnInit, AfterViewInit {
   ngAfterViewInit() {
     setTimeout(() => {
       if (isPlatformBrowser(this.platformId)) {
-        const elements = document.querySelectorAll<HTMLElement>('.plan-card');
+        const elements = this.document.querySelectorAll<HTMLElement>('.plan-card');
         let maxHeight = 0;
 
         elements.forEach(el => {
@@ -224,8 +224,10 @@ export class MedicalPolicyComponent implements OnInit, AfterViewInit {
     }, 100);
   }
 
-  onLeadTypeSelected(value: any): void {
-    this.userSelectedLead.set(value);
+  onLeadTypeSelected(value: string): void {
+    if (value === 'corporate' || value === 'individual') {
+      this.userSelectedLead.set(value);
+    }
   }
   selectFrom() {
     this.leadType.set(this.userSelectedLead());

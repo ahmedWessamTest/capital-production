@@ -1,7 +1,7 @@
 
 <div class="blogs-slider cursor-grab px-2 md:px-12 my-20">
   <div class="!mt-20">
-    <app-heading [headingText]="'blogs' | translate" class="-mt-10"></app-heading>
+    <app-heading [headingText]="'blogs' | translate" class="-mt-10" />
   </div>
   <owl-carousel-o #owlCarousel [options]="customOptions()" (translated)="onTranslated($event)">
     @if (!isLoading() && !isLanguageChanging()) {

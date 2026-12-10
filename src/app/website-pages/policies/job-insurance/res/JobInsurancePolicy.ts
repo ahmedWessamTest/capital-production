@@ -1,6 +1,6 @@
 export interface JobInsurancePolicy {
   category: JopCategory;
-  types: any;
+  types: unknown;
 }
 
 export interface JopCategory {

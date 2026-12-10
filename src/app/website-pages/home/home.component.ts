@@ -27,7 +27,7 @@ import { Counter, Slider, HomeDataResponse, Testimonial, UpdatedGenericDataServi
   ],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css'],
-
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent implements OnInit {
   private readonly genericDataService = inject(UpdatedGenericDataService);

@@ -77,8 +77,8 @@
         </div>
         @if (!isLast) {
 <hr class="mt-4 text-[#b2b2b2b3] max-w-sm" [ngClass]="{
-          'ms-auto': (comment.role == 'user' && !isRTL()) || (comment.role !== 'user' && isRTL()),
-          'me-auto': (comment.role !== 'user' && !isRTL()) || (comment.role == 'user' && isRTL())
+          'ms-auto': (comment.role === 'user' && !isRTL()) || (comment.role !== 'user' && isRTL()),
+          'me-auto': (comment.role !== 'user' && !isRTL()) || (comment.role === 'user' && isRTL())
         }" />
         }
       </div>
@@ -96,7 +96,7 @@
               @if (isImageFile(file)) {
                 <img [src]="getFilePreview(file)" alt="preview" class="w-10 h-10 object-cover rounded" />
               }
-              @if (!isImageFile(file)) {
+              @else {
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M14.5625 11.0912L10.7321 15.1827C10.4072 15.5457 9.9448 15.7557 9.45756 15.7614C8.97037 15.767 8.50318 15.5678 8.16989 15.2124C7.43365 14.4439 7.44602 13.2279 8.19773 12.4745L13.3423 6.97275C13.9099 6.34099 14.7175 5.97797 15.5668 5.97304C16.4159 5.9681 17.2277 6.3217 17.8025 6.94683C19.0286 8.30174 19.0199 10.3678 17.7823 11.7123L12.3276 17.5404C11.5514 18.3197 10.4887 18.7453 9.38918 18.7175C8.28962 18.6897 7.24987 18.211 6.51389 17.3936C4.83165 15.496 4.87326 12.629 6.6099 10.7811L11.7622 5.28027" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -159,7 +159,7 @@
             @if (!isSubmitting()) {
               <span>{{ 'pages.comments.send' | translate }}</span>
             }
-            @if (isSubmitting()) {
+            @else {
               <span>{{ 'pages.comments.sending' | translate }}</span>
             }
           </button>

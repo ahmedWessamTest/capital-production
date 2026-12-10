@@ -96,7 +96,7 @@ export interface JopClaim {
 }
 
 export interface UserClaimsResponse {
-  user: any; // You can define a proper interface if needed
+  user: Record<string, unknown> | null; // You can define a proper interface if needed
   medical: MedicalClaim[];
   motor: MotorClaim[];
   building: BuildingClaim[];
@@ -198,7 +198,7 @@ export class ClaimsService {
   createMedicalClaimComment(
     claimId: number,
     payload: CreateCommentPayload
-  ): Observable<any> {
+  ): Observable<unknown> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -217,7 +217,7 @@ export class ClaimsService {
   createMotorClaimComment(
     claimId: number,
     payload: CreateCommentPayload
-  ): Observable<any> {
+  ): Observable<unknown> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -236,7 +236,7 @@ export class ClaimsService {
   createBuildingClaimComment(
     claimId: number,
     payload: CreateCommentPayload
-  ): Observable<any> {
+  ): Observable<unknown> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(
@@ -255,7 +255,7 @@ export class ClaimsService {
   createJopClaimComment(
     claimId: number,
     payload: CreateCommentPayload
-  ): Observable<any> {
+  ): Observable<unknown> {
     this.validateCommentPayload(payload);
     const formData = this.createFormData(payload);
     const request = new HttpRequest(

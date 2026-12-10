@@ -1,11 +1,11 @@
 <section class="my-16" aria-label="Our Clients Section">
-  <app-heading [headingText]="'Clients' | translate" [showStartSvg]="true" [showEndSvg]="false"></app-heading>
+  <app-heading [headingText]="'Clients' | translate" [showStartSvg]="true" [showEndSvg]="false" />
 
   <div
     class="clients-slider relative mx-auto max-w-[1280px] bg-primary-300 py-4 rounded-[100px] cursor-grab flex items-center justify-center"
     role="region" aria-roledescription="carousel" aria-label="Client Logos Carousel">
-    <button type="button" class="absolute cursor-pointer z-10"
-      [class]="isRtl() ? 'right-8 md:right-12' : 'left-8 md:left-12'" (click)="prev()"
+    <button type="button" [class]="'absolute cursor-pointer z-10 ' + (isRtl() ? 'right-8 md:right-12' : 'left-8 md:left-12')"
+      (click)="prev()"
       [attr.aria-label]="isRtl() ? 'Next client logo' : 'Previous client logo'">
       <img [src]="isRtl() ? '/assets/clients/arrow-next.svg' : '/assets/clients/arrow-prev.svg'"
         [alt]="isRtl() ? 'Next arrow icon' : 'Previous arrow icon'" [class.rtl-flip]="isRtl()" loading="lazy"
@@ -30,8 +30,8 @@
       </owl-carousel-o>
     </div>
 
-    <button type="button" class="absolute cursor-pointer z-10"
-      [class]="isRtl() ? 'left-8 md:left-12' : 'right-8 md:right-12'" (click)="next()"
+    <button type="button" [class]="'absolute cursor-pointer z-10 ' + (isRtl() ? 'left-8 md:left-12' : 'right-8 md:right-12')"
+      (click)="next()"
       [attr.aria-label]="isRtl() ? 'Previous client logo' : 'Next client logo'">
       <img [src]="isRtl() ? '/assets/clients/arrow-prev.svg' : '/assets/clients/arrow-next.svg'"
         [alt]="isRtl() ? 'Previous arrow icon' : 'Next arrow icon'" [class.rtl-flip]="isRtl()" loading="lazy"

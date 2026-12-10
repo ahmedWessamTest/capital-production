@@ -5,6 +5,6 @@ export function cloneFormData(formData: FormData): FormData {
   });
   return newFormData;
 }
-export const formDataToObject = (formData: FormData): Record<string, any> => {
+export const formDataToObject = (formData: FormData): Record<string, FormDataEntryValue> => {
   return Object.fromEntries(formData.entries());
 };

@@ -54,6 +54,6 @@ import { UpdatedGenericDataService } from '@core/services/updated-general.servic
 })
 export class WhatsappFloatComponent {
   private genericDataService = inject(UpdatedGenericDataService);
-  private contactResponse = toSignal(this.genericDataService.getContactData());
+  private readonly contactResponse = toSignal(this.genericDataService.getContactData());
   readonly contactData = computed(() => this.contactResponse()?.contact ?? null);
 }

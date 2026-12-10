@@ -395,8 +395,7 @@
           "
                                                   (selected)="onPositionSelected($event)"
                                                   (focused)="onDropdownFocus('company_employee_avg')"
-                                                  >
-                                                </app-policy-drop-down>
+                                                  />
                                                 <div class="error-container flex justify-between">
                                                   @if(claimForm.get('company_employee_avg')?.touched &&
                                                     claimForm.get('company_employee_avg')?.invalid) {
@@ -947,7 +946,7 @@
                                                                                   </ul>
                                                                                 </div>
                                                                               }
-                                                                              @if (!selectedPlan()) {
+                                                                              @else {
                                                                                 <div class="text-red-500 text-sm">
                                                                                   {{ "pages.medical_policy.form.payment.no_plan_selected" | translate }}
                                                                                 </div>

@@ -5,17 +5,22 @@ import { AuthService } from '@core/services/auth/auth.service';
 import { PoliciesService, UserPoliciesResponse } from '@core/services/profile/user-policies.service';
 import { ClaimsService, UserClaimsResponse } from '@core/services/profile/user-claims.service';
 
+export interface ExpiringPolicyItem {
+  end_date: string | null;
+  active_status?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class NotificationService {
-  private readonly _expiringPolicies = signal<any[]>([]);
+  private readonly _expiringPolicies = signal<ExpiringPolicyItem[]>([]);
   readonly expiringPolicies = this._expiringPolicies.asReadonly();
   private authService = inject(AuthService);
   private policiesService = inject(PoliciesService);
   private claimsService = inject(ClaimsService);
 
-  setExpiringPolicies(policies: any[]) {
+  setExpiringPolicies(policies: ExpiringPolicyItem[]) {
     this._expiringPolicies.set(policies);
   }
 
@@ -62,7 +67,7 @@ export class NotificationService {
 
   private formatInputDate(date: string | null): Date | null {
     if (!date) return null;
-    const dateParts = date.split(/[-\/]/);
+    const dateParts = date.split(/[-/]/);
     let year: number, month: number, day: number;
     if (dateParts[0].length === 4) {
       [year, month, day] = dateParts.map(Number);
@@ -86,7 +91,7 @@ export class NotificationService {
     return endDate >= today && endDate <= tenDaysFromNow;
   }
 
-  private getPolicyStatus(policy: any): string {
+  private getPolicyStatus(policy: ExpiringPolicyItem): string {
     const isCanceled = policy.active_status === 'canceled';
     const endDate = this.formatInputDate(policy.end_date);
     const today = new Date();

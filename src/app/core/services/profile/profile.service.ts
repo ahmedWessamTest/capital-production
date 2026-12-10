@@ -69,7 +69,7 @@ export class ProfileService {
     return this._http.get<UserDataResponse>(`${this.baseUrl}app-profile/userdata/${userId}`);
   }
 
-  updateProfile(payload: UpdateProfilePayload): Observable<any> {
+  updateProfile(payload: UpdateProfilePayload): Observable<Record<string, unknown>> {
     const userId = this._authService.getUserId();
     if (!userId) {
       console.error('User ID not found. Cannot update profile.');
@@ -82,7 +82,7 @@ export class ProfileService {
     if (payload.gender) {
       formData.append('gender', payload.gender);
     }
-    return this._http.post<any>(`${this.baseUrl}app-profile/updateprofile/${userId}`, formData);
+    return this._http.post<Record<string, unknown>>(`${this.baseUrl}app-profile/updateprofile/${userId}`, formData);
   }
 
   updatePassword(payload: UpdatePasswordPayload): Observable<UpdatePasswordResponse> {
@@ -100,7 +100,7 @@ export class ProfileService {
     return this._http.post<UpdatePasswordResponse>(`${this.baseUrl}app-profile/updatepassword/${userId}`, formData);
   }
 
-  deactivateUser(payload: DeactivateUserPayload): Observable<any> {
+  deactivateUser(payload: DeactivateUserPayload): Observable<Record<string, unknown>> {
     const userId = this._authService.getUserId();
     if (!userId) {
       console.error('User ID not found. Cannot deactivate user.');
@@ -108,15 +108,15 @@ export class ProfileService {
     }
     const formData = new FormData();
     formData.append('deactive_status', payload.deactive_status.toString());
-    return this._http.post<any>(`${this.baseUrl}app-profile/deactiveuser/${userId}`, formData);
+    return this._http.post<Record<string, unknown>>(`${this.baseUrl}app-profile/deactiveuser/${userId}`, formData);
   }
 
-  deleteUser(): Observable<any> {
+  deleteUser(): Observable<Record<string, unknown>> {
     const userId = this._authService.getUserId();
     if (!userId) {
       console.error('User ID not found. Cannot delete user.');
       throw new Error('User ID not found');
     }
-    return this._http.post<any>(`${this.baseUrl}app-profile/deleteuser/${userId}`,{});
+    return this._http.post<Record<string, unknown>>(`${this.baseUrl}app-profile/deleteuser/${userId}`,{});
   }
 }

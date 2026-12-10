@@ -127,7 +127,7 @@ export class BuildingInsuranceService {
   private baseUrl = API_CONFIG.BASE_URL;
 
   // Signals for state management
-  private buildingData = signal<BuildingDataResponse | null>(null);
+  private readonly buildingData = signal<BuildingDataResponse | null>(null);
   public buildingData$ = this.buildingData.asReadonly();
 
   // Methods to organize the data for easier access
@@ -159,7 +159,7 @@ export class BuildingInsuranceService {
   // API call to fetch building data
   fetchBuildingData(buildingsNum?: number): Observable<BuildingDataResponse> {
     // Add the type parameter as a query parameter
-    const params: any = { type: 'building', ...(buildingsNum && { employee_number: buildingsNum }) };
+    const params: Record<string, string | number> = { type: 'building', ...(buildingsNum ? { employee_number: buildingsNum } : {}) };
 
     return this._http.get<BuildingDataResponse>(
       `${this.baseUrl}app-policies/policies-content/3`,
@@ -172,25 +172,25 @@ export class BuildingInsuranceService {
   }
 
   // API call to submit building policy
-  submitBuildingPolicy(policyData: BuildingPolicyData): Observable<any> {
-    return this._http.post(`${this.baseUrl}app-policies/policies-building-store`, policyData);
+  submitBuildingPolicy(policyData: BuildingPolicyData): Observable<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-policies/policies-building-store`, policyData);
   }
 
   // API call to create a building lead
-  createBuildingLead(formData: FormData): Observable<any> {
+  createBuildingLead(formData: FormData): Observable<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
     // Set default category_id to 3 if not provided
     if (!formData.has('category_id')) {
       formData.append('category_id', '3');
     }
 
-    return this._http.post(`${this.baseUrl}app-leads/building-lead`, formData);
+    return this._http.post<{ data: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-leads/building-lead`, formData);
   }
 
   // API call to update a building lead
-  updateBuildingLead(leadId: number, formData: FormData): Observable<any> {
-    return this._http.post(`${this.baseUrl}app-leads/building-update/${leadId}`, formData);
+  updateBuildingLead(leadId: number, formData: FormData): Observable<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-leads/building-update/${leadId}`, formData);
   }
-  createBuildingClaim(formData: FormData): Observable<any> {
-    return this._http.post(`${this.baseUrl}app-claims/claim-building-store`, formData)
+  createBuildingClaim(formData: FormData | Record<string, unknown>): Observable<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }> {
+    return this._http.post<{ data?: { id: number; [key: string]: unknown }; [key: string]: unknown }>(`${this.baseUrl}app-claims/claim-building-store`, formData)
   }
 }

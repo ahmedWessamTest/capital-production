@@ -1,8 +1,8 @@
 
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, HostListener, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth/auth.service';
@@ -30,8 +30,14 @@ interface SocialLink {
   styleUrls: ['./navbar.component.css'],
   imports: [TranslatePipe, RouterLink, RouterLinkActive, PhoneFormatPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:scroll)': 'onWindowScroll()',
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'onEscapeKey()',
+  },
 })
 export class NavbarComponent implements OnInit {
+  private readonly document = inject(DOCUMENT);
   private router = inject(Router);
   public languageService = inject(LanguageService);
   public authService = inject(AuthService);
@@ -155,7 +161,7 @@ export class NavbarComponent implements OnInit {
 
   private getCurrentScrollY(): number {
     if (isPlatformBrowser(this.platformId)) {
-      return Math.max(0, window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0);
+      return Math.max(0, window.pageYOffset || this.document.documentElement.scrollTop || this.document.body.scrollTop || 0);
     }
     return 0; // Return 0 for server-side rendering
   }
@@ -211,7 +217,6 @@ export class NavbarComponent implements OnInit {
     this.lastScrollY = currentScrollY;
   }
 
-  @HostListener('window:scroll')
   onWindowScroll(): void {
     if (isPlatformBrowser(this.platformId) && !this.ticking) {
       this.ticking = true;
@@ -285,7 +290,7 @@ export class NavbarComponent implements OnInit {
     this.isLanguageMenuOpen.set(false);
   }
 
-  selectOption(option: string): void {
+  selectOption(_option: string): void {
     this.isMenuOpen.set(false);
     this.isTabletMenuOpen.set(false);
   }
@@ -354,7 +359,6 @@ export class NavbarComponent implements OnInit {
     this.isMobileInsuranceOpen.set(false);
   }
 
-  @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
     if (isPlatformBrowser(this.platformId) && event.target instanceof Element) {
       if (!event.target.closest('.nav-link.group') &&
@@ -370,7 +374,6 @@ export class NavbarComponent implements OnInit {
     }
   }
 
-  @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (isPlatformBrowser(this.platformId)) {
       if (this.isMobileMenuOpen()) {

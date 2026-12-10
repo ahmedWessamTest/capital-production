@@ -20,7 +20,7 @@ export interface GovernorateOption {
   code?: string;
   en_name?: string;
   ar_name?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 @Component({
@@ -38,7 +38,7 @@ export class PolicyDropDownComponent {
   readonly governorates = input<GovernorateOption[]>([]);
   readonly displayProperty = input<string>('name');
   readonly valueProperty = input<string>('id');
-  readonly selectedValue = input<any>(null);
+  readonly selectedValue = input<unknown>(null);
   readonly showError = input<boolean>(false);
 
   readonly selected = output<GovernorateOption>();
@@ -80,7 +80,7 @@ export class PolicyDropDownComponent {
     }
   }
 
-  onEscapeKey(event: KeyboardEvent) {
+  onEscapeKey(_event: KeyboardEvent) {
     this.isDropdownOpen.set(false);
     if (!this.selectedGovernorate() && this.searchValue()) {
       this.searchValue.set('');
@@ -171,13 +171,13 @@ export class PolicyDropDownComponent {
 
   getButtonClasses(governorate: GovernorateOption): string {
     const baseClasses =
-      'px-3 py-2 rounded-full border text-sm font-medium transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300';
+      'px-3 py-2 cursor-pointer rounded-full border text-sm font-medium transition-all duration-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-300';
     return this.isSelected(governorate)
       ? `${baseClasses} bg-blue-500 text-white border-blue-500 shadow-md`
       : `${baseClasses} bg-white text-gray-700 border-gray-300 hover:bg-blue-50 hover:border-blue-300`;
   }
 
-  trackByFn = (index: number, item: GovernorateOption): any => {
+  trackByFn = (index: number, item: GovernorateOption): unknown => {
     const vp = this.valueProperty();
     return item[vp] ?? item.id ?? index;
   };

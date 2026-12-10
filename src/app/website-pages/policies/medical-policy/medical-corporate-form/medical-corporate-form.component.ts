@@ -1,11 +1,10 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, PLATFORM_ID, signal, viewChild, viewChildren } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, PLATFORM_ID, signal, viewChild, viewChildren, OnInit, AfterViewInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GovernorateOption, PolicyDropDownComponent } from '@core/shared/policy-drop-down/policy-drop-down.component';
 import { CarouselComponent, CarouselModule, OwlOptions } from 'ngx-owl-carousel-o';
 import { Observable, of } from 'rxjs';
-import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { AuthStorageService, UserData } from '@core/services/auth/auth-storage.service';
 import { AuthService } from '@core/services/auth/auth.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -13,9 +12,8 @@ import { CustomTranslatePipe } from '@core/pipes/translate.pipe';
 import { LanguageService } from '@core/services/language.service';
 import { AlertService } from '@core/shared/alert/alert.service';
 import { Router } from '@angular/router';
-import { MedicalInsurance, MedicalCategory, MedicalInsuranceService, MedicalPolicyData, MedicalPolicyCorporateData } from '@core/services/policies/medical-policy.service';
+import { MedicalInsurance, MedicalCategory, MedicalInsuranceService, MedicalPolicyCorporateData } from '@core/services/policies/medical-policy.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Counter, UpdatedGenericDataService } from '@core/services/updated-general.service';
 import { Meta, Title } from '@angular/platform-browser';
 import { PolicyUserDataService } from '@core/services/policies/policy-user-data.service';
 @Component({
@@ -32,7 +30,8 @@ import { PolicyUserDataService } from '@core/services/policies/policy-user-data.
   styleUrl: './medical-corporate-form.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MedicalCorporateFormComponent {
+export class MedicalCorporateFormComponent implements OnInit, AfterViewInit {
+  private readonly document = inject(DOCUMENT);
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private authStorage = inject(AuthStorageService);
@@ -228,6 +227,7 @@ fillUserData(userData: UserData | null): void {
     ).subscribe();
   }
   onImageLoad(): void {
+    // No-op hook for image load event
   }
 
   onImageError(): void {
@@ -289,7 +289,7 @@ fillUserData(userData: UserData | null): void {
     if (this.leadId()!) {
       this.medicalInsuranceService.updateMedicalLead(this.leadId()!, formData).pipe(
         tap(() => {
-          let messages = [
+          const messages = [
             this.translate.instant('pages.medical_policy.alerts.call_request_success'),
             this.translate.instant('pages.medical_policy.alerts.call_request_contact'),
             this.translate.instant('pages.medical_policy.alerts.call_request_thanks')
@@ -312,7 +312,7 @@ fillUserData(userData: UserData | null): void {
       this.medicalInsuranceService.createMedicalLead(formData).pipe(
         tap(response => {
           this.leadId.set(response.data.id);
-          let buttonLabel = this.translate.instant('pages.medical_policy.alerts.back_button');
+          const buttonLabel = this.translate.instant('pages.medical_policy.alerts.back_button');
           this.alertService.showCallRequest({
             messages: [
               this.translate.instant('pages.medical_policy.alerts.call_request_success'),
@@ -387,11 +387,12 @@ fillUserData(userData: UserData | null): void {
           }
           return new Observable(observer => observer.error(error));
         }),
-        tap((response: any) => {
-          console.log('User registered successfully:', response);
-          if (response?.user) {
-            this.authStorage.saveUserData(response.user);
-            this.fillUserData(response.user);
+        tap((response: unknown) => {
+          const res = response as { user?: UserData };
+          console.log('User registered successfully:', res);
+          if (res?.user) {
+            this.authStorage.saveUserData(res.user);
+            this.fillUserData(res.user);
           }
         })
       ).subscribe({
@@ -562,7 +563,7 @@ fillUserData(userData: UserData | null): void {
   ngAfterViewInit() {
     setTimeout(() => {
       if (isPlatformBrowser(this.platformId)) {
-        const elements = document.querySelectorAll<HTMLElement>('.plan-card');
+        const elements = this.document.querySelectorAll<HTMLElement>('.plan-card');
         let maxHeight = 0;
 
         elements.forEach(el => {

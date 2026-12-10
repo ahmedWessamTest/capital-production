@@ -1,7 +1,7 @@
 <div class="   mb-5 bg-white my-5 relative" [dir]="translate.currentLang() === 'ar' ? 'rtl' : 'ltr'">
   <div class="mx-5 md:mx-10 lg:mx-20 overflow-hidden pt-8 pb-0 relative flex flex-col md:flex-row gap-4 mb-12 bg-gradient-to-br from-[#F2F2F2] from-[15.48%] via-[#DBEFFD] via-[63.88%] to-[#DBEFFD] rounded-lg shadow-lg justify-evenly">
     @if (showForm()) {
-      <img (click)="showForm.set(!showForm())" class="absolute z-10 w-[40px] h-[40px] top-[10px] start-[10px] cursor-pointer hover:scale-120 transition-all duration-300" src="assets/common/back.svg" alt="" [class.rotate-180]="currentLanguage() === 'ar'">
+      <img (click)="showForm.set(!showForm())" (keydown.enter)="showForm.set(!showForm())" role="button" tabindex="0" class="absolute z-10 w-[40px] h-[40px] top-[10px] start-[10px] cursor-pointer hover:scale-120 transition-all duration-300" src="assets/common/back.svg" alt="" [class.rotate-180]="currentLanguage() === 'ar'">
     }
     <!-- Text content with separate loading state -->
     <div class="z-10 policy-top-card px-6 md:px-8 lg:px-12 flex flex-col gap-4 justify-center w-full md:w-2/3 transition-all duration-300" [ngClass]="{'mt-4': showForm()}">
@@ -19,7 +19,7 @@
         </div>
       }
       <!-- Actual text content -->
-      @if (!isTextContentLoading()) {
+      @else {
         <div>
           <div class="text-xl md:text-2xl lg:text-3xl font-semibold text-gray-800">
             {{ currentLanguage() === 'ar' ? category()?.ar_title : category()?.en_title }}
@@ -50,7 +50,7 @@
         </div>
       }
       <!-- Actual image -->
-      @if (!isImageLoading()) {
+      @else {
         <img
           class="w-full md:scale-110 object-cover rounded-b-lg md:rounded-none transition-opacity duration-300"
           src="assets/policies/car.png"
@@ -308,8 +308,7 @@
                             [placeholder]="'pages.motor_policy.form.car_year.placeholder' | translate"
                             [showError]="(claimForm.get('carYear')?.touched ?? false) && (claimForm.get('carYear')?.invalid ?? false)"
                             (selected)="onCarYearSelected($event)"
-                            (focused)="onDropdownFocus('carYear')">
-                          </app-policy-drop-down>
+                            (focused)="onDropdownFocus('carYear')" />
                           <!-- Other car year input - shown when "Other" is selected -->
                           @if (claimForm.get('carYear')?.value === 0) {
                             <div class="mt-4">
@@ -368,8 +367,7 @@
                               [placeholder]="'pages.motor_policy.form.car_brand.placeholder' | translate"
                               [showError]="(claimForm.get('carBrand')?.touched ?? false) && (claimForm.get('carBrand')?.invalid ?? false)"
                               (selected)="onCarBrandSelected($event)"
-                              (focused)="onDropdownFocus('carBrand')">
-                            </app-policy-drop-down>
+                              (focused)="onDropdownFocus('carBrand')" />
                             <!-- Other car brand input - shown when "Other" is selected -->
                             @if (claimForm.get('carBrand')?.value === 15) {
                               <div class="mt-4">
@@ -419,8 +417,7 @@
                                 [placeholder]="'pages.motor_policy.form.car_model.placeholder' | translate"
                                 [showError]="(claimForm.get('carModel')?.touched ?? false) && (claimForm.get('carModel')?.invalid ?? false)"
                                 (selected)="onCarModelSelected($event)"
-                                (focused)="onDropdownFocus('carModel')">
-                              </app-policy-drop-down>
+                                (focused)="onDropdownFocus('carModel')" />
                               <!-- Other car model input - shown when "Other" is selected -->
                               @if (claimForm.get('carModel')?.value === 0) {
                                 <div class="mt-4">
@@ -891,7 +888,7 @@
                                                           </ul>
                                                         </div>
                                                       }
-                                                      @if (!selectedPlan()) {
+                                                      @else {
                                                         <div class="text-red-500 text-sm">{{ 'pages.motor_policy.form.payment.no_plan_selected' | translate }}</div>
                                                       }
                                                     </div>
@@ -1025,4 +1022,4 @@
 
 
 
-                                      <app-partners-logos [policyType]="'motor'"></app-partners-logos>
+                                      <app-partners-logos [policyType]="'motor'" />
